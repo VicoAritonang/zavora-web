@@ -31,6 +31,26 @@ JEV_MODEL_FALLBACK=...
 
 `/tentang` merangkum apa yang nyata, apa yang disimulasikan, dan apa yang sengaja belum dibangun.
 
+## Deploy ke Cloudflare Workers (OpenNext)
+
+Konfigurasi sudah ada di repo: `wrangler.jsonc` (worker `zavora`) dan `open-next.config.ts`. Karena semua halaman diprerender, cache dibaca dari static assets, jadi tidak perlu R2 atau KV.
+
+Pengaturan **Workers Builds** (Settings → Build):
+
+| Kolom | Nilai |
+|-------|-------|
+| Build command | `pnpm run cf:build` |
+| Deploy command | `pnpm run cf:deploy` |
+| Root directory | `/` (root repo ini) |
+
+Deploy command **harus** `opennextjs-cloudflare deploy` (lewat `cf:deploy`), bukan `npx wrangler deploy`. Langkah itu menyalin 85 halaman prerender ke cache static assets. Tanpanya setiap halaman dirender ulang per request dan log penuh error `Failed to set to read-only cache`.
+
+`pnpm-workspace.yaml` mengizinkan build script `esbuild` dan `workerd`. Tanpa izin itu pnpm 12 gagal dengan `ERR_PNPM_IGNORED_BUILDS`.
+
+Opsional, Jev dengan LLM: `npx wrangler secret put OPENROUTER_API_KEY`. Tanpa kunci ini Jev memakai jalur cepat lokal.
+
+Catatan Windows: `opennextjs-cloudflare build` membutuhkan izin symlink. Jalankan di WSL, atau aktifkan Developer Mode. Build di Cloudflare berjalan di Linux, jadi tidak terdampak.
+
 ## Struktur
 
 ```

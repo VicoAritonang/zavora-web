@@ -43,3 +43,8 @@ next-env.d.ts
 # test
 /e2e/report/
 /e2e/.results/
+
+# cloudflare / opennext
+/.open-next/
+/.wrangler/
+.dev.vars*

@@ -30,7 +30,7 @@ const eslintConfig = defineConfig([
     files: ["e2e/**"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },
-  globalIgnores(["e2e/report/**", "e2e/.results/**", ".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([".open-next/**", ".wrangler/**", "e2e/report/**", "e2e/.results/**", ".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
 
 export default eslintConfig;

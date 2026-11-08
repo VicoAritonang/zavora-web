@@ -12,7 +12,11 @@
     "test:budget": "node e2e/bundle-budget.mjs",
     "shots": "node e2e/screenshots.mjs",
     "test": "vitest run",
-    "test:e2e:ai": "node e2e/ai-golden-path.mjs"
+    "test:e2e:ai": "node e2e/ai-golden-path.mjs",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:deploy": "opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -28,9 +32,10 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.16",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
@@ -39,7 +44,8 @@
     "playwright": "^1.65.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "4.158.0"
   },
   "packageManager": "pnpm@12.11.2"
 }

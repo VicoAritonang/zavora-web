@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -12,6 +12,7 @@ import { ArrowLeft, Headphones, X } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
 import { Avatar } from "@/components/ui/primitives";
 import { useJev } from "@/features/jev/store";
+import { AnchorLabel, AnchorLayer, AnchorProjector, useAnchorRefs, type Anchor } from "@/features/three/ScreenAnchors";
 import { findCreator } from "@/lib/data/creators";
 import { karya } from "@/lib/data/karya";
 import { CRAFT_LABEL } from "@/lib/core/labels";
@@ -128,23 +129,17 @@ function Bridges({ pairs }: { pairs: [THREE.Vector3, THREE.Vector3][] }) {
   );
 }
 
+/** Ukuran bintang = Signal (kritik, obrolan, Rak), bukan like. */
+const signalOf = (k: Karya) => 0.22 + Math.min(0.4, (k.critiques.length * 3 + k.comments.length + k.appreciations / 120) * 0.04);
+
 function Star({ k, pos, selected, onSelect }: { k: Karya; pos: THREE.Vector3; selected: boolean; onSelect: (k: Karya) => void }) {
   const mesh = useRef<THREE.Mesh>(null);
-  const label = useRef<HTMLDivElement>(null);
-  const { camera } = useThree();
-  const signal = 0.22 + Math.min(0.4, (k.critiques.length * 3 + k.comments.length + k.appreciations / 120) * 0.04);
+  const signal = signalOf(k);
   const color = useMemo(() => new THREE.Color(k.palette[2] ?? "#c9b8ff").lerp(new THREE.Color("#ffffff"), 0.25), [k.palette]);
   useFrame((s) => {
-    const d = camera.position.distanceTo(pos);
     if (mesh.current) {
       const pulse = k.format === "gelombang" ? 1 + Math.sin(s.clock.elapsedTime * ((k.audio?.bpm ?? 80) / 60) * Math.PI) * 0.12 : k.isFirst ? 1 + Math.sin(s.clock.elapsedTime * 3) * 0.25 : 1;
       mesh.current.scale.setScalar(signal * pulse * (selected ? 1.6 : 1));
-    }
-    // zoom semantik: bintang berubah menjadi thumbnail saat didekati
-    if (label.current) {
-      const o = selected ? 1 : Math.max(0, Math.min(1, (16 - d) / 7));
-      label.current.style.opacity = String(o);
-      label.current.style.pointerEvents = o > 0.3 ? "auto" : "none";
     }
   });
   return (
@@ -163,14 +158,6 @@ function Star({ k, pos, selected, onSelect }: { k: Karya; pos: THREE.Vector3; se
           <meshBasicMaterial color={color} transparent opacity={0.7} />
         </mesh>
       )}
-      <Html center distanceFactor={9} zIndexRange={[10, 0]} position={[0, signal + 1.1, 0]}>
-        <div ref={label} onClick={() => onSelect(k)} className="w-28 cursor-pointer opacity-0 transition-[transform] hover:scale-105">
-          <div className="overflow-hidden rounded-md border border-white/20 shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
-            <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="block aspect-square w-full" grain={false} />
-          </div>
-          <p className="mt-1 truncate text-center text-[10px] font-semibold text-white">{k.title}</p>
-        </div>
-      </Html>
     </group>
   );
 }
@@ -260,6 +247,21 @@ export function Galaksi() {
     if (k.format === "gelombang") play(k, 20);
   };
 
+  // Label layar: thumbnail karya muncul saat bintang didekati (zoom semantik) + nama rasi.
+  const anchors = useAnchorRefs();
+  const anchorList = useMemo<Anchor[]>(
+    () => [
+      ...placed.map(({ k, pos }) => ({
+        id: `s-${k.id}`,
+        position: [pos.x, pos.y + signalOf(k) + 1.1, pos.z] as [number, number, number],
+        distanceFactor: 7,
+        fade: (d: number) => (selected?.id === k.id ? 1 : Math.max(0, Math.min(1, (16 - d) / 7))),
+      })),
+      ...RASI.map((r) => ({ id: `r-${r.id}`, position: [r.pos[0], r.pos[1] + 5.5, r.pos[2]] as [number, number, number], distanceFactor: 26, fade: () => 1 })),
+    ],
+    [placed, selected],
+  );
+
   const neighbours = selected
     ? placed
         .filter((x) => x.k.id !== selected.id && x.k.craft !== selected.craft)
@@ -278,16 +280,30 @@ export function Galaksi() {
         {placed.map(({ k, pos }) => (
           <Star key={k.id} k={k} pos={pos} selected={selected?.id === k.id} onSelect={select} />
         ))}
-        {RASI.map((r) => (
-          <Html key={r.id} position={[r.pos[0], r.pos[1] + 5.5, r.pos[2]]} center distanceFactor={22} zIndexRange={[5, 0]}>
-            <button type="button" onClick={() => flyToMood(r.id)} className="whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.18em] text-white/50 hover:text-white">
-              {r.label}
-            </button>
-          </Html>
-        ))}
+        <AnchorProjector anchors={anchorList} map={anchors.map} />
         <OrbitControls ref={controls} enableDamping dampingFactor={0.06} autoRotate={!selected} autoRotateSpeed={0.25} minDistance={3} maxDistance={60} />
         <FlyTo target={fly} controls={controls} />
       </Canvas>
+
+      <AnchorLayer>
+        {placed.map(({ k }) => (
+          <AnchorLabel key={k.id} id={`s-${k.id}`} refFor={anchors.ref}>
+            <button type="button" onClick={() => select(k)} aria-label={`Pilih ${k.title}`} className="block w-28 transition-transform hover:scale-105">
+              <span className="block overflow-hidden rounded-md border border-white/20 shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
+                <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="block aspect-square w-full" grain={false} />
+              </span>
+              <span className="mt-1 block truncate text-center text-[10px] font-semibold text-white">{k.title}</span>
+            </button>
+          </AnchorLabel>
+        ))}
+        {RASI.map((r) => (
+          <AnchorLabel key={r.id} id={`r-${r.id}`} refFor={anchors.ref}>
+            <button type="button" onClick={() => flyToMood(r.id)} className="whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.18em] text-white/50 hover:text-white">
+              {r.label}
+            </button>
+          </AnchorLabel>
+        ))}
+      </AnchorLayer>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start gap-3 p-4 sm:p-6">
         <Link href="/jelajah" className="pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-3.5 text-sm font-semibold backdrop-blur hover:bg-white/20">

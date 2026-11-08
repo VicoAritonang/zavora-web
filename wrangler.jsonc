@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zavora",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-04",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Opsional, untuk Jev dengan LLM (tanpa kunci, Jev memakai jalur cepat lokal):
+  //   npx wrangler secret put OPENROUTER_API_KEY
+  // Variabel non-rahasia JEV_MODEL_FAST / JEV_MODEL_FALLBACK bisa ditambah di "vars".
+}

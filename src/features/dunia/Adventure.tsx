@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -12,6 +11,7 @@ import { findCreator } from "@/lib/data/creators";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useJevContext, type DuniaHandlers } from "@/features/jev/store";
 import { cn, prefersReducedMotion } from "@/lib/utils";
+import { AnchorLabel, AnchorLayer, AnchorProjector, useAnchorRefs, type Anchor } from "@/features/three/ScreenAnchors";
 import { HouseModel, SunRig } from "./House";
 import { manifest, pathBetween, roomArea, roomAt, sunPosition, type Pin, type Vec2 } from "./manifest";
 
@@ -376,6 +376,18 @@ export function Adventure() {
     }
   }, []);
 
+  // Label di dunia 3D (hotspot, pin kritik, nama ruangan di denah) — satu overlay DOM.
+  const anchors = useAnchorRefs();
+  const near = mode === "jalan" || mode === "tur" || mode === "masuk";
+  const anchorList = useMemo<Anchor[]>(
+    () => [
+      ...manifest.hotspots.map((h) => ({ id: `h-${h.id}`, position: h.position, distanceFactor: near ? 4 : 24 })),
+      ...pins.map((p) => ({ id: `p-${p.id}`, position: p.position, distanceFactor: near ? 3.5 : 22 })),
+      ...manifest.rooms.map((r) => ({ id: `r-${r.id}`, position: [r.center[0], 0.4, r.center[1]] as [number, number, number] })),
+    ],
+    [pins, near],
+  );
+
   const sun = sunPosition(hour, month);
   const p = ctrl.current.player;
 
@@ -438,10 +450,16 @@ export function Adventure() {
           >
             <HouseModel floor={floor} wall={wall} showRoof={mode === "jalan" || mode === "masuk" || mode === "tur"} hour={hour} month={month} />
           </group>
+          <AnchorProjector anchors={anchorList} map={anchors.map} />
+          <Rig ctrl={ctrl} onRoom={onRoom} onEntered={() => { setModeState("jalan"); setEntered(true); }} />
+          <AdaptiveQuality quality={quality} onDowngrade={setQuality} />
+        </Canvas>
+
+        <AnchorLayer>
           {showHotspots &&
             entered &&
             manifest.hotspots.map((h) => (
-              <Html key={h.id} position={h.position} center distanceFactor={mode === "jalan" || mode === "tur" ? 6 : 16} zIndexRange={[20, 0]}>
+              <AnchorLabel key={h.id} id={`h-${h.id}`} refFor={anchors.ref}>
                 <button
                   type="button"
                   data-jev={`hotspot-${h.id}`}
@@ -461,11 +479,11 @@ export function Adventure() {
                     <span className="rounded-full bg-[#12131a]/75 px-2 py-0.5 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">{h.title}</span>
                   )}
                 </button>
-              </Html>
+              </AnchorLabel>
             ))}
           {entered &&
             pins.map((pin) => (
-              <Html key={pin.id} position={pin.position} center distanceFactor={mode === "jalan" ? 5 : 14} zIndexRange={[19, 0]}>
+              <AnchorLabel key={pin.id} id={`p-${pin.id}`} refFor={anchors.ref}>
                 <div className="group relative">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full rounded-bl-none border-2 border-white bg-accent shadow-glow">
                     <Avatar handle={pin.author} size={20} />
@@ -476,20 +494,18 @@ export function Adventure() {
                     {pin.body}
                   </span>
                 </div>
-              </Html>
+              </AnchorLabel>
             ))}
           {mode === "denah" &&
             manifest.rooms.map((r) => (
-              <Html key={r.id} position={[r.center[0], 0.4, r.center[1]]} center zIndexRange={[18, 0]}>
+              <AnchorLabel key={r.id} id={`r-${r.id}`} refFor={anchors.ref}>
                 <button type="button" onClick={() => goToRoom(r.id)} className="whitespace-nowrap rounded-lg bg-white/90 px-2 py-1 text-center text-[11px] font-semibold text-night shadow">
                   {r.label}
-                  <span className="tabular block font-normal text-muted">{roomArea(r).toFixed(1).replace(".", ",")} m²</span>
+                  <span className="tabular block font-normal text-[#71737d]">{roomArea(r).toFixed(1).replace(".", ",")} m²</span>
                 </button>
-              </Html>
+              </AnchorLabel>
             ))}
-          <Rig ctrl={ctrl} onRoom={onRoom} onEntered={() => { setModeState("jalan"); setEntered(true); }} />
-          <AdaptiveQuality quality={quality} onDowngrade={setQuality} />
-        </Canvas>
+        </AnchorLayer>
       </div>
 
       {/* bilah atas */}
