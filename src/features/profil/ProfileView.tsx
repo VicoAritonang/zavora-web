@@ -9,6 +9,7 @@ import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, AvatarStack, EmptyState, Pill, StatusChip } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
+import { CountUp, Stagger, StaggerItem } from "@/components/ui/motion";
 import { crews, ruang } from "@/lib/data/community";
 import { getCreator } from "@/lib/data/creators";
 import { karyaBy } from "@/lib/data/karya";
@@ -61,7 +62,17 @@ function ContributionGraph({ handle }: { handle: string }) {
         {Array.from({ length: weeks }, (_, i) => {
           const recent = weeks - i <= c.signal.minggu;
           const v = recent ? 0.35 + r() * 0.65 : r() * 0.25;
-          return <span key={i} className="h-7 flex-1 rounded-[3px]" style={{ background: `color-mix(in oklab, var(--accent) ${Math.round(v * 100)}%, var(--surface-sunken))` }} title={`Minggu ${i + 1}`} />;
+          return (
+            <motion.span
+              key={i}
+              className="h-7 flex-1 origin-bottom rounded-[3px]"
+              style={{ background: `color-mix(in oklab, var(--accent) ${Math.round(v * 100)}%, var(--surface-sunken))` }}
+              title={`Minggu ${i + 1}`}
+              initial={{ scaleY: 0.15, opacity: 0 }}
+              animate={{ scaleY: 1, opacity: 1 }}
+              transition={{ delay: i * 0.025, duration: 0.4, ease: [0.2, 0, 0, 1] }}
+            />
+          );
         })}
       </div>
       <p className="mt-2 flex justify-between text-[11.5px] text-faint"><span>Mei</span><span>Agu</span><span>Nov</span></p>
@@ -108,9 +119,9 @@ export function ProfileView({ handle }: { handle: string }) {
 
           <button type="button" onClick={() => setSignalOpen((o) => !o)} aria-expanded={signalOpen} className="mt-6 flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-y border-line py-4 text-left">
             <span className="eyebrow text-accent">Signal</span>
-            <span className="tabular text-[14px]"><b>✦ {c.signal.minggu}</b> mgg berkarya</span>
-            <span className="tabular text-[14px]"><b>{c.signal.kritikBerguna}</b> kritik berguna</span>
-            <span className="tabular text-[14px]"><b>{c.signal.proyekRilis}</b> proyek rilis</span>
+            <span className="tabular text-[14px]"><b>✦ <CountUp value={c.signal.minggu} /></b> mgg berkarya</span>
+            <span className="tabular text-[14px]"><b><CountUp value={c.signal.kritikBerguna} /></b> kritik berguna</span>
+            <span className="tabular text-[14px]"><b><CountUp value={c.signal.proyekRilis} /></b> proyek rilis</span>
             {c.signal.mengajar && <span className="tabular text-[14px]">mengajar <b>{c.signal.mengajar}</b> orang</span>}
             {c.signal.host && <span className="text-[14px]">Host <b>{c.signal.host}</b></span>}
             <span className="ml-auto text-[12.5px] font-semibold text-muted">{signalOpen ? "Tutup" : "Detail per craft"}</span>
@@ -158,14 +169,14 @@ export function ProfileView({ handle }: { handle: string }) {
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-6">
           {tab === "karya" &&
             (list.length ? (
-              <div className="columns-2 gap-4 md:columns-3 [&>*]:mb-6">
+              <Stagger className="columns-2 gap-4 md:columns-3 [&>*]:mb-6">
                 {list.map((k, i) => (
-                  <div key={k.id} className="break-inside-avoid">
+                  <StaggerItem key={k.id} className="break-inside-avoid">
                     {i === 0 && <p className="mb-1.5 text-[11.5px] font-semibold text-accent">📌 Disematkan</p>}
                     <KaryaTile karya={k} />
-                  </div>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
             ) : (
               <EmptyState title="Belum ada karya" body="Profil baru tidak pernah terlihat kosong: Jejak pertama akan tampil di sini sebagai sorotan." />
             ))}

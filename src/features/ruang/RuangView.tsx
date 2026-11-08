@@ -8,10 +8,10 @@ import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, CreatorLink, EmptyState, Pill } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
+import { CountUp, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
 import { findRuang } from "@/lib/data/community";
 import { findCreator } from "@/lib/data/creators";
 import { karya } from "@/lib/data/karya";
-import { formatCount } from "@/lib/core/labels";
 import type { Thread } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession } from "@/lib/stores/session";
@@ -41,8 +41,9 @@ export function RuangView({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-[980px]">
+      <ScrollProgress />
       <header className="relative overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-6 sm:p-8">
-        <div aria-hidden className="absolute -right-20 -top-24 h-72 w-72 rounded-full blur-3xl" style={{ background: `radial-gradient(circle, hsl(${r.hue} 85% 80% / 0.55), transparent 70%)` }} />
+        <div aria-hidden className="absolute -right-20 -top-24 h-72 w-72 rounded-full blur-3xl [animation:orb-drift_24s_ease-in-out_infinite]" style={{ background: `radial-gradient(circle, hsl(${r.hue} 85% 80% / 0.55), transparent 70%)` }} />
         <div className="relative flex flex-wrap items-start gap-5">
           <span className="flex h-16 w-16 items-center justify-center rounded-full text-2xl" style={{ background: `hsl(${r.hue} 75% 92%)`, color: `hsl(${r.hue} 55% 40%)` }}>◯</span>
           <div className="min-w-0 flex-1">
@@ -51,7 +52,7 @@ export function RuangView({ slug }: { slug: string }) {
             <p className="mt-2 max-w-xl text-[15px] text-muted">{r.description}</p>
             <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-muted">
               <span className="flex items-center gap-2">Host: {r.hosts.map((h) => <span key={h} className="flex items-center gap-1.5"><Avatar handle={h} size={22} /><CreatorLink handle={h} /></span>)}</span>
-              <span className="tabular"><b className="text-ink">{r.activeThisWeek}</b> aktif minggu ini · {formatCount(r.members)} anggota</span>
+              <span className="tabular flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success [animation:pulse-dot_2.4s_ease-in-out_infinite]" /><b className="text-ink"><CountUp value={r.activeThisWeek} /></b> aktif minggu ini · <CountUp value={r.members} /> anggota</span>
             </div>
           </div>
           <JoinRuangButton slug={slug} name={r.name} size="md" />
@@ -76,9 +77,9 @@ export function RuangView({ slug }: { slug: string }) {
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-5">
           {tab === "obrolan" &&
             (r.threads.length ? (
-              <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+              <Stagger as="ul" className="divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
                 {r.threads.map((t) => (
-                  <li key={t.id}>
+                  <StaggerItem as="li" key={t.id}>
                     <button type="button" onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id} className={cn("flex w-full gap-4 p-5 text-left transition-colors hover:bg-sunken/60", t.pinned && "bg-success/[0.04]")}>
                       <Avatar handle={t.author} size={38} />
                       <div className="min-w-0 flex-1">
@@ -90,7 +91,10 @@ export function RuangView({ slug }: { slug: string }) {
                         <p className="mt-1.5 text-[15.5px] font-semibold leading-snug">{t.title}</p>
                         <p className="mt-1 line-clamp-1 text-[13.5px] text-muted">{t.excerpt}</p>
                       </div>
-                      <span className="tabular shrink-0 self-center text-[13px] text-muted">{t.replies} balasan</span>
+                      <span className="tabular flex shrink-0 items-center gap-1.5 self-center text-[13px] text-muted">
+                        {t.replies} balasan
+                        <motion.span aria-hidden animate={{ rotate: open === t.id ? 90 : 0 }} className="text-faint">›</motion.span>
+                      </span>
                     </button>
                     <AnimatePresence>
                       {open === t.id && (
@@ -141,16 +145,16 @@ export function RuangView({ slug }: { slug: string }) {
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </li>
+                  </StaggerItem>
                 ))}
-              </ul>
+              </Stagger>
             ) : (
               <EmptyState title="Ruang ini baru dibuka" body="Belum ada thread. Jadilah yang pertama memulai obrolan." />
             ))}
           {tab === "karya" && (
-            <div className="columns-2 gap-4 md:columns-3 [&>*]:mb-6">
-              {works.map((k) => <div key={k.id} className="break-inside-avoid"><KaryaTile karya={k} /></div>)}
-            </div>
+            <Stagger className="columns-2 gap-4 md:columns-3 [&>*]:mb-6">
+              {works.map((k) => <StaggerItem key={k.id} className="break-inside-avoid"><KaryaTile karya={k} /></StaggerItem>)}
+            </Stagger>
           )}
           {tab === "event" && (
             <ul className="space-y-3">

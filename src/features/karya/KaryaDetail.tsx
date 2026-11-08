@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useState } from "react";
-import { AlertCircle, Bookmark, Check, Coffee, Headphones, Maximize2, Minus, Plus, Share2, Sparkles, Type } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, Bookmark, Check, ChevronLeft, ChevronRight, Coffee, Disc3, ListPlus, Maximize2, Minus, Pause, Play, Plus, Share2, Sparkles, Type, Headphones } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
 import { CrossIcon } from "@/components/brand/Brand";
+import { Ambience, ambienceVars, LiveBars, sceneFor, SCENES, Vinyl } from "@/components/audio/Ambience";
+import { useAudioLevel } from "@/components/audio/useAudioLevel";
 import { Waveform } from "@/components/audio/Waveform";
+import { sendTrack } from "@/components/global/RuangDengar";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { STAGES } from "@/components/feed/stages";
-import { Avatar, Chip, CreatorLink, Eyebrow, Pill, StatusChip } from "@/components/ui/primitives";
+import { Avatar, Chip, CreatorLink, Pill, StatusChip } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
+import { Burst, Reveal, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
 import { findJam, findRuang } from "@/lib/data/community";
 import { findCreator } from "@/lib/data/creators";
 import { getKarya, karya as allKarya, karyaBy } from "@/lib/data/karya";
@@ -33,16 +38,31 @@ export function KaryaDetail({ id }: { id: string }) {
   const owner = findCreator(k.owner)!;
   const crossings = useMemo(() => titikSilang(k, allKarya, 4), [k]);
   const more = karyaBy(k.owner).filter((x) => x.id !== k.id).slice(0, 4);
+  const idx = allKarya.findIndex((x) => x.id === k.id);
+  const prev = allKarya[(idx - 1 + allKarya.length) % allKarya.length];
+  const next = allKarya[(idx + 1) % allKarya.length];
+  useArrowNav(`/k/${prev.id}`, `/k/${next.id}`);
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <nav aria-label="Remah roti" className="mb-5 flex items-center gap-2 text-[13px] text-muted">
-        <Link href="/jelajah" className="hover:text-ink">Jelajah</Link>
-        <span>/</span>
-        <Link href={`/jelajah?craft=${k.craft}`} className="hover:text-ink">{CRAFT_LABEL[k.craft]}</Link>
-        <span>/</span>
-        <span className="truncate text-ink">{k.title}</span>
-      </nav>
+      <ScrollProgress />
+      <div className="mb-5 flex items-center gap-3">
+        <nav aria-label="Remah roti" className="flex min-w-0 flex-1 items-center gap-2 text-[13px] text-muted">
+          <Link href="/jelajah" className="hover:text-ink">Jelajah</Link>
+          <span>/</span>
+          <Link href={`/jelajah?craft=${k.craft}`} className="hover:text-ink">{CRAFT_LABEL[k.craft]}</Link>
+          <span>/</span>
+          <span className="truncate text-ink">{k.title}</span>
+        </nav>
+        <span className="hidden items-center gap-1 sm:flex">
+          <Link href={`/k/${prev.id}`} aria-label={`Karya sebelumnya: ${prev.title}`} title="Sebelumnya (←)" className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-line-strong hover:text-ink">
+            <ChevronLeft className="h-4 w-4" />
+          </Link>
+          <Link href={`/k/${next.id}`} aria-label={`Karya berikutnya: ${next.title}`} title="Berikutnya (→)" className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-line-strong hover:text-ink">
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        </span>
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
@@ -80,20 +100,61 @@ export function KaryaDetail({ id }: { id: string }) {
 
       {more.length > 0 && (
         <section className="mt-16">
-          <h2 className="heading-2">Karya lain dari {owner.name.split(" ")[0]}</h2>
-          <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
-            {more.map((m) => <KaryaTile key={m.id} karya={m} />)}
-          </div>
+          <Reveal><h2 className="heading-2">Karya lain dari {owner.name.split(" ")[0]}</h2></Reveal>
+          <Stagger className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
+            {more.map((m) => <StaggerItem key={m.id}><KaryaTile karya={m} /></StaggerItem>)}
+          </Stagger>
         </section>
       )}
       <section className="mt-14">
-        <h2 className="heading-2">Karya serupa dari craft lain</h2>
-        <p className="mt-1 text-[14px] text-muted">Serendipity lintas disiplin, disusun dari Spektrum Rasa.</p>
-        <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {titikSilang(k, allKarya, 8).slice(4, 8).map((c) => <KaryaTile key={c.karya.id} karya={c.karya} />)}
-        </div>
+        <Reveal>
+          <h2 className="heading-2">Karya serupa dari craft lain</h2>
+          <p className="mt-1 text-[14px] text-muted">Serendipity lintas disiplin, disusun dari Spektrum Rasa.</p>
+        </Reveal>
+        <Stagger className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {titikSilang(k, allKarya, 8).slice(4, 8).map((c) => <StaggerItem key={c.karya.id}><KaryaTile karya={c.karya} /></StaggerItem>)}
+        </Stagger>
       </section>
+      <NextUp karya={next} />
     </div>
+  );
+}
+
+/** ← → pindah karya, hanya bila fokus tidak sedang di elemen yang memakai panah sendiri. */
+function useArrowNav(prevHref: string, nextHref: string) {
+  const router = useRouter();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target !== document.body) return;
+      if (e.key === "ArrowLeft") router.push(prevHref);
+      if (e.key === "ArrowRight") router.push(nextHref);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router, prevHref, nextHref]);
+}
+
+/** Penutup halaman: satu karya berikutnya, supaya akhir halaman bukan jalan buntu. */
+function NextUp({ karya: n }: { karya: Karya }) {
+  const c = findCreator(n.owner);
+  return (
+    <Reveal className="mt-16">
+      <Link href={`/k/${n.id}`} className="group relative flex items-center gap-5 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-4 transition-shadow hover:shadow-md sm:p-5">
+        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-[var(--radius-md)] sm:h-28 sm:w-36">
+          <Artwork scene={n.art.scene} seed={n.art.seed} palette={n.palette} ratio={1} fit="cover" className="h-full w-full transition-transform duration-700 group-hover:scale-110" grain={false} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow text-accent">Berikutnya <span className="hidden text-faint sm:inline">· tekan →</span></p>
+          <p className="mt-2 truncate text-[1.35rem] font-medium tracking-[-0.02em]">{n.title}</p>
+          <p className="truncate text-[13px] text-muted">{c?.name} · {CRAFT_LABEL[n.craft]}</p>
+        </div>
+        <span className="mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tint text-accent transition-transform duration-500 ease-[var(--ease-emphasized)] group-hover:translate-x-1">
+          <ChevronRight className="h-5 w-5" />
+        </span>
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-accent transition-transform duration-700 ease-[var(--ease-emphasized)] group-hover:scale-x-100" />
+      </Link>
+    </Reveal>
   );
 }
 
@@ -199,23 +260,34 @@ function CanvasViewer({ karya: k, showPins }: { karya: Karya; showPins: boolean 
 }
 
 function AudioViewer({ karya: k }: { karya: Karya }) {
-  const { current, playing, toggle, muted, toggleStem } = usePlayer();
+  const { current, playing, toggle, muted, toggleStem, setPanel } = usePlayer();
   const on = current?.id === k.id && playing;
   const a = k.audio!;
+  const sceneId = sceneFor(k);
+  const scene = SCENES[sceneId];
+  const stage = useRef<HTMLDivElement>(null);
+  useAudioLevel(stage, on);
   return (
     <div className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
-      <div className="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:p-8">
-        <div aria-hidden className="absolute inset-0 opacity-30 blur-3xl" style={{ background: `radial-gradient(60% 80% at 20% 30%, ${k.palette[2]}, transparent), radial-gradient(60% 80% at 80% 60%, ${k.palette[4]}, transparent)` }} />
-        <div className="relative h-48 w-48 shrink-0 overflow-hidden rounded-xl shadow-lg">
-          <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" />
-        </div>
-        <div className="relative min-w-0 flex-1">
-          <Eyebrow>{CRAFT_LABEL[k.craft]} · {k.sub}</Eyebrow>
-          <h1 className="mt-3 heading-1">{k.title}</h1>
-          <p className="tabular mt-2 font-mono text-[13px] text-muted">{a.bpm} BPM · {a.key} · {formatDuration(a.durationSec)}</p>
-          <Button className="mt-5" size="lg" onClick={() => toggle(k)} icon={on ? <span className="h-3 w-3 rounded-[2px] bg-current" /> : <Headphones className="h-4 w-4" />}>
-            {on ? "Jeda" : "Putar"}
-          </Button>
+      <div ref={stage} data-theme={scene.tone} data-playing={on} style={ambienceVars(k)} className="relative isolate overflow-hidden text-ink">
+        <Ambience karya={k} scene={sceneId} />
+        <div aria-hidden className={cn("absolute inset-0", scene.tone === "dark" ? "bg-[linear-gradient(90deg,rgba(8,6,15,0.62),rgba(8,6,15,0.4)_60%,transparent_88%)]" : "bg-[linear-gradient(90deg,rgba(255,248,230,0.75),transparent_80%)]")} />
+        <div className="relative flex min-h-[340px] flex-col justify-end gap-6 p-6 sm:flex-row sm:items-end sm:justify-start sm:p-8">
+          <Vinyl karya={k} spinning={on} size={208} />
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow text-accent">{CRAFT_LABEL[k.craft]} · {k.sub}</p>
+            <h1 className="mt-3 font-display text-[clamp(2.2rem,5vw,3.4rem)] font-light leading-[1.02] tracking-[-0.03em]">{k.title}</h1>
+            <p className="tabular mt-2 font-mono text-[13px] text-muted">{a.bpm} BPM · {a.key} · {formatDuration(a.durationSec)}</p>
+            <p className="mt-2 max-w-md text-[13.5px] text-muted"><b className="font-semibold text-ink">{scene.name}.</b> {scene.tagline}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <Button size="lg" onClick={() => toggle(k)} icon={on ? <span className="h-3 w-3 rounded-[2px] bg-current" /> : <Headphones className="h-4 w-4" />}>
+                {on ? "Jeda" : "Putar"}
+              </Button>
+              {current?.id !== k.id && <Button variant="outline" icon={<ListPlus className="h-4 w-4" />} onClick={() => sendTrack(k.id, "queue")}>Antrekan</Button>}
+              <Button variant="ghost" icon={<Disc3 className="h-4 w-4" />} onClick={() => setPanel(true)}>Ruang Dengar</Button>
+            </div>
+            <LiveBars active={on} className="mt-4 max-w-xs text-accent" />
+          </div>
         </div>
       </div>
       <div className="border-t border-line p-6 sm:p-8">
@@ -318,16 +390,60 @@ function About({ karya: k }: { karya: Karya }) {
 function JejakTab({ karya: k }: { karya: Karya }) {
   const steps = k.jejak;
   const [i, setI] = useState((steps?.length ?? 1) - 1);
+  const [auto, setAuto] = useState(false);
+  const total = steps?.length ?? 0;
+  // Timelapse: maju satu tahap tiap 1,6 detik, berhenti di tahap terakhir.
+  useEffect(() => {
+    if (!auto) return;
+    const t = window.setTimeout(() => {
+      if (i >= total - 1) setAuto(false);
+      else setI(i + 1);
+    }, 1600);
+    return () => window.clearTimeout(t);
+  }, [auto, i, total]);
   if (!steps) return <p className="rounded-[var(--radius-lg)] border border-dashed border-line-strong p-8 text-center text-muted">Belum ada Jejak untuk karya ini. Proses juga konten: kreator bisa menambahkannya kapan saja.</p>;
   return (
     <div className="grid gap-6 sm:grid-cols-[1fr_260px]">
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-sunken p-4">
-        <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} stage={steps[i].stage} className="mx-auto block h-auto max-h-[460px] w-auto max-w-full" />
+        <div className="grid">
+          <AnimatePresence initial={false}>
+            <motion.div key={i} className="[grid-area:1/1]" initial={{ opacity: 0, scale: 0.985, filter: "blur(4px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}>
+              <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} stage={steps[i].stage} className="mx-auto block h-auto max-h-[460px] w-auto max-w-full" />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <div className="mt-4 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (!auto && i >= total - 1) setI(0);
+              setAuto((a) => !a);
+            }}
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-surface px-3.5 text-[13px] font-semibold shadow-sm transition-colors hover:text-accent"
+          >
+            {auto ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+            {auto ? "Jeda" : "Putar proses"}
+          </button>
+          <div className="flex flex-1 gap-1" aria-hidden>
+            {steps.map((s, j) => (
+              <span key={s.label} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+                <motion.span className="block h-full origin-left bg-accent" initial={false} animate={{ scaleX: j <= i ? 1 : 0 }} transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }} />
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
       <ol className="space-y-2">
         {steps.map((s, j) => (
           <li key={s.label}>
-            <button type="button" onClick={() => setI(j)} className={cn("w-full rounded-2xl border p-3.5 text-left transition-colors", j === i ? "border-accent bg-tint" : "border-line hover:border-line-strong")}>
+            <button
+              type="button"
+              onClick={() => {
+                setAuto(false);
+                setI(j);
+              }}
+              className={cn("w-full rounded-2xl border p-3.5 text-left transition-[border-color,background-color,transform] duration-300", j === i ? "translate-x-1 border-accent bg-tint" : "border-line hover:border-line-strong")}
+            >
               <span className="flex items-center justify-between text-[13px] font-semibold">{s.label}<span className="font-normal text-muted">{s.when}</span></span>
               <span className="mt-1 block text-[13px] text-muted">{s.note}</span>
             </button>
@@ -335,6 +451,20 @@ function JejakTab({ karya: k }: { karya: Karya }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+type KritikHint = { status: "ok" | "kabur" | "keras" | "kosong"; question: string };
+type KritikHints = Record<"worked" | "improve" | "suggestion", KritikHint>;
+
+/** Pertanyaan pancingan dari asisten. Asisten tidak pernah menuliskan isi kritik. */
+function AssistantHint({ hint }: { hint: KritikHint }) {
+  if (hint.status === "kosong") return null;
+  if (hint.status === "ok") return <span className="mt-1 flex items-center gap-1.5 text-[12px] text-success"><Check className="h-3.5 w-3.5" /> Sudah cukup spesifik</span>;
+  return (
+    <motion.span initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-1 flex items-start gap-1.5 text-[12px] text-warning">
+      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {hint.question}
+    </motion.span>
   );
 }
 
@@ -349,6 +479,25 @@ function KritikTab({ karya: k }: { karya: Karya }) {
   const [sent, setSent] = useState<typeof form | null>(null);
   const [useful, setUseful] = useState<Record<number, boolean>>({});
   const vague = (s: string) => VAGUE.find((w) => s.toLowerCase().includes(w));
+  const [hints, setHints] = useState<KritikHints | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkedFor, setCheckedFor] = useState("");
+  const snapshot = JSON.stringify(form);
+  const canCheck = Object.values(form).some((v) => v.trim().length >= 8) && snapshot !== checkedFor;
+  // Hanya berjalan saat tombol ditekan: tidak ada panggilan AI otomatis saat mengetik.
+  const askAssistant = async () => {
+    setChecking(true);
+    try {
+      const res = await fetch("/api/ai/kritik", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ karyaId: k.id, ...form }) });
+      if (!res.ok) throw new Error(String(res.status));
+      setHints((await res.json()) as KritikHints);
+      setCheckedFor(snapshot);
+    } catch {
+      toast({ title: "Asisten sedang tidak tersedia", body: "Penanda kalimat kabur tetap berjalan di perangkatmu." });
+    } finally {
+      setChecking(false);
+    }
+  };
   const fields = [
     ["worked", "Berhasil", "Apa yang sudah bekerja dengan baik?"],
     ["improve", "Bisa lebih baik", "Bagian mana yang bisa diperbaiki? Sebut lokasinya."],
@@ -358,7 +507,7 @@ function KritikTab({ karya: k }: { karya: Karya }) {
   return (
     <div className="space-y-4">
       {k.critiques.map((c, i) => (
-        <article key={i} className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+        <motion.article key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07, duration: 0.4, ease: [0.2, 0, 0, 1] }} className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-white">{i + 1}</span>
             <Avatar handle={c.author} size={30} />
@@ -373,7 +522,7 @@ function KritikTab({ karya: k }: { karya: Karya }) {
           {!c.useful && !useful[i] && k.owner === "raka" && (
             <button type="button" onClick={() => setUseful((u) => ({ ...u, [i]: true }))} className="mt-4 text-[13px] font-semibold text-accent">Tandai berguna</button>
           )}
-        </article>
+        </motion.article>
       ))}
 
       {sent ? (
@@ -416,13 +565,17 @@ function KritikTab({ karya: k }: { karya: Karya }) {
                       <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> &ldquo;{v}&rdquo; masih kabur. Bagian mana yang membuatnya terasa begitu?
                     </span>
                   )}
+                  {hints && snapshot === checkedFor && <AssistantHint hint={hints[key]} />}
                 </label>
               );
             })}
           </div>
           <div className="mt-4 flex items-center justify-between">
             <span className="text-[12px] text-faint">Tidak ada tombol &ldquo;tulis kritik untukku&rdquo;. Itu disengaja.</span>
-            <Button type="submit" disabled={!filled}>Kirim kritik</Button>
+            <span className="flex items-center gap-2">
+              <Button type="button" variant="ghost" size="sm" disabled={!canCheck || checking} icon={<Sparkles className="h-3.5 w-3.5" />} onClick={askAssistant}>{checking ? "Membaca…" : "Periksa kejelasan"}</Button>
+              <Button type="submit" disabled={!filled}>Kirim kritik</Button>
+            </span>
           </div>
         </form>
       )}
@@ -458,7 +611,7 @@ function Comments({ karya: k }: { karya: Karya }) {
       </form>
       <ul className="mt-6 space-y-5">
         {([...k.comments, ...mine.map((b) => ({ author: "kamu", body: b, when: "baru saja" }))] as Comment[]).map((c, i) => (
-          <li key={i} className="flex gap-3">
+          <motion.li key={i} initial={c.author === "kamu" ? { opacity: 0, y: 10, scale: 0.98 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="flex gap-3">
             <Avatar handle={c.author} size={36} />
             <div className="min-w-0 flex-1">
               <p className="text-[13.5px]">
@@ -476,7 +629,7 @@ function Comments({ karya: k }: { karya: Karya }) {
                   </div>
                 ))}
             </div>
-          </li>
+          </motion.li>
         ))}
       </ul>
     </section>
@@ -495,6 +648,7 @@ function SidePanel({ karya: k }: { karya: Karya }) {
   const ruang = k.ruang ? findRuang(k.ruang) : undefined;
   const jam = k.jam ? findJam(k.jam) : undefined;
   const first = owner.name.split(" ")[0];
+  const [burst, setBurst] = useState(0);
   return (
     <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
       <div className="flex items-center gap-3">
@@ -523,9 +677,15 @@ function SidePanel({ karya: k }: { karya: Karya }) {
         <motion.button
           type="button"
           whileTap={{ scale: 0.94 }}
-          onClick={() => run({ type: "apresiasi", karyaId: k.id, to: first }, () => toggle("appreciated", k.id))}
-          className={cn("col-span-2 flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors", appreciated ? "bg-tint text-accent-soft-fg" : "bg-accent text-on-accent hover:bg-accent-hover")}
+          onClick={() =>
+            run({ type: "apresiasi", karyaId: k.id, to: first }, () => {
+              if (!useSession.getState().appreciated.includes(k.id)) setBurst((b) => b + 1);
+              toggle("appreciated", k.id);
+            })
+          }
+          className={cn("relative col-span-2 flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors", appreciated ? "bg-tint text-accent-soft-fg" : "bg-accent text-on-accent hover:bg-accent-hover")}
         >
+          <Burst fire={burst} />
           <motion.span key={String(appreciated)} initial={{ scale: 0.5, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
             <CrossIcon className="h-5 w-5" filled={appreciated} />
           </motion.span>

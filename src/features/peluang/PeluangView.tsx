@@ -50,10 +50,22 @@ export function PeluangView({ id }: { id: string }) {
         <p className="mt-6 text-[16px] leading-relaxed">{p.description}</p>
         <div className="mt-6 rounded-[var(--radius-lg)] border border-line bg-surface p-5">
           <p className="eyebrow text-muted">Rubrik penilaian (transparan untuk kandidat)</p>
-          <ul className="mt-3 space-y-2 text-[14px]">
-            <li className="flex justify-between"><span>Cara berpikir & alasan</span><span className="tabular text-muted">40%</span></li>
-            <li className="flex justify-between"><span>Kualitas eksekusi</span><span className="tabular text-muted">35%</span></li>
-            <li className="flex justify-between"><span>Konsistensi Jejak proses</span><span className="tabular text-muted">25%</span></li>
+          <ul className="mt-3 space-y-3 text-[14px]">
+            {([["Cara berpikir & alasan", 40], ["Kualitas eksekusi", 35], ["Konsistensi Jejak proses", 25]] as const).map(([label, w], i) => (
+              <li key={label}>
+                <span className="flex justify-between"><span>{label}</span><span className="tabular text-muted">{w}%</span></span>
+                <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-tint">
+                  <motion.span
+                    className="block h-full origin-left rounded-full bg-accent"
+                    style={{ width: `${w}%` }}
+                    initial={{ scaleX: 0 }}
+                    whileInView={{ scaleX: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.12, duration: 0.9, ease: [0.3, 0, 0, 1] }}
+                  />
+                </span>
+              </li>
+            ))}
           </ul>
           <p className="mt-3 text-[11.5px] text-faint">Draf rubrik disarankan AI dari deskripsi peran, disetujui perekrut.</p>
         </div>

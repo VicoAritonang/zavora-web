@@ -36,6 +36,12 @@ export const GlobalStep = z.discriminatedUnion("action", [
   z.object({ action: z.literal("ui.spotlight"), elementId: z.string(), caption: z.string().max(80) }),
   z.object({ action: z.literal("ui.theme"), theme: z.enum(["light", "dark"]) }),
   z.object({ action: z.literal("player.play"), karyaId: z.string() }),
+  z.object({ action: z.literal("player.queue"), karyaIds: z.array(z.string()).min(1).max(8), where: z.enum(["next", "end"]) }),
+  z.object({ action: z.literal("player.control"), command: z.enum(["next", "prev", "pause", "resume", "shuffle", "clear"]) }),
+  z.object({ action: z.literal("player.stems"), solo: z.enum(["Drum", "Bass", "Keys", "Vokal"]).optional(), mute: z.array(z.enum(["Drum", "Bass", "Keys", "Vokal"])).max(4).optional() }),
+  z.object({ action: z.literal("player.panel"), open: z.boolean() }),
+  z.object({ action: z.literal("player.soundtrack"), karyaId: z.string() }),
+  z.object({ action: z.literal("player.matchTempo") }),
   z.object({ action: z.literal("tour.walk"), karyaIds: z.array(z.string()).min(2).max(12), secondsEach: z.number().min(3).max(15) }),
   z.object({ action: z.literal("tour.zavora") }),
   z.object({ action: z.literal("draft.crew"), title: z.string().max(80), roles: z.array(z.string()).max(6) }),
@@ -60,6 +66,12 @@ export const globalMeta = {
   "ui.spotlight": { risk: "read", label: "Sorot" },
   "ui.theme": { risk: "read", label: "Tema" },
   "player.play": { risk: "read", label: "Putar" },
+  "player.queue": { risk: "read", label: "Antrean" },
+  "player.control": { risk: "read", label: "Pemutar" },
+  "player.stems": { risk: "read", label: "Stem" },
+  "player.panel": { risk: "read", label: "Ruang Dengar" },
+  "player.soundtrack": { risk: "read", label: "Iringan" },
+  "player.matchTempo": { risk: "read", label: "Tempo mirip" },
   "tour.walk": { risk: "read", label: "Jalan-jalan" },
   "tour.zavora": { risk: "read", label: "Tur Zavora" },
   "draft.crew": { risk: "write", label: "Draf Crew", requiresConfirm: true },
@@ -118,18 +130,33 @@ export function bukuSteps(chapters: number, pages: number) {
     z.object({ action: z.literal("buku.goToChapter"), chapter: z.number().int().min(1).max(chapters) }),
     z.object({ action: z.literal("buku.goToPage"), page: z.number().int().min(1).max(pages) }),
     z.object({ action: z.literal("buku.setMode"), mode: z.enum(["spread", "tunggal", "vertikal"]) }),
+    z.object({ action: z.literal("buku.bookmark") }),
+    z.object({ action: z.literal("buku.resume") }),
+    z.object({ action: z.literal("buku.mostDiscussed") }),
+    z.object({ action: z.literal("buku.openComments") }),
+    z.object({ action: z.literal("buku.zoom"), on: z.boolean() }),
   ] as const;
 }
 
 export type BukuStep =
   | { action: "buku.goToChapter"; chapter: number }
   | { action: "buku.goToPage"; page: number }
-  | { action: "buku.setMode"; mode: "spread" | "tunggal" | "vertikal" };
+  | { action: "buku.setMode"; mode: "spread" | "tunggal" | "vertikal" }
+  | { action: "buku.bookmark" }
+  | { action: "buku.resume" }
+  | { action: "buku.mostDiscussed" }
+  | { action: "buku.openComments" }
+  | { action: "buku.zoom"; on: boolean };
 
 export const bukuMeta = {
   "buku.goToChapter": { risk: "read", label: "Bab" },
   "buku.goToPage": { risk: "read", label: "Halaman" },
   "buku.setMode": { risk: "read", label: "Mode baca" },
+  "buku.bookmark": { risk: "read", label: "Penanda" },
+  "buku.resume": { risk: "read", label: "Lanjut baca" },
+  "buku.mostDiscussed": { risk: "read", label: "Halaman teramai" },
+  "buku.openComments": { risk: "read", label: "Komentar" },
+  "buku.zoom": { risk: "read", label: "Zoom" },
 } satisfies Record<BukuStep["action"], ActionMeta>;
 
 export type AnyStep = GlobalStep | DuniaStep | BukuStep;
@@ -162,7 +189,7 @@ export function stepSchemaFor(ctx: JevContext | null) {
 
 export type JevContext =
   | { kind: "dunia"; manifest: DuniaManifestLite; title: string }
-  | { kind: "buku"; chapters: number; pages: number; title: string };
+  | { kind: "buku"; chapters: number; pages: number; title: string; karyaId?: string };
 
 export function validatePlan(raw: unknown, ctx: JevContext | null): { ok: true; plan: Plan } | { ok: false; error: string } {
   const res = JevPlan(stepSchemaFor(ctx)).safeParse(raw);

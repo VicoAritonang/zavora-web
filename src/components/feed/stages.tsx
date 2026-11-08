@@ -2,16 +2,18 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BookOpen, Gamepad2, Maximize2, Pause, Play, RotateCcw, Sun } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
 import { ComicPanel } from "@/components/art/Comic";
 import { Waveform } from "@/components/audio/Waveform";
+import { useDiscover } from "@/components/audio/useDiscover";
 import { formatDuration } from "@/lib/core/labels";
 import type { Karya } from "@/lib/core/types";
 import { usePlayer } from "@/lib/stores/player";
 import { cn } from "@/lib/utils";
 import { WebGLGate } from "@/components/three/WebGLGate";
+import { readProgress } from "@/features/buku/progress";
 import { CheckoutAfter, CheckoutBefore } from "./CaseMock";
 
 const ObjectViewer = dynamic(() => import("@/features/three/ObjectViewer"), { ssr: false, loading: () => <div className="skeleton h-full w-full rounded-xl" /> });
@@ -67,8 +69,9 @@ export function GelombangStage({ karya: k }: StageProps) {
   const toggle = usePlayer((s) => s.toggle);
   const isPlaying = current?.id === k.id && playing;
   const a = k.audio!;
+  const seen = useDiscover<HTMLDivElement>(k.id);
   return (
-    <div className={cn("rounded-[14px] border border-line p-4 transition-[box-shadow,background-color] duration-700", isPlaying ? "bg-tint/60 shadow-[0_0_0_1px_var(--accent),0_18px_40px_-18px_rgba(107,53,255,0.5)]" : "bg-surface")}>
+    <div ref={seen} className={cn("rounded-[14px] border border-line p-4 transition-[box-shadow,background-color] duration-700", isPlaying ? "bg-tint/60 shadow-[0_0_0_1px_var(--accent),0_18px_40px_-18px_rgba(107,53,255,0.5)]" : "bg-surface")}>
       <div className="flex items-center gap-4">
         <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="relative h-[88px] w-[88px] shrink-0 overflow-hidden rounded-lg shadow-md">
           <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" />
@@ -449,6 +452,22 @@ export function PanggungStage({ karya: k, active }: StageProps) {
 }
 
 // ── 3.13 Buku ───────────────────────────────────────────────────────
+function ResumeLink({ id, pages }: { id: string; pages: number }) {
+  const [last, setLast] = useState<number | null>(null);
+  useEffect(() => {
+    const p = readProgress(id).last;
+    // localStorage baru terbaca setelah hidrasi
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (p && p > 2 && p <= pages) setLast(p);
+  }, [id, pages]);
+  if (last == null) return null;
+  return (
+    <Link href={`/imersif/buku/${id}?hal=${last}`} className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-semibold text-ink hover:bg-surface">
+      Lanjut hal. {last}
+    </Link>
+  );
+}
+
 export function BukuStage({ karya: k }: StageProps) {
   const b = k.book!;
   const thickness = Math.min(26, 6 + b.pages * 0.5);
@@ -475,14 +494,22 @@ export function BukuStage({ karya: k }: StageProps) {
       <div className="min-w-0">
         <p className="eyebrow text-muted">{b.cover} · {b.pages} halaman</p>
         <p className="mt-2 font-display text-2xl leading-tight">{k.title}</p>
-        <ul className="mt-3 space-y-1 text-[13px] text-muted">
+        <ul className="mt-3 space-y-0.5 text-[13px] text-muted">
           {b.chapters.map((c) => (
-            <li key={c.title} className="truncate">{c.title}</li>
+            <li key={c.title}>
+              <Link href={`/imersif/buku/${k.id}?hal=${c.start}`} className="group/bab flex items-baseline gap-2 rounded-md py-0.5 hover:text-ink">
+                <span className="truncate">{c.title}</span>
+                <span className="tabular ml-auto shrink-0 text-[11.5px] text-faint transition-transform group-hover/bab:-translate-x-0.5">hal. {c.start}</span>
+              </Link>
+            </li>
           ))}
         </ul>
-        <Link href={`/imersif/buku/${k.id}`} className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-bg">
-          <BookOpen className="h-4 w-4" /> Baca ▸
-        </Link>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Link href={`/imersif/buku/${k.id}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-bg">
+            <BookOpen className="h-4 w-4" /> Baca ▸
+          </Link>
+          <ResumeLink id={k.id} pages={b.pages} />
+        </div>
       </div>
     </div>
   );

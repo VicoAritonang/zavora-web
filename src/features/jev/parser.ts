@@ -80,6 +80,12 @@ function contextPlan(s: string, ctx: JevContext): Plan | null {
     };
   }
   if (ctx.kind === "buku") {
+    if (has(s, "tandai", "tandain", "bookmark", "penanda")) return { say: "Halaman ini ditandai.", steps: [{ action: "buku.bookmark" }], suggestions: [{ label: "Halaman teramai", utterance: "halaman yang paling ramai dikomentari" }] };
+    if (has(s, "lanjut baca", "terakhir baca", "sampai mana", "terakhir sampai")) return { say: "Kembali ke posisi terakhirmu.", steps: [{ action: "buku.resume" }], suggestions: [] };
+    if (has(s, "paling rame", "paling ramai", "teramai", "paling banyak komentar", "banyak dikomentari", "diomongin")) return { say: "Ini halaman yang paling banyak dibicarakan pembaca.", steps: [{ action: "buku.mostDiscussed" }], suggestions: [] };
+    if (has(s, "komentar", "kesan pembaca")) return { say: "Komentar di halaman ini.", steps: [{ action: "buku.openComments" }], suggestions: [] };
+    if (has(s, "keluar zoom", "kecilin", "perkecil")) return { say: "Kembali ke ukuran penuh.", steps: [{ action: "buku.zoom", on: false }], suggestions: [] };
+    if (has(s, "zoom", "perbesar", "gedein")) return { say: "Diperbesar. Geser dengan panah.", steps: [{ action: "buku.zoom", on: true }], suggestions: [] };
     const bab = s.match(/bab\s*(\d+)/);
     if (bab) return { say: `Membuka bab ${bab[1]}.`, steps: [{ action: "buku.goToChapter", chapter: Math.min(ctx.chapters, parseInt(bab[1], 10)) }], suggestions: [] };
     const hal = s.match(/(?:halaman|hal)\s*(\d+)/);
@@ -91,7 +97,65 @@ function contextPlan(s: string, ctx: JevContext): Plan | null {
   return null;
 }
 
-export function fastPath(input: string, ctx: JevContext | null): Plan | null {
+const STEM_WORDS: [RegExp, "Drum" | "Bass" | "Keys" | "Vokal"][] = [
+  [/drum/, "Drum"],
+  [/bass/, "Bass"],
+  [/keys|piano|kibor/, "Keys"],
+  [/vokal|vocal|suara penyanyi/, "Vokal"],
+];
+
+/** Kendali pemutar & Ruang Dengar: perintah sehari-hari, tanpa memanggil LLM. */
+function playerPlan(s: string, ctx: JevContext | null, route?: string): Plan | null {
+  const songs = karya.filter((k) => k.format === "gelombang");
+
+  // Iringan: lagu yang rasanya senada dengan karya yang sedang dibuka.
+  if (has(s, "iringi", "iringan", "soundtrack", "backsound", "musik latar", "sambil dengerin", "sambil denger", /(lagu|musik) (yang )?(cocok|pas|senada) (buat|untuk|sama|dengan) (baca|bacaan|ini|karya ini|buku|komik|gambar ini)/)) {
+    const id = ctx?.kind === "buku" ? ctx.karyaId : route?.match(/^\/k\/([^/?#]+)/)?.[1];
+    if (id) return { say: "Memilih lagu yang rasanya senada.", steps: [{ action: "player.soundtrack", karyaId: id }], suggestions: [{ label: "Buka Ruang Dengar", utterance: "buka ruang dengar" }, { label: "Lagu berikutnya", utterance: "lagu berikutnya" }] };
+  }
+
+  // Temani kerja: Studio Hours + antrean tenang.
+  if (has(s, "temenin", "temani", "nemenin") && has(s, "kerja", "ngerjain", "gambar", "nulis", "fokus", "belajar")) {
+    const calm = moodRank(songs, 0.2, -0.8).map((k) => k.id);
+    return {
+      say: "Studio Hours dibuka, musik tenang diantrekan.",
+      steps: [{ action: "nav.go", to: "/studio-hours" }, { action: "player.play", karyaId: calm[0] }, { action: "player.queue", karyaIds: calm.slice(1), where: "end" }],
+      suggestions: [{ label: "Lagu berikutnya", utterance: "lagu berikutnya" }],
+    };
+  }
+
+  if (has(s, "tempo mirip", "temponya mirip", "tempo sama", "temponya sama", "bpm mirip", "bpm sama", "tempo yang mirip")) {
+    return { say: "Mengantrekan lagu dengan tempo terdekat.", steps: [{ action: "player.matchTempo" }, { action: "player.panel", open: true }], suggestions: [] };
+  }
+
+  const solo = s.match(/solo\s+([a-z ]+)/)?.[1];
+  if (solo) {
+    const hit = STEM_WORDS.find(([re]) => re.test(solo));
+    if (hit) return { say: `Hanya ${hit[1]} yang terdengar.`, steps: [{ action: "player.stems", solo: hit[1] }], suggestions: [{ label: "Semua stem", utterance: "nyalakan semua stem" }] };
+  }
+  if (has(s, "semua stem", "nyalain semua", "nyalakan semua")) return { say: "Semua stem menyala.", steps: [{ action: "player.stems" }], suggestions: [] };
+  if (has(s, "matikan", "matiin", "mute", "hilangin", "tanpa")) {
+    const mute = STEM_WORDS.filter(([re]) => re.test(s)).map(([, st]) => st);
+    if (mute.length) return { say: `Tanpa ${mute.join(" dan ")}.`, steps: [{ action: "player.stems", mute }], suggestions: [{ label: "Semua stem", utterance: "nyalakan semua stem" }] };
+  }
+
+  if (has(s, "ruang dengar", "lihat antrean", "buka antrean", "panel musik")) return { say: "Ruang Dengar.", steps: [{ action: "player.panel", open: true }], suggestions: [] };
+  if (has(s, "acak antrean", "shuffle")) return { say: "Antrean diacak.", steps: [{ action: "player.control", command: "shuffle" }], suggestions: [] };
+  if (has(s, "kosongkan antrean", "hapus antrean", "bersihin antrean")) return { say: "Antrean dikosongkan.", steps: [{ action: "player.control", command: "clear" }], suggestions: [] };
+  if (has(s, "lagu berikut", "lagu selanjut", "skip lagu", "next lagu", "ganti lagu", /^(skip|next)$/)) return { say: "Lagu berikutnya.", steps: [{ action: "player.control", command: "next" }], suggestions: [] };
+  if (has(s, "lagu sebelum", "lagu tadi", "prev lagu")) return { say: "Lagu sebelumnya.", steps: [{ action: "player.control", command: "prev" }], suggestions: [] };
+  if (has(s, "jeda musik", "jeda lagu", "pause", "stop musik", "stop lagu", "matikan musik", "matiin musik", "matikan lagu", "matiin lagu")) return { say: "Dijeda.", steps: [{ action: "player.control", command: "pause" }], suggestions: [{ label: "Lanjutkan", utterance: "lanjutin musiknya" }] };
+  if (has(s, "lanjutin musik", "lanjutkan musik", "lanjutin lagu", "lanjutkan lagu", "resume")) return { say: "Dilanjutkan.", steps: [{ action: "player.control", command: "resume" }], suggestions: [] };
+
+  if (has(s, "antrekan", "antriin", "antre", "antrean", "masukin antrian", "queue")) {
+    const tagged = songs.filter((k) => k.tags.some((t) => s.includes(t)));
+    const list = tagged.length ? tagged : has(s, "santai", "tenang", "kalem") ? moodRank(songs, 0.2, -0.8).slice(0, 3) : has(s, "semangat", "riuh") ? moodRank(songs, -0.3, 0.8).slice(0, 3) : songs;
+    return { say: `${list.length} lagu masuk antrean.`, steps: [{ action: "player.queue", karyaIds: list.map((k) => k.id), where: "end" }, { action: "player.panel", open: true }], suggestions: [{ label: "Acak antrean", utterance: "acak antrean" }] };
+  }
+  return null;
+}
+
+export function fastPath(input: string, ctx: JevContext | null, route?: string): Plan | null {
   const s = norm(input);
   if (!s) return null;
 
@@ -99,6 +163,9 @@ export function fastPath(input: string, ctx: JevContext | null): Plan | null {
     const p = contextPlan(s, ctx);
     if (p) return p;
   }
+
+  const player = playerPlan(s, ctx, route);
+  if (player) return player;
 
   // Tema
   if (has(s, "mode malam", "mode gelap", "dark", "biar fokus", "gelapin")) {

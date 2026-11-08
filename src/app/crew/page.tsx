@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { AvatarStack, Eyebrow, Pill } from "@/components/ui/primitives";
+import { Spotlight, Stagger, StaggerItem } from "@/components/ui/motion";
 import { crews } from "@/lib/data/community";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { CrewDraftButton } from "@/features/crew/CrewDraftButton";
@@ -20,11 +21,13 @@ export default function CrewIndex() {
           </div>
           <CrewDraftButton />
         </div>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <Stagger className="mt-8 grid gap-4 md:grid-cols-2">
           {crews.map((c) => {
             const open = c.roles.filter((r) => !r.filledBy);
             return (
-              <Link key={c.slug} href={`/crew/${c.slug}`} className="rounded-[var(--radius-lg)] border border-line bg-surface p-6 transition-shadow hover:shadow-md">
+              <StaggerItem key={c.slug} className="h-full">
+              <Spotlight className="h-full rounded-[var(--radius-lg)] bg-surface transition-transform duration-300 hover:-translate-y-0.5">
+              <Link href={`/crew/${c.slug}`} className="block h-full rounded-[var(--radius-lg)] border border-line p-6 transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between">
                   <Pill tone={c.status === "Merekrut" ? "tint" : c.status === "Rilis" ? "success" : "warning"}>{c.status}</Pill>
                   <span className="text-[12.5px] text-muted">{c.nature} · {c.deadline}</span>
@@ -32,14 +35,25 @@ export default function CrewIndex() {
                 <p className="mt-4 font-display text-[1.8rem] leading-tight">{c.title}</p>
                 <p className="mt-2 text-[14px] text-muted">{c.goal}</p>
                 <p className="mt-3 text-[12.5px] text-muted">{c.crafts.map((x) => CRAFT_LABEL[x]).join(" × ")}</p>
+                <div className="mt-4 flex gap-1" aria-label={`${c.roles.length - open.length} dari ${c.roles.length} slot terisi`}>
+                  {c.roles.map((r, i) => (
+                    <span
+                      key={r.id}
+                      className={r.filledBy ? "h-1.5 flex-1 rounded-full bg-accent" : "h-1.5 flex-1 rounded-full border border-dashed border-accent/60 transition-colors duration-500 group-hover/spot:bg-accent/20"}
+                      style={{ transitionDelay: `${i * 60}ms` }}
+                    />
+                  ))}
+                </div>
                 <div className="mt-5 flex items-center justify-between">
                   <AvatarStack handles={c.roles.filter((r) => r.filledBy).map((r) => r.filledBy!)} />
                   <span className="text-[13px] font-semibold text-accent">{open.length ? `${open.length} slot terbuka: ${open.map((r) => r.title).join(", ")}` : "Tim lengkap"}</span>
                 </div>
               </Link>
+              </Spotlight>
+              </StaggerItem>
             );
           })}
-        </div>
+        </Stagger>
       </div>
     </AppShell>
   );

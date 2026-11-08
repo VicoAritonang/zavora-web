@@ -3,6 +3,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { FeedProvider } from "@/components/feed/FeedContext";
 import { PertanyaanCard, SesiCard } from "@/components/feed/CommunityCards";
 import { Eyebrow } from "@/components/ui/primitives";
+import { Spotlight, Stagger, StaggerItem } from "@/components/ui/motion";
 import { learnRequests, sesi } from "@/lib/data/community";
 
 export const metadata: Metadata = { title: "Belajar", description: "Minta belajar, beri kritik, ikut sesi dengan mentor komunitas." };
@@ -25,28 +26,32 @@ export default function BelajarPage() {
           <section>
             <h2 className="heading-2">Minta belajar</h2>
             <FeedProvider>
-              <div className="mt-4 space-y-4">
-                {learnRequests.map((r) => <PertanyaanCard key={r.id} r={r} />)}
-              </div>
+              <Stagger className="mt-4 space-y-4">
+                {learnRequests.map((r) => <StaggerItem key={r.id}><PertanyaanCard r={r} /></StaggerItem>)}
+              </Stagger>
             </FeedProvider>
           </section>
           <aside className="space-y-8">
             <section>
               <h2 className="heading-3">Sesi minggu ini</h2>
               <FeedProvider>
-                <div className="mt-3 space-y-3">{sesi.map((s) => <SesiCard key={s.id} s={s} />)}</div>
+                <Stagger className="mt-3 space-y-3">{sesi.map((s) => <StaggerItem key={s.id}><SesiCard s={s} /></StaggerItem>)}</Stagger>
               </FeedProvider>
             </section>
             <section>
               <h2 className="heading-3">Jalur belajar</h2>
-              <ul className="mt-3 space-y-3">
+              <Stagger as="ul" className="mt-3 space-y-3">
                 {JALUR.map(([t, d]) => (
-                  <li key={t} className="rounded-[var(--radius-lg)] border border-line bg-surface p-4">
-                    <p className="font-semibold">{t}</p>
-                    <p className="mt-1 text-[13px] text-muted">{d}</p>
-                  </li>
+                  <StaggerItem as="li" key={t}>
+                    <Spotlight className="rounded-[var(--radius-lg)] bg-surface">
+                      <div className="rounded-[var(--radius-lg)] border border-line p-4">
+                        <p className="font-semibold">{t}</p>
+                        <p className="mt-1 text-[13px] text-muted">{d}</p>
+                      </div>
+                    </Spotlight>
+                  </StaggerItem>
                 ))}
-              </ul>
+              </Stagger>
             </section>
             <section className="rounded-[var(--radius-lg)] border border-accent/25 bg-tint/50 p-5">
               <p className="heading-3">Kritik terstruktur</p>

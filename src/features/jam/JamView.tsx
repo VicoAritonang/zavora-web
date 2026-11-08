@@ -8,10 +8,11 @@ import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, Chip, CreatorLink, Pill } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
+import { CountUp, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
 import { findJam } from "@/lib/data/community";
 import { findCreator } from "@/lib/data/creators";
 import { karya } from "@/lib/data/karya";
-import { CRAFT_LABEL, formatCount } from "@/lib/core/labels";
+import { CRAFT_LABEL } from "@/lib/core/labels";
 import type { Craft } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession } from "@/lib/stores/session";
@@ -33,16 +34,18 @@ export function JamView({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-[1100px]">
+      <ScrollProgress />
       <header className="relative overflow-hidden rounded-[var(--radius-xl)] bg-night p-6 text-paper sm:p-10" data-theme="dark">
-        <div aria-hidden className="absolute -right-32 -top-32 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(107,53,255,0.5),transparent_62%)] blur-2xl" />
+        <div aria-hidden className="absolute -right-32 -top-32 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(107,53,255,0.5),transparent_62%)] blur-2xl [animation:orb-drift_24s_ease-in-out_infinite]" />
+        <div aria-hidden className="absolute -bottom-40 -left-24 h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgba(201,184,255,0.22),transparent_65%)] blur-2xl [animation:orb-drift_32s_ease-in-out_infinite_reverse]" />
         <div className="relative flex flex-wrap items-center gap-2">
           <Pill className="!bg-white/10 !text-lavender">Jam {jam.kind}</Pill>
-          {jam.status === "berlangsung" ? <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#5fd3a2]"><span className="h-1.5 w-1.5 rounded-full bg-[#5fd3a2]" /> Berlangsung</span> : <span className="text-[12.5px] font-semibold text-[#f2c46d]">Periode vote</span>}
+          {jam.status === "berlangsung" ? <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#5fd3a2]"><span className="h-1.5 w-1.5 rounded-full bg-[#5fd3a2] [animation:pulse-dot_2.4s_ease-in-out_infinite]" /> Berlangsung</span> : <span className="text-[12.5px] font-semibold text-[#f2c46d]">Periode vote</span>}
           {jam.sponsor && <span className="text-[12.5px] text-white/50">· disponsori {jam.sponsor}</span>}
         </div>
         <div className="relative mt-6 flex flex-wrap items-end gap-x-6 gap-y-2">
-          <span className="font-display text-[clamp(5rem,14vw,9rem)] font-light leading-[0.8] tracking-[-0.05em]">#{jam.number}</span>
-          <span className="pb-2 font-display text-[clamp(2.4rem,6vw,4rem)] italic leading-none text-lavender">{jam.theme}</span>
+          <motion.span initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.3, 0, 0, 1] }} className="font-display text-[clamp(5rem,14vw,9rem)] font-light leading-[0.8] tracking-[-0.05em]">#{jam.number}</motion.span>
+          <motion.span initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.15, ease: [0.3, 0, 0, 1] }} className="pb-2 font-display text-[clamp(2.4rem,6vw,4rem)] italic leading-none text-lavender">{jam.theme}</motion.span>
         </div>
         <p className="relative mt-6 max-w-2xl text-[16px] leading-relaxed text-white/70">{jam.brief}</p>
         <div className="relative mt-8 flex flex-wrap items-end gap-8">
@@ -52,7 +55,7 @@ export function JamView({ slug }: { slug: string }) {
               <Countdown hours={jam.endsInHours} className="mt-1 text-[clamp(2rem,5vw,3.2rem)] font-light tracking-tight" />
             </div>
           )}
-          <div className="tabular text-[14px] text-white/60"><b className="text-2xl font-light text-white">{formatCount(jam.entries)}</b> entri<br />{jam.crafts} craft</div>
+          <div className="tabular text-[14px] text-white/60"><b className="text-2xl font-light text-white"><CountUp value={jam.entries} /></b> entri<br />{jam.crafts} craft</div>
           <Button size="lg" className={cn("ml-auto", joined ? "!bg-white/10 !text-white" : "!bg-lavender !text-night")} icon={joined ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />} onClick={() => run({ type: "ikut-jam", slug, label: `Jam #${jam.number}` }, () => toggle("jams", slug))}>
             {joined ? "Kamu ikut · kirim entri" : "Ikut Jam"}
           </Button>
@@ -72,18 +75,18 @@ export function JamView({ slug }: { slug: string }) {
                 <Chip as="button" active={!craft} onClick={() => setCraft(null)}>Semua</Chip>
                 {crafts.map((c) => <Chip key={c} as="button" active={craft === c} onClick={() => setCraft(c)}>{CRAFT_LABEL[c]}</Chip>)}
               </div>
-              <div className="mt-5 columns-2 gap-4 md:columns-3 [&>*]:mb-6">
+              <Stagger key={craft ?? "semua"} className="mt-5 columns-2 gap-4 md:columns-3 [&>*]:mb-6">
                 {shown.map((k) => (
-                  <div key={k.id} className="break-inside-avoid">
+                  <StaggerItem key={k.id} className="break-inside-avoid">
                     <KaryaTile karya={k} />
                     {jam.status === "voting" && (
-                      <button type="button" onClick={() => run({ type: "aku-juga-mau", id: `vote-${k.id}`, title: k.title }, () => setVotes((v) => (v.includes(k.id) ? v.filter((x) => x !== k.id) : [...v, k.id])))} className={cn("mt-2 w-full rounded-full border py-1.5 text-[13px] font-semibold", votes.includes(k.id) ? "border-accent bg-tint text-accent" : "border-line")}>
+                      <motion.button whileTap={{ scale: 0.94 }} type="button" onClick={() => run({ type: "aku-juga-mau", id: `vote-${k.id}`, title: k.title }, () => setVotes((v) => (v.includes(k.id) ? v.filter((x) => x !== k.id) : [...v, k.id])))} className={cn("mt-2 w-full rounded-full border py-1.5 text-[13px] font-semibold transition-colors", votes.includes(k.id) ? "border-accent bg-tint text-accent" : "border-line hover:border-line-strong")}>
                         {votes.includes(k.id) ? "✓ Kamu vote" : "Vote"}
-                      </button>
+                      </motion.button>
                     )}
-                  </div>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
               <div className="mt-4 rounded-[var(--radius-lg)] border border-dashed border-line-strong p-5 text-[14px] text-muted">
                 <Trophy className="mb-2 h-5 w-5 text-warning" />
                 Setelah Jam ditutup, <b className="text-ink">Kurator Pameran</b> AI menyusun entri menjadi pameran berdasarkan rasa (pembuka → klimaks → penutup) dan menulis draf label dinding yang ditinjau host. Pameran berjalan di engine Dunia yang sama dengan Zavora Adventure.
@@ -91,11 +94,11 @@ export function JamView({ slug }: { slug: string }) {
             </>
           )}
           {tab === "tim" && (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <Stagger as="ul" className="grid gap-3 sm:grid-cols-2">
               {["bima", "dimas.px", "intan", "fajar.3d"].map((h, i) => {
                 const c = findCreator(h)!;
                 return (
-                  <li key={h} className="flex items-center gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-4">
+                  <StaggerItem as="li" key={h} className="flex items-center gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-4 transition-shadow hover:shadow-md">
                     <Avatar handle={h} size={44} />
                     <div className="min-w-0 flex-1">
                       <CreatorLink handle={h} />
@@ -103,10 +106,10 @@ export function JamView({ slug }: { slug: string }) {
                       <p className="mt-1 text-[12.5px] font-semibold text-accent">Mencari: {["pixel artist & komposer", "programmer", "tim untuk 48 jam", "game designer"][i]}</p>
                     </div>
                     <Button size="sm" variant="outline" onClick={() => run({ type: "lamar-crew", crew: "kos-angker-studio", crewTitle: `tim Jam #${jam.number}`, role: "Anggota" })}>Ajak</Button>
-                  </li>
+                  </StaggerItem>
                 );
               })}
-            </ul>
+            </Stagger>
           )}
           {tab === "diskusi" && (
             <ul className="space-y-4">

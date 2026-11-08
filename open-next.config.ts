@@ -9,9 +9,11 @@ import staticAssetsIncrementalCache from "@opennextjs/cloudflare/overrides/incre
  * `buildCommand` memanggil Next langsung, bukan `pnpm build`, karena di
  * Workers Builds `pnpm build` justru menjalankan OpenNext (scripts/build.mjs).
  */
-export default {
+const config = {
   ...defineCloudflareConfig({
     incrementalCache: staticAssetsIncrementalCache,
   }),
   buildCommand: "pnpm exec next build",
 };
+
+export default config;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Box, Gamepad2, Pause, Play } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
 import { ComicPanel } from "@/components/art/Comic";
+import { useDiscover } from "@/components/audio/useDiscover";
 import { waveformPeaks } from "@/lib/audio/synth";
 import { findCreator } from "@/lib/data/creators";
 import { CRAFT_LABEL, formatDuration } from "@/lib/core/labels";
@@ -18,7 +19,9 @@ export function KaryaTile({ karya: k, className, showMeta = true }: { karya: Kar
   return (
     <div className={cn("group relative", className)}>
       <Link href={href} data-jev={`karya-${k.id}`} className="block overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md">
-        <TileFace karya={k} />
+        <div className="transition-transform duration-700 ease-[var(--ease-standard)] group-hover:scale-[1.025]">
+          <TileFace karya={k} />
+        </div>
       </Link>
       {showMeta && (
         <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
@@ -141,8 +144,9 @@ function AudioFace({ karya: k }: { karya: Karya }) {
   const on = current?.id === k.id;
   const peaks = waveformPeaks(k.art.seed, 40);
   const prog = on ? position / (k.audio?.durationSec ?? 1) : 0;
+  const seen = useDiscover<HTMLDivElement>(k.id);
   return (
-    <div className="relative aspect-square overflow-hidden">
+    <div ref={seen} className="relative aspect-square overflow-hidden">
       <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="absolute inset-0 h-full w-full" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
       <button

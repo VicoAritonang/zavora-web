@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Columns2, LayoutGrid, MessageSquare, RectangleVertical, Rows3, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Columns2, Keyboard, LayoutGrid, MessageSquare, Music2, Pause, RectangleVertical, Rows3, X } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
 import { ComicPage } from "@/components/art/Comic";
 import { Avatar } from "@/components/ui/primitives";
@@ -11,17 +11,71 @@ import { findCreator } from "@/lib/data/creators";
 import type { Karya } from "@/lib/core/types";
 import { useJevContext, type BukuHandlers } from "@/features/jev/store";
 import { useAuthAction } from "@/lib/stores/intent";
+import { usePlayer } from "@/lib/stores/player";
 import { useSession } from "@/lib/stores/session";
 import { cn, prefersReducedMotion } from "@/lib/utils";
+import { readProgress, saveProgress } from "./progress";
 
 /**
  * Engine Buku (plan/16 §4). Tier tinggi di produksi memakai page curl shader
  * WebGL; di sini tier "sedang": CSS 3D dengan lembar yang benar-benar bisa
  * ditarik (drag), bayangan lipatan, dan ketebalan tepi yang berubah sesuai
  * progres. Mode: spread, tunggal (HP), vertikal (webtoon).
+ * Semua kontrol bisa dipakai keyboard; daftar pintasan ada di SHORTCUTS.
  */
 
 type Mode = "spread" | "tunggal" | "vertikal";
+
+const MODES = [
+  ["spread", Columns2, "Spread"],
+  ["tunggal", RectangleVertical, "Tunggal"],
+  ["vertikal", Rows3, "Vertikal"],
+] as const;
+
+const SHORTCUTS: [string[], string][] = [
+  [["←", "→"], "Balik halaman"],
+  [["PgUp", "PgDn"], "Balik halaman"],
+  [["Spasi"], "Halaman berikutnya (Shift: sebelumnya)"],
+  [["Home", "End"], "Sampul / halaman terakhir"],
+  [["[", "]"], "Bab sebelumnya / berikutnya"],
+  [["1", "2", "3"], "Mode spread / tunggal / vertikal"],
+  [["Z"], "Zoom; panah untuk menggeser"],
+  [["B"], "Tandai halaman ini"],
+  [["G"], "Semua halaman"],
+  [["C"], "Komentar halaman ini"],
+  [["M"], "Putar / jeda musik"],
+  [["?"], "Daftar pintasan"],
+  [["Esc"], "Tutup panel / keluar zoom"],
+];
+
+/** Fokus masuk ke dialog, berputar di dalamnya, dan kembali ke pemicu saat ditutup. */
+function useDialogFocus(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    const prev = document.activeElement as HTMLElement | null;
+    const sel = 'button:not([disabled]):not([tabindex="-1"]), a[href], input, textarea, [tabindex="0"]';
+    (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>(sel))?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !el) return;
+      const f = el.querySelectorAll<HTMLElement>(sel);
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    el?.addEventListener("keydown", onKey);
+    return () => {
+      el?.removeEventListener("keydown", onKey);
+      prev?.focus?.();
+    };
+  }, [ref]);
+}
 
 const SEED_COMMENTS: Record<number, { author: string; body: string }[]> = {
   3: [
@@ -66,6 +120,10 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
   const [drawer, setDrawer] = useState(false);
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const [help, setHelp] = useState(false);
+  const [bookmark, setBookmark] = useState<number | null>(null);
+  const [resume, setResume] = useState<number | null>(null);
+  const vertRef = useRef<HTMLDivElement>(null);
   const angle = useMotionValue(0);
   const [size, setSize] = useState({ pw: 300, ph: 450 });
   const stageRef = useRef<HTMLDivElement>(null);
@@ -102,7 +160,32 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
 
   const pageNow = mode === "spread" ? Math.max(1, spread * 2 - 1) : single;
 
+  // Tautan ?hal=N langsung ke halaman itu; kalau tidak, tawarkan lanjut baca.
+  useEffect(() => {
+    const saved = readProgress(k.id);
+    // localStorage baru terbaca setelah hidrasi
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBookmark(saved.bookmark ?? null);
+    const hal = Number(new URLSearchParams(window.location.search).get("hal"));
+    if (hal > 0 && hal <= N) {
+      setSpread(Math.ceil(hal / 2));
+      setSingle(hal);
+    } else if (saved.last && saved.last > 2) setResume(saved.last);
+  }, [k.id, N]);
+
+  const touched = useRef(false);
+  useEffect(() => {
+    // Jangan menimpa posisi tersimpan dengan sampul saat buku baru dibuka.
+    if (!touched.current && pageNow <= 1) return;
+    touched.current = true;
+    saveProgress(k.id, { last: pageNow });
+  }, [k.id, pageNow]);
+
+  const scrollToPage = (p: number, smooth = true) =>
+    document.getElementById(`hal-${p}`)?.scrollIntoView({ behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
+
   const goForward = useCallback(() => {
+    if (mode === "vertikal") return scrollToPage(Math.min(N, single + 1));
     if (flip) return;
     if (mode === "spread") {
       if (spread >= maxSpread) return;
@@ -119,6 +202,7 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
   latest.current = { goForward, atStart: spread === 0 && single === 0 && !flip };
 
   const goBack = useCallback(() => {
+    if (mode === "vertikal") return scrollToPage(Math.max(0, single - 1));
     if (flip) return;
     if (mode === "spread") {
       if (spread <= 0) return;
@@ -129,41 +213,187 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
   }, [flip, mode, spread, single, angle]);
 
   const jumpToPage = useCallback(
-    (p: number) => {
+    (p: number, smooth = true) => {
       const page = Math.max(0, Math.min(N, p));
       setSpread(Math.ceil(page / 2));
       setSingle(page);
-      if (mode === "vertikal") document.getElementById(`hal-${page}`)?.scrollIntoView({ behavior: "smooth" });
+      setResume(null);
+      if (mode === "vertikal") scrollToPage(page, smooth);
     },
     [N, mode],
   );
 
+  /** Ganti mode tanpa kehilangan halaman yang sedang dibaca. */
+  const switchMode = useCallback(
+    (m: Mode) => {
+      if (flip) return;
+      const p = mode === "spread" ? (spread === 0 ? 0 : spread * 2 - 1) : single;
+      setSingle(p);
+      setSpread(Math.ceil(p / 2));
+      setZoom(null);
+      setMode(m);
+    },
+    [flip, mode, spread, single],
+  );
+
+  useEffect(() => {
+    if (mode !== "vertikal") return;
+    scrollToPage(single, false);
+    vertRef.current?.focus({ preventScroll: true });
+    // hanya saat masuk mode vertikal
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  const toggleBookmark = useCallback(() => {
+    setBookmark((b) => {
+      const next = b === pageNow ? null : pageNow;
+      saveProgress(k.id, { bookmark: next });
+      return next;
+    });
+  }, [k.id, pageNow]);
+
+  const toggleZoom = useCallback(() => {
+    if (mode === "vertikal") return;
+    const r = stageRef.current?.getBoundingClientRect();
+    setZoom((z) => (z ? null : { x: (r?.width ?? 0) / 2, y: (r?.height ?? 0) / 2 }));
+  }, [mode]);
+
+  const chapterIdx = Math.max(0, book.chapters.findLastIndex((c) => c.start <= Math.max(1, pageNow)));
+  const toggleMusic = usePlayer((s) => s.toggle);
+  const musicOn = usePlayer((s) => s.playing);
+  const musicNow = usePlayer((s) => s.current);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") (book.direction === "rtl" ? goBack : goForward)();
-      if (e.key === "ArrowLeft") (book.direction === "rtl" ? goForward : goBack)();
-      if (e.key === "Escape") setZoom(null);
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape") {
+        if (help) setHelp(false);
+        else if (grid) setGrid(false);
+        else if (drawer) setDrawer(false);
+        else setZoom(null);
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      // Kolom isian & slider memakai panahnya sendiri; dialog menangani tombolnya sendiri.
+      if (t?.closest?.("input, textarea, select, [contenteditable]") || help || grid || drawer) return;
+      if (t?.closest?.('[role="radiogroup"]') && e.key.startsWith("Arrow")) return;
+      const onControl = !!t?.closest?.("button, a");
+      const next = book.direction === "rtl" ? goBack : goForward;
+      const prev = book.direction === "rtl" ? goForward : goBack;
+      if (zoom && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const r = stageRef.current?.getBoundingClientRect();
+        const step = 60;
+        const dx = e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0;
+        const dy = e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0;
+        setZoom((z) => z && { x: Math.max(0, Math.min(r?.width ?? z.x, z.x + dx)), y: Math.max(0, Math.min(r?.height ?? z.y, z.y + dy)) });
+        return;
+      }
+      const act = (fn: () => void) => {
+        e.preventDefault();
+        fn();
+      };
+      switch (e.key) {
+        case "ArrowRight":
+          return act(next);
+        case "ArrowLeft":
+          return act(prev);
+        case "PageDown":
+          return act(goForward);
+        case "PageUp":
+          return act(goBack);
+        case " ":
+          if (onControl) return;
+          return act(e.shiftKey ? goBack : goForward);
+        case "Home":
+          return act(() => jumpToPage(0));
+        case "End":
+          return act(() => jumpToPage(N));
+        case "]":
+          return act(() => jumpToPage(book.chapters[Math.min(book.chapters.length - 1, chapterIdx + 1)].start));
+        case "[":
+          return act(() => jumpToPage(book.chapters[Math.max(0, chapterIdx - 1)].start));
+        case "1":
+          return act(() => switchMode("spread"));
+        case "2":
+          return act(() => switchMode("tunggal"));
+        case "3":
+          return act(() => switchMode("vertikal"));
+      }
+      switch (e.key.toLowerCase()) {
+        case "z":
+          return act(toggleZoom);
+        case "b":
+          return act(toggleBookmark);
+        case "g":
+          return act(() => setGrid(true));
+        case "c":
+          return act(() => setDrawer(true));
+        case "m":
+          return act(() => usePlayer.getState().current && toggleMusic());
+        case "?":
+          return act(() => setHelp(true));
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goForward, goBack, book.direction]);
+  }, [goForward, goBack, jumpToPage, switchMode, toggleBookmark, toggleZoom, toggleMusic, book, N, chapterIdx, help, grid, drawer, zoom]);
+
+  /** Radiogroup: panah memindahkan pilihan sekaligus fokus. */
+  const onModeKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    const i = MODES.findIndex(([m]) => m === mode);
+    const nextIdx = (i + delta + MODES.length) % MODES.length;
+    switchMode(MODES[nextIdx][0]);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[nextIdx]?.focus();
+  };
+
+  const discussed = useMemo(
+    () =>
+      Object.entries(SEED_COMMENTS)
+        .filter(([p]) => +p <= N)
+        .sort((a, b) => b[1].length - a[1].length)[0]?.[0],
+    [N],
+  );
 
   // Konteks Jev: bab & halaman yang benar-benar ada
   const handlersRef = useRef<BukuHandlers>(null!);
   handlersRef.current = {
     "buku.goToChapter": (s) => jumpToPage(book.chapters[s.chapter - 1]?.start ?? 1),
     "buku.goToPage": (s) => jumpToPage(s.page),
-    "buku.setMode": (s) => setMode(s.mode),
+    "buku.setMode": (s) => switchMode(s.mode),
+    "buku.bookmark": () => {
+      if (bookmark !== pageNow) toggleBookmark();
+    },
+    "buku.resume": () => {
+      const p = bookmark ?? readProgress(k.id).last;
+      if (p) jumpToPage(p);
+    },
+    "buku.mostDiscussed": () => {
+      if (discussed) jumpToPage(+discussed);
+      setDrawer(true);
+    },
+    "buku.openComments": () => setDrawer(true),
+    "buku.zoom": (s) => {
+      if (s.on !== !!zoom) toggleZoom();
+    },
   };
   const stable = useMemo<BukuHandlers>(
     () => ({
       "buku.goToChapter": (s) => handlersRef.current["buku.goToChapter"](s),
       "buku.goToPage": (s) => handlersRef.current["buku.goToPage"](s),
       "buku.setMode": (s) => handlersRef.current["buku.setMode"](s),
+      "buku.bookmark": (s) => handlersRef.current["buku.bookmark"](s),
+      "buku.resume": (s) => handlersRef.current["buku.resume"](s),
+      "buku.mostDiscussed": (s) => handlersRef.current["buku.mostDiscussed"](s),
+      "buku.openComments": (s) => handlersRef.current["buku.openComments"](s),
+      "buku.zoom": (s) => handlersRef.current["buku.zoom"](s),
     }),
     [],
   );
-  useJevContext({ kind: "buku", chapters: book.chapters.length, pages: N, title: k.title }, { buku: stable });
+  useJevContext({ kind: "buku", chapters: book.chapters.length, pages: N, title: k.title, karyaId: k.id }, { buku: stable });
 
   // ── drag lembar ────────────────────────────────────────────────
   const onPointerDown = (e: React.PointerEvent) => {
@@ -233,6 +463,12 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
   const staticLeft = mode === "spread" ? (flip === "back" ? leftOf(spread - 1) : leftOf(spread)) : -1;
   const staticRight = mode === "spread" ? (flip === "fwd" ? rightOf(spread + 1) : rightOf(spread)) : flip === "fwd" ? single + 1 : single;
   const closed = mode === "spread" && spread === 0 && !flip;
+  const chapter = book.chapters[chapterIdx];
+  const atEnd = mode === "spread" ? spread >= maxSpread : single >= N;
+  const pagesLeft = Math.max(0, N - pageNow);
+  const shownPages = mode === "spread" ? [leftOf(spread), rightOf(spread)].filter((p) => p >= 1 && p <= N) : [single];
+  const bookmarked = bookmark != null && shownPages.includes(bookmark);
+  const pageLabel = mode === "spread" && spread === 0 ? "Sampul" : `Halaman ${shownPages.join(" dan ")} dari ${N}`;
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#0e0a18] text-paper" data-theme="dark">
@@ -244,26 +480,57 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
           <ArrowLeft className="h-4 w-4" /> Keluar
         </Link>
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-semibold">{k.title} <span className="font-normal text-white/50">· {book.chapters.findLast((c) => c.start <= Math.max(1, pageNow))?.title ?? book.chapters[0].title}</span></p>
+          <p className="truncate text-[14px] font-semibold">{k.title} <span className="font-normal text-white/50">· {chapter.title}</span></p>
           <p className="truncate text-[12px] text-white/45">@{k.owner} · {book.cover} · {N} halaman</p>
         </div>
-        <div className="ml-auto flex items-center gap-1 rounded-full bg-white/5 p-1">
-          {([
-            ["spread", Columns2, "Spread"],
-            ["tunggal", RectangleVertical, "Tunggal"],
-            ["vertikal", Rows3, "Vertikal"],
-          ] as const).map(([m, Icon, label]) => (
-            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} title={label} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold", mode === m ? "bg-white text-night" : "text-white/70 hover:text-white")}>
+        {musicNow && (
+          <button type="button" onClick={() => toggleMusic()} aria-label={musicOn ? `Jeda musik ${musicNow.title}` : `Putar musik ${musicNow.title}`} title="Musik (M)" className="ml-auto hidden h-9 max-w-[200px] items-center gap-2 rounded-full bg-white/5 px-3 text-[12.5px] font-medium text-white/80 hover:bg-white/10 md:inline-flex">
+            {musicOn ? <Pause className="h-3.5 w-3.5 shrink-0 fill-current" /> : <Music2 className="h-3.5 w-3.5 shrink-0" />}
+            <span className="truncate">{musicNow.title}</span>
+          </button>
+        )}
+        <div role="radiogroup" aria-label="Mode baca" onKeyDown={onModeKey} className={cn("flex items-center gap-1 rounded-full bg-white/5 p-1", !musicNow && "ml-auto", musicNow && "ml-auto md:ml-0")}>
+          {MODES.map(([m, Icon, label], i) => (
+            <button key={m} type="button" role="radio" aria-checked={mode === m} aria-label={label} tabIndex={mode === m ? 0 : -1} onClick={() => switchMode(m)} title={`${label} (${i + 1})`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold transition-colors", mode === m ? "bg-white text-night" : "text-white/70 hover:text-white")}>
               <Icon className="h-4 w-4" /> <span className="hidden md:inline">{label}</span>
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setGrid(true)} aria-label="Semua halaman" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white/70 hover:bg-white/10"><LayoutGrid className="h-4 w-4" /></button>
+        <button type="button" onClick={toggleBookmark} aria-pressed={bookmarked} aria-label="Tandai halaman ini" title="Tandai (B)" className={cn("inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10", bookmarked ? "text-lavender" : "text-white/70")}><Bookmark className={cn("h-4 w-4", bookmarked && "fill-current")} /></button>
+        <button type="button" onClick={() => setGrid(true)} aria-label="Semua halaman" title="Semua halaman (G)" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white/70 hover:bg-white/10"><LayoutGrid className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setHelp(true)} aria-label="Pintasan keyboard" title="Pintasan keyboard (?)" className="hidden h-10 w-10 items-center justify-center rounded-full text-white/70 hover:bg-white/10 sm:inline-flex"><Keyboard className="h-4 w-4" /></button>
       </header>
+
+      <p role="status" aria-live="polite" className="sr-only">{`${pageLabel}. ${chapter.title}.`}</p>
+
+      {/* judul bab muncul sebentar saat memasuki bab baru */}
+      <AnimatePresence>
+        <motion.p
+          key={chapter.title}
+          aria-hidden
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: [0, 1, 1, 0], y: 0 }}
+          transition={{ duration: 2.6, times: [0, 0.12, 0.75, 1] }}
+          className="pointer-events-none absolute left-1/2 top-[72px] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/40 px-4 py-1.5 font-display text-[15px] italic text-lavender backdrop-blur"
+        >
+          {chapter.title}
+        </motion.p>
+      </AnimatePresence>
 
       {/* panggung */}
       {mode === "vertikal" ? (
-        <div className="relative z-0 flex-1 overflow-y-auto">
+        <div
+          ref={vertRef}
+          tabIndex={0}
+          role="group"
+          aria-roledescription="buku"
+          aria-label={`${k.title}, gulir vertikal`}
+          onScroll={(e) => {
+            const h = document.getElementById("hal-0")?.offsetHeight;
+            if (h) setSingle(Math.max(0, Math.min(N, Math.round((e.currentTarget.scrollTop - 24) / h))));
+          }}
+          className="relative z-0 flex-1 overflow-y-auto outline-none"
+        >
           <div className="mx-auto max-w-[620px] space-y-0 py-6">
             {Array.from({ length: N + 1 }, (_, i) => (
               <div key={i} id={`hal-${i}`} className="aspect-[2/3] w-full shadow-[0_0_0_1px_rgba(0,0,0,0.3)]">
@@ -275,6 +542,9 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
         </div>
       ) : (
         <div className="relative flex flex-1 items-center justify-center [perspective:2200px]">
+          {/* lampu baca yang bernapas & permukaan meja */}
+          <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[120%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,220,175,0.14),transparent)] [animation:breathe_11s_ease-in-out_infinite]" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#1b1329] to-transparent" />
           <motion.div
             initial={{ scale: 0.55, rotateX: 38, y: 120, opacity: 0 }}
             animate={opened ? { scale: zoom ? 1.8 : 1, rotateX: 0, y: 0, opacity: 1 } : {}}
@@ -284,7 +554,11 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
             <motion.div
               ref={stageRef}
               data-spread={mode === "spread" ? spread : single}
-              className="relative touch-none select-none [transform-style:preserve-3d]"
+              tabIndex={0}
+              role="group"
+              aria-roledescription="buku"
+              aria-label={`${k.title}. ${pageLabel}. Tekan tanda tanya untuk daftar pintasan.`}
+              className="relative touch-none select-none rounded-[3px] outline-offset-8 [transform-style:preserve-3d]"
               style={{ width: mode === "spread" ? pw * 2 : pw, height: ph }}
               animate={{ x: closed ? -pw / 2 : 0 }}
               transition={{ duration: 0.85, ease: [0.3, 0, 0.15, 1] }}
@@ -299,6 +573,20 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
             >
               {/* bayangan buku di meja */}
               <div className="absolute -inset-x-6 -bottom-8 h-10 rounded-[50%] bg-black/60 blur-2xl" />
+
+              {/* pita penanda jatuh dari tepi atas halaman */}
+              <AnimatePresence>
+                {bookmarked && !flip && (
+                  <motion.span
+                    aria-hidden
+                    initial={{ y: -40, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -40, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                    className="absolute -top-1 right-8 z-20 h-16 w-6 bg-lavender shadow-lg [clip-path:polygon(0_0,100%_0,100%_100%,50%_82%,0_100%)]"
+                  />
+                )}
+              </AnimatePresence>
 
               {mode === "spread" && (
                 <>
@@ -362,56 +650,168 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
       )}
 
       {/* bilah bawah */}
-      {mode !== "vertikal" && (
-        <footer className="relative z-10 px-4 pb-5 sm:px-8">
-          <div className="mx-auto flex max-w-3xl items-center gap-4">
-            <input
-              type="range"
-              min={0}
-              max={mode === "spread" ? maxSpread : N}
-              value={mode === "spread" ? spread : single}
-              onChange={(e) => (mode === "spread" ? setSpread(+e.target.value) : setSingle(+e.target.value))}
-              aria-label="Posisi halaman"
-              className="flex-1 accent-[#c9b8ff]"
-            />
-            <span className="tabular w-16 text-right font-mono text-[13px] text-white/70">{pageNow}/{N}</span>
-          </div>
-          <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between text-[12.5px] text-white/55">
-            <button type="button" onClick={() => setDrawer(true)} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-white/10 hover:text-white">
-              <MessageSquare className="h-4 w-4" /> {comments.length} komentar di halaman ini
-            </button>
-            <span className="hidden sm:inline">Tarik sudut halaman · ←/→ · klik ganda untuk zoom</span>
-          </div>
-        </footer>
-      )}
+      <footer className="relative z-10 px-4 pb-5 sm:px-8">
+        <AnimatePresence>
+          {resume != null && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} className="mx-auto mb-3 flex w-fit items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 pl-4 text-[13px] backdrop-blur">
+              <span className="text-white/70">Terakhir sampai hal. {resume}</span>
+              <button type="button" onClick={() => jumpToPage(resume)} className="h-8 rounded-full bg-lavender px-3.5 font-semibold text-night">Lanjut baca</button>
+              <button type="button" onClick={() => setResume(null)} aria-label="Abaikan" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/60 hover:bg-white/10"><X className="h-3.5 w-3.5" /></button>
+            </motion.div>
+          )}
+          {atEnd && !flip && mode !== "vertikal" && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} className="mx-auto mb-3 flex w-fit items-center gap-2 rounded-full border border-lavender/30 bg-lavender/10 p-1 pl-4 text-[13px] backdrop-blur">
+              <span className="font-display italic text-lavender">Tamat. Terima kasih sudah membaca.</span>
+              <button type="button" onClick={() => jumpToPage(0)} className="h-8 rounded-full px-3 font-semibold text-white/80 hover:bg-white/10">Ulangi</button>
+              <button type="button" onClick={() => setDrawer(true)} className="h-8 rounded-full bg-lavender px-3.5 font-semibold text-night">Tulis kesan</button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {/* rel bab: lompat langsung, tiap bab satu tombol */}
+        {book.chapters.length > 1 && (
+          <nav aria-label="Bab" className="mx-auto mb-1 hidden h-6 max-w-3xl pr-20 sm:block">
+            <div className="relative h-full">
+              {book.chapters.map((c, i) => (
+                <button key={c.title} type="button" onClick={() => jumpToPage(c.start)} aria-label={c.title} aria-current={i === chapterIdx ? "true" : undefined} className={cn("absolute top-0 -translate-x-1/2 rounded-full px-2 py-0.5 text-[11.5px] font-semibold transition-colors first:translate-x-0", i === chapterIdx ? "text-lavender" : "text-white/45 hover:text-white")} style={{ left: `${(c.start / N) * 100}%` }}>
+                  Bab {i + 1}
+                </button>
+              ))}
+              {bookmark != null && <span aria-hidden className="absolute -bottom-1 h-2 w-1.5 -translate-x-1/2 bg-lavender [clip-path:polygon(0_0,100%_0,100%_100%,50%_75%,0_100%)]" style={{ left: `${(bookmark / N) * 100}%` }} />}
+            </div>
+          </nav>
+        )}
+        <div className="mx-auto flex max-w-3xl items-center gap-4">
+          <input
+            type="range"
+            min={0}
+            max={mode === "spread" ? maxSpread : N}
+            value={mode === "spread" ? spread : single}
+            onChange={(e) => {
+              setResume(null);
+              if (mode === "spread") setSpread(+e.target.value);
+              else if (mode === "tunggal") setSingle(+e.target.value);
+              else jumpToPage(+e.target.value, false);
+            }}
+            aria-label="Posisi halaman"
+            aria-valuetext={`${pageLabel}. ${chapter.title}`}
+            className="flex-1 accent-[#c9b8ff]"
+          />
+          <span className="tabular w-16 text-right font-mono text-[13px] text-white/70">{pageNow}/{N}</span>
+        </div>
+        <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between text-[12.5px] text-white/55">
+          <button type="button" onClick={() => setDrawer(true)} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-white/10 hover:text-white">
+            <MessageSquare className="h-4 w-4" /> {comments.length} komentar di halaman ini
+          </button>
+          <span className="tabular hidden sm:inline">± {Math.max(1, Math.ceil((pagesLeft * 12) / 60))} mnt lagi · tekan <kbd className="rounded border border-white/20 px-1 font-mono text-[11px]">?</kbd> untuk pintasan</span>
+        </div>
+      </footer>
 
       <AnimatePresence>
         {drawer && <CommentDrawer page={pageNow} comments={comments} onClose={() => setDrawer(false)} karya={k} />}
-        {grid && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-20 overflow-y-auto bg-[#0e0a18]/95 p-6 backdrop-blur">
-            <div className="mx-auto flex max-w-5xl items-center justify-between">
-              <p className="font-semibold">Semua halaman</p>
-              <button type="button" onClick={() => setGrid(false)} aria-label="Tutup" className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10"><X className="h-5 w-5" /></button>
-            </div>
-            {book.chapters.map((c, ci) => {
-              const end = book.chapters[ci + 1]?.start ?? N + 1;
-              return (
-                <div key={c.title} className="mx-auto mt-6 max-w-5xl">
-                  <p className="eyebrow text-lavender">{c.title}</p>
-                  <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-8">
-                    {Array.from({ length: end - c.start }, (_, j) => c.start + j).map((p) => (
-                      <button key={p} type="button" onClick={() => { jumpToPage(p); setGrid(false); }} className={cn("aspect-[2/3] overflow-hidden rounded-sm ring-2 transition", p === pageNow ? "ring-lavender" : "ring-transparent hover:ring-white/30")}>
-                        <Page karya={k} index={p} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </motion.div>
-        )}
+        {grid && <GridDialog karya={k} pageNow={pageNow} bookmark={bookmark} onPick={(p) => { jumpToPage(p); setGrid(false); }} onClose={() => setGrid(false)} />}
+        {help && <HelpDialog onClose={() => setHelp(false)} />}
       </AnimatePresence>
     </div>
+  );
+}
+
+/** Semua halaman. Panah memindah fokus antar-gambar, Enter membuka halaman itu. */
+function GridDialog({ karya: k, pageNow, bookmark, onPick, onClose }: { karya: Karya; pageNow: number; bookmark: number | null; onPick: (p: number) => void; onClose: () => void }) {
+  const book = k.book!;
+  const N = book.pages;
+  const ref = useRef<HTMLDivElement>(null);
+  useDialogFocus(ref);
+  const [focusPage, setFocusPage] = useState(Math.max(1, pageNow));
+
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-page]"));
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    let target = -1;
+    if (e.key === "ArrowRight") target = i + 1;
+    else if (e.key === "ArrowLeft") target = i - 1;
+    else if (e.key === "Home") target = 0;
+    else if (e.key === "End") target = items.length - 1;
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      // pindah baris: gambar terdekat di kolom yang sama
+      const down = e.key === "ArrowDown";
+      const from = items[i].getBoundingClientRect();
+      let best = Infinity;
+      items.forEach((el, j) => {
+        const r = el.getBoundingClientRect();
+        if (down ? r.top <= from.top + 4 : r.top >= from.top - 4) return;
+        const score = Math.abs(r.top - from.top) * 4 + Math.abs(r.left - from.left);
+        if (score < best) {
+          best = score;
+          target = j;
+        }
+      });
+    } else return;
+    e.preventDefault();
+    items[target]?.focus();
+  };
+
+  return (
+    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="Semua halaman" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-20 overflow-y-auto bg-[#0e0a18]/95 p-6 backdrop-blur">
+      <div className="mx-auto flex max-w-5xl items-center justify-between">
+        <p className="font-semibold">Semua halaman</p>
+        <button type="button" onClick={onClose} aria-label="Tutup" className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10"><X className="h-5 w-5" /></button>
+      </div>
+      <div onKeyDown={onKey}>
+        {book.chapters.map((c, ci) => {
+          const end = book.chapters[ci + 1]?.start ?? N + 1;
+          return (
+            <div key={c.title} className="mx-auto mt-6 max-w-5xl">
+              <p className="eyebrow text-lavender">{c.title}</p>
+              <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-8">
+                {Array.from({ length: end - c.start }, (_, j) => c.start + j).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    data-page={p}
+                    data-autofocus={p === focusPage ? true : undefined}
+                    tabIndex={p === focusPage ? 0 : -1}
+                    onFocus={() => setFocusPage(p)}
+                    onClick={() => onPick(p)}
+                    aria-label={`Halaman ${p}${p === bookmark ? ", ditandai" : ""}`}
+                    aria-current={p === pageNow ? "page" : undefined}
+                    className={cn("relative aspect-[2/3] overflow-hidden rounded-sm ring-2 transition", p === pageNow ? "ring-lavender" : "ring-transparent hover:ring-white/30")}
+                  >
+                    <Page karya={k} index={p} />
+                    {p === bookmark && <span aria-hidden className="absolute right-1 top-0 h-5 w-3 bg-lavender [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+function HelpDialog({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDialogFocus(ref);
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-4" onClick={onClose}>
+      <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="Pintasan keyboard" initial={{ y: 12, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} onClick={(e) => e.stopPropagation()} className="max-h-full w-full max-w-md overflow-y-auto rounded-[24px] border border-white/10 bg-[#141026] p-6">
+        <div className="flex items-center justify-between">
+          <p className="text-[16px] font-semibold">Pintasan keyboard</p>
+          <button type="button" onClick={onClose} aria-label="Tutup" className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10"><X className="h-4 w-4" /></button>
+        </div>
+        <dl className="mt-4 divide-y divide-white/10">
+          {SHORTCUTS.map(([keys, what]) => (
+            <div key={what + keys[0]} className="flex items-center justify-between gap-4 py-2 text-[13.5px]">
+              <dt className="text-white/75">{what}</dt>
+              <dd className="flex shrink-0 gap-1">
+                {keys.map((key) => <kbd key={key} className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-white/20 bg-white/5 px-1.5 font-mono text-[11.5px]">{key}</kbd>)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -420,8 +820,10 @@ function CommentDrawer({ page, comments, onClose, karya: k }: { page: number; co
   const [v, setV] = useState("");
   const run = useAuthAction();
   const user = useSession((s) => s.user);
+  const ref = useRef<HTMLElement>(null);
+  useDialogFocus(ref);
   return (
-    <motion.aside initial={{ x: 380 }} animate={{ x: 0 }} exit={{ x: 380 }} transition={{ type: "spring", stiffness: 320, damping: 34 }} className="absolute inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l border-white/10 bg-[#120d22]">
+    <motion.aside ref={ref} role="dialog" aria-modal="true" aria-label={`Komentar halaman ${page}`} initial={{ x: 380 }} animate={{ x: 0 }} exit={{ x: 380 }} transition={{ type: "spring", stiffness: 320, damping: 34 }} className="absolute inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l border-white/10 bg-[#120d22]">
       <div className="flex items-center justify-between p-5">
         <p className="font-semibold">Komentar berjangkar · hal. {page}</p>
         <button type="button" onClick={onClose} aria-label="Tutup" className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10"><X className="h-4 w-4" /></button>
@@ -449,7 +851,7 @@ function CommentDrawer({ page, comments, onClose, karya: k }: { page: number; co
         }}
         className="flex gap-2 border-t border-white/10 p-4"
       >
-        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={`Komentar untuk halaman ${page}…`} aria-label="Komentar" className="h-10 flex-1 rounded-full bg-white/10 px-4 text-[14px] outline-none placeholder:text-white/40 focus:bg-white/15" />
+        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={`Komentar untuk halaman ${page}…`} aria-label="Komentar" data-autofocus className="h-10 flex-1 rounded-full bg-white/10 px-4 text-[14px] outline-none placeholder:text-white/40 focus:bg-white/15" />
         <button type="submit" className="h-10 rounded-full bg-lavender px-4 text-sm font-semibold text-night">Kirim</button>
       </form>
     </motion.aside>

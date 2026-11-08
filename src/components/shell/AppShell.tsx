@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { MotionConfig, motion } from "motion/react";
+import { useState, type ReactNode } from "react";
 import {
   Bell,
   BookOpen,
@@ -44,6 +45,7 @@ const NAV = [
  */
 export function AppShell({ children, rail }: { children: ReactNode; rail?: ReactNode }) {
   return (
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto flex min-h-dvh w-full max-w-[1440px]">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -57,19 +59,21 @@ export function AppShell({ children, rail }: { children: ReactNode; rail?: React
       </div>
       <BottomBar />
     </div>
+    </MotionConfig>
   );
 }
 
 function Sidebar() {
   const pathname = usePathname();
   const user = useSession((s) => s.user);
+  const [hover, setHover] = useState<string | null>(null);
   return (
     <nav aria-label="Navigasi utama" className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-r border-line px-3 py-5 lg:flex xl:w-[240px] xl:px-4">
       <Link href={user ? "/beranda" : "/"} className="mb-7 flex h-10 items-center px-2" aria-label="Zavora, beranda">
         <Logo className="hidden xl:inline-flex" />
         <Logo compact className="xl:hidden" />
       </Link>
-      <ul className="space-y-0.5">
+      <ul className="space-y-0.5" onMouseLeave={() => setHover(null)}>
         {NAV.map(({ href, label, icon: Icon, jev }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           return (
@@ -78,13 +82,15 @@ function Sidebar() {
                 href={href}
                 data-jev={jev}
                 aria-current={active ? "page" : undefined}
+                onMouseEnter={() => setHover(href)}
                 className={cn(
                   "group relative flex h-11 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium transition-colors",
-                  active ? "bg-tint text-accent-soft-fg" : "text-muted hover:bg-sunken hover:text-ink",
+                  active ? "bg-tint text-accent-soft-fg" : "text-muted hover:text-ink",
                 )}
               >
-                <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2.2 : 1.8} />
-                <span className="hidden xl:inline">{label}</span>
+                {hover === href && !active && <motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-sunken" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                <Icon className="relative h-[19px] w-[19px] shrink-0 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" strokeWidth={active ? 2.2 : 1.8} />
+                <span className="relative hidden xl:inline">{label}</span>
               </Link>
             </li>
           );

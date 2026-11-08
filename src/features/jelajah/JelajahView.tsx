@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Orbit, Pause, Play, Search, SlidersHorizontal, X } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
 import { KaryaTile } from "@/components/karya/KaryaTile";
+import { useDiscover } from "@/components/audio/useDiscover";
 import { Chip, Eyebrow, EmptyState } from "@/components/ui/primitives";
 import { MoodPad } from "@/features/mood/MoodPad";
 import { FloorplanMini } from "@/components/feed/stages";
@@ -272,6 +273,12 @@ function ContactSheet({ list }: { list: Karya[] }) {
   );
 }
 
+/** Penanda tak terlihat: baris ini dihitung "ditemukan" setelah benar-benar dilihat. */
+function Seen({ id }: { id: string }) {
+  const ref = useDiscover<HTMLSpanElement>(id);
+  return <span ref={ref} aria-hidden className="h-px w-px shrink-0" />;
+}
+
 function DaftarPutar({ list }: { list: Karya[] }) {
   const songs = list.filter((k) => k.format === "gelombang");
   const { current, playing, toggle } = usePlayer();
@@ -281,6 +288,7 @@ function DaftarPutar({ list }: { list: Karya[] }) {
         const on = current?.id === k.id && playing;
         return (
           <motion.li layoutId={`tile-${k.id}`} key={k.id} className={cn("flex items-center gap-4 px-4 py-3", on && "bg-tint/60")}>
+            <Seen id={k.id} />
             <span className="tabular w-5 text-center text-[13px] text-muted">{i + 1}</span>
             <button type="button" data-jev={`play-${k.id}`} onClick={() => toggle(k)} aria-label={on ? "Jeda" : `Putar ${k.title}`} className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md">
               <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />

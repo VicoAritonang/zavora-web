@@ -49,7 +49,9 @@ Kalau build gagal dengan `Could not find compiled Open Next config`, berarti lan
 
 `pnpm-workspace.yaml` mengizinkan build script `esbuild` dan `workerd`. Tanpa izin itu pnpm 12 gagal dengan `ERR_PNPM_IGNORED_BUILDS`.
 
-Opsional, Jev dengan LLM: `npx wrangler secret put OPENROUTER_API_KEY`. Tanpa kunci ini Jev memakai jalur cepat lokal.
+Opsional, AI: `npx wrangler secret put OPENROUTER_API_KEY` (Jev) dan `npx wrangler secret put OPENAI_API_KEY` (Asisten Kritik). Tanpa kunci, Jev memakai jalur cepat lokal dan penanda kalimat kabur tetap berjalan di perangkat. Model bisa diganti lewat `JEV_MODEL_FAST`, `JEV_MODEL_FALLBACK`, dan `OPENAI_MODEL`.
+
+Catatan lokal: Next.js tidak menimpa variabel yang sudah ada di environment. Kalau `OPENAI_API_KEY` juga diset di level sistem, nilai di `.env` diabaikan.
 
 Catatan Windows: `opennextjs-cloudflare build` membutuhkan izin symlink. Jalankan di WSL, atau aktifkan Developer Mode. Build di Cloudflare berjalan di Linux, jadi tidak terdampak.
 

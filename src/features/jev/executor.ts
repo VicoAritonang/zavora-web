@@ -1,5 +1,7 @@
 "use client";
 
+import type { Stem } from "@/lib/audio/synth";
+import { titikSilang } from "@/lib/core/rasa";
 import { karya } from "@/lib/data/karya";
 import { usePlayer } from "@/lib/stores/player";
 import { useUI } from "@/lib/stores/ui";
@@ -14,6 +16,9 @@ export interface ExecCtx {
   cursor: { flyTo: (elementId: string, signal: AbortSignal) => Promise<boolean> };
   signal: AbortSignal;
 }
+
+const STEMS: Stem[] = ["Drum", "Bass", "Keys", "Vokal"];
+const songs = () => karya.filter((k) => k.audio);
 
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((res, rej) => {
@@ -131,6 +136,60 @@ const globalExecutors: GlobalExecutors = {
     }
     return { detail: k?.title ?? "", undo: () => usePlayer.getState().stop() };
   },
+  "player.queue": async (s) => {
+    const p = usePlayer.getState();
+    const ids = s.karyaIds.filter((id) => karya.some((k) => k.id === id && k.audio));
+    // Antrean tanpa lagu berjalan tidak terdengar apa-apa: mulai dari yang pertama.
+    if (!p.current && ids.length) p.play(karya.find((k) => k.id === ids.shift())!);
+    // "next" menyisipkan di depan: dibalik supaya urutan permintaan tetap terjaga.
+    for (const id of s.where === "next" ? [...ids].reverse() : ids) p.enqueue(id, s.where);
+    return { detail: `${ids.length} lagu`, undo: () => ids.forEach((id) => usePlayer.getState().dequeue(id)) };
+  },
+  "player.control": async (s) => {
+    const p = usePlayer.getState();
+    const label = { next: "Berikutnya", prev: "Sebelumnya", pause: "Jeda", resume: "Lanjut", shuffle: "Acak", clear: "Kosongkan" }[s.command];
+    if (s.command === "next") p.next();
+    else if (s.command === "prev") p.prev();
+    else if (s.command === "pause" && p.playing) p.toggle();
+    else if (s.command === "resume" && !p.playing && p.current) p.toggle();
+    else if (s.command === "shuffle") p.shuffle();
+    else if (s.command === "clear") p.clearQueue();
+    return { detail: label };
+  },
+  "player.stems": async (s) => {
+    const p = usePlayer.getState();
+    const off = s.solo ? STEMS.filter((x) => x !== s.solo) : (s.mute ?? []);
+    for (const st of STEMS) p.setStem(st, !off.includes(st));
+    return { detail: s.solo ? `Solo ${s.solo}` : off.length ? `Tanpa ${off.join(", ")}` : "Semua stem", undo: () => STEMS.forEach((st) => usePlayer.getState().setStem(st, true)) };
+  },
+  "player.panel": async (s) => {
+    usePlayer.getState().setPanel(s.open);
+    return { detail: s.open ? "Dibuka" : "Ditutup", undo: () => usePlayer.getState().setPanel(!s.open) };
+  },
+  "player.soundtrack": async (s) => {
+    // Iringan: lagu dari kreator lain yang Vektor Rasa-nya paling dekat dengan karya ini.
+    const src = karya.find((k) => k.id === s.karyaId);
+    const picks = src ? titikSilang(src, songs(), 3).map((c) => c.karya) : [];
+    const list = picks.length ? picks : songs().slice(0, 3);
+    const p = usePlayer.getState();
+    p.play(list[0]);
+    for (const k of list.slice(1)) p.enqueue(k.id);
+    return { detail: list[0].title, undo: () => usePlayer.getState().stop() };
+  },
+  "player.matchTempo": async () => {
+    const p = usePlayer.getState();
+    const bpm = p.current?.audio?.bpm;
+    if (bpm == null) {
+      p.play(songs()[0]);
+      return { detail: songs()[0].title };
+    }
+    const near = songs()
+      .filter((k) => k.id !== p.current?.id)
+      .sort((a, b) => Math.abs(a.audio!.bpm - bpm) - Math.abs(b.audio!.bpm - bpm))
+      .slice(0, 3);
+    for (const k of [...near].reverse()) p.enqueue(k.id, "next");
+    return { detail: `sekitar ${bpm} BPM` };
+  },
   "tour.walk": async (s) => {
     useJev.setState({ walk: { ids: s.karyaIds, secondsEach: s.secondsEach } });
     return { detail: `${s.karyaIds.length} karya` };
@@ -217,6 +276,16 @@ function describeContextStep(s: AnyStep): string {
       return `Hal. ${s.page}`;
     case "buku.setMode":
       return s.mode;
+    case "buku.bookmark":
+      return "Halaman ini";
+    case "buku.resume":
+      return "Posisi terakhir";
+    case "buku.mostDiscussed":
+      return "Paling banyak komentar";
+    case "buku.openComments":
+      return "Dibuka";
+    case "buku.zoom":
+      return s.on ? "Masuk" : "Keluar";
     default:
       return "";
   }

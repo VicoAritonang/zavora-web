@@ -60,6 +60,6 @@ export default defineConfig({
         url: BASE,
         reuseExistingServer: true,
         timeout: 300_000,
-        env: { OPENROUTER_API_KEY: "" }, // suite non-AI: Jev tidak pernah memanggil LLM
+        env: { OPENROUTER_API_KEY: "", OPENAI_API_KEY: "" }, // suite non-AI: tidak pernah memanggil LLM
       },
 });

@@ -142,7 +142,7 @@ export function JevLayer() {
       useJev.setState({ status: "thinking", say: null, suggestions: [] });
       const ctx = useJev.getState().context;
 
-      let plan: Plan | null = fastPath(text, ctx);
+      let plan: Plan | null = fastPath(text, ctx, window.location.pathname);
       if (!plan) {
         try {
           const res = await fetch("/api/jev", {

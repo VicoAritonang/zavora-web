@@ -9,6 +9,7 @@ import { FeedProvider } from "@/components/feed/FeedContext";
 import { Avatar, CreatorLink, Pill } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { CountUp, Reveal, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
 import { findCrew } from "@/lib/data/community";
 import { findCreator } from "@/lib/data/creators";
 import { karyaBy } from "@/lib/data/karya";
@@ -29,6 +30,7 @@ export function CrewView({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-[1100px]">
+      <ScrollProgress />
       <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -38,20 +40,31 @@ export function CrewView({ slug }: { slug: string }) {
           <h1 className="mt-4 font-display text-[clamp(2.4rem,5vw,3.6rem)] font-light leading-[1.02] tracking-[-0.03em]">{crew.title}</h1>
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed">{crew.goal}</p>
           <p className="mt-4 flex items-center gap-2 text-[14px] text-muted"><Avatar handle={crew.owner} size={26} /> Dibuka oleh <CreatorLink handle={crew.owner} /> · {owner.city}</p>
-          <p className="mt-2 text-[14px] text-muted">{crew.crafts.map((c) => CRAFT_LABEL[c]).join(" × ")} · <span className="tabular">{crew.followers + (followers ? 1 : 0)}</span> mengikuti perjalanan proyek</p>
+          <p className="mt-2 text-[14px] text-muted">{crew.crafts.map((c) => CRAFT_LABEL[c]).join(" × ")} · <CountUp value={crew.followers + (followers ? 1 : 0)} /> mengikuti perjalanan proyek</p>
           <Button className="mt-5" variant={followers ? "secondary" : "outline"} onClick={() => run({ type: "ikuti", handle: `crew:${slug}`, to: crew.title }, () => useSession.getState().toggle("following", `crew:${slug}`))}>{followers ? "✓ Mengikuti log" : "Ikuti log proyek"}</Button>
 
           <section className="mt-10">
             <h2 className="heading-2">Log proyek</h2>
-            <ol className="relative mt-5 space-y-6 border-l border-line pl-6">
-              {crew.log.map((l) => (
-                <li key={l.text} className="relative">
-                  <span className="absolute -left-[29px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-accent bg-bg" />
-                  <p className="text-[12.5px] font-semibold text-muted">{l.when}</p>
-                  <p className="mt-1 text-[15px]">{l.text}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="relative mt-5">
+              <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-line" />
+              <motion.span
+                aria-hidden
+                className="absolute left-0 top-0 h-full w-px origin-top bg-accent"
+                initial={{ scaleY: 0 }}
+                whileInView={{ scaleY: 1 }}
+                viewport={{ once: true, margin: "-80px" }}
+                transition={{ duration: 1.4, ease: [0.3, 0, 0, 1] }}
+              />
+              <Stagger as="ol" className="space-y-6 pl-6">
+                {crew.log.map((l, i) => (
+                  <StaggerItem as="li" key={l.text} className="relative">
+                    <span className={cn("absolute -left-[29px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-accent", i === 0 ? "bg-accent [animation:pulse-dot_2.4s_ease-in-out_infinite]" : "bg-bg")} />
+                    <p className="text-[12.5px] font-semibold text-muted">{l.when}</p>
+                    <p className="mt-1 text-[15px]">{l.text}</p>
+                  </StaggerItem>
+                ))}
+              </Stagger>
+            </div>
           </section>
         </div>
 
@@ -60,10 +73,11 @@ export function CrewView({ slug }: { slug: string }) {
             <OrbitCard crew={crew} />
           </FeedProvider>
           <h2 className="pt-2 heading-3">Slot peran</h2>
+          <Stagger className="space-y-3">
           {crew.roles.map((r) => {
             const applied = apps.some((a) => a.crew === slug && a.role === r.title);
             return (
-              <div key={r.id} className={cn("rounded-[var(--radius-lg)] border p-4", r.filledBy ? "border-line bg-surface" : "border-dashed border-accent/50 bg-tint/30")}>
+              <StaggerItem key={r.id} className={cn("rounded-[var(--radius-lg)] border p-4 transition-[transform,box-shadow] duration-300", r.filledBy ? "border-line bg-surface" : "border-dashed border-accent/50 bg-tint/30 hover:-translate-y-0.5 hover:shadow-md")}>
                 <div className="flex items-start gap-3">
                   {r.filledBy ? <Avatar handle={r.filledBy} size={36} /> : <span className="flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-accent text-accent">+</span>}
                   <div className="min-w-0 flex-1">
@@ -83,9 +97,11 @@ export function CrewView({ slug }: { slug: string }) {
                     </Button>
                   )}
                 </div>
-              </div>
+              </StaggerItem>
             );
           })}
+          </Stagger>
+          <Reveal className="pt-1 text-[12px] text-faint">Lamar dengan karya sebagai bukti, bukan CV.</Reveal>
         </aside>
       </div>
       <ApplySheet role={applying} crewSlug={slug} crewTitle={crew.title} onClose={() => setApplying(null)} />

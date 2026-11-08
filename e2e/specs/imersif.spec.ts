@@ -22,10 +22,83 @@ test.describe("engine Buku", () => {
   });
 
   test("mode Tunggal dan Vertikal", async ({ page }) => {
-    await page.getByRole("button", { name: "Tunggal" }).click();
-    await expect(page.getByRole("button", { name: "Tunggal" })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Vertikal" }).click();
+    await page.getByRole("radio", { name: "Tunggal" }).click();
+    await expect(page.getByRole("radio", { name: "Tunggal" })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: "Vertikal" }).click();
     await expect(page.getByText("Kamu sudah membaca semuanya ✓")).toBeAttached();
+  });
+
+  test("Home dan End melompat ke sampul dan halaman terakhir", async ({ page }) => {
+    await page.keyboard.press("End");
+    await expect(page.getByText("23/24")).toBeVisible(); // spread terakhir: hal. 23–24
+    await expect(page.getByText("Tamat. Terima kasih sudah membaca.")).toBeVisible();
+    await page.keyboard.press("Home");
+    await expect(page.locator("[data-spread]")).toHaveAttribute("data-spread", "0");
+  });
+
+  test("angka mengganti mode dan panah menggerakkan radiogroup", async ({ page }) => {
+    await page.keyboard.press("2");
+    await expect(page.getByRole("radio", { name: "Tunggal" })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: "Tunggal" }).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("radio", { name: "Spread" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: "Spread" })).toBeFocused();
+  });
+
+  test("] melompat ke bab berikutnya dan diumumkan ke pembaca layar", async ({ page }) => {
+    await page.keyboard.press("]");
+    await expect(page.getByRole("status").filter({ hasText: "Bab 2 · Ibu Kos" })).toBeAttached();
+  });
+
+  test("dialog semua halaman: fokus masuk, panah bergerak, Esc mengembalikan fokus", async ({ page }) => {
+    const trigger = page.getByRole("button", { name: "Semua halaman" });
+    await trigger.focus();
+    await page.keyboard.press("g");
+    const dialog = page.getByRole("dialog", { name: "Semua halaman" });
+    await expect(dialog.getByRole("button", { name: "Halaman 1", exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.getByRole("button", { name: "Halaman 2", exact: true })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText(/^[1-3]\/24$/)).toBeVisible();
+
+    await page.keyboard.press("g");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  test("tanda tanya membuka daftar pintasan", async ({ page }) => {
+    await page.keyboard.press("?");
+    const help = page.getByRole("dialog", { name: "Pintasan keyboard" });
+    await expect(help).toContainText("Balik halaman");
+    await page.keyboard.press("Escape");
+    await expect(help).toBeHidden();
+  });
+
+  test("B menandai halaman dan posisi terakhir ditawarkan saat dibuka lagi", async ({ page }) => {
+    await page.keyboard.press("b");
+    await expect(page.getByRole("button", { name: "Tandai halaman ini" })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("]");
+    await expect(page.getByText(/^9\/24$/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Lanjut baca" })).toBeVisible();
+    await page.getByRole("button", { name: "Lanjut baca" }).click();
+    await expect(page.getByText(/^9\/24$/)).toBeVisible();
+  });
+
+  test("mengetik komentar tidak memicu pintasan", async ({ page }) => {
+    await page.keyboard.press("c");
+    const input = page.getByLabel("Komentar", { exact: true });
+    await expect(input).toBeFocused();
+    await input.pressSequentially("gb");
+    await expect(input).toHaveValue("gb");
+    await expect(page.getByRole("dialog", { name: "Semua halaman" })).toHaveCount(0);
+  });
+
+  test("tautan ?hal= membuka halaman yang dituju", async ({ page }) => {
+    await page.goto("/imersif/buku/b-kos-angker?hal=17");
+    await expect(page.getByText(/^17\/24$/)).toBeVisible();
   });
 
   test("lompat lewat daftar semua halaman", async ({ page }) => {

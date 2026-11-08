@@ -1,11 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { CheckCircle2, Pause, Play, X } from "lucide-react";
+import { CheckCircle2, ChevronUp, Pause, Play, SkipForward, X } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
+import { DropDock, RuangDengar, useAudioDragTracking } from "./RuangDengar";
 import { SoftGate } from "./SoftGate";
 import { JevLoader } from "@/features/jev/JevLoader";
 import { findCreator } from "@/lib/data/creators";
@@ -20,13 +21,16 @@ export function GlobalLayer() {
     const t = document.documentElement.dataset.theme;
     if (t === "dark" || t === "light") useUI.setState({ theme: t });
   }, []);
+  useAudioDragTracking();
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <MiniPlayer />
+      <RuangDengar />
+      <DropDock />
       <Toaster />
       <SoftGate />
       <JevLoader />
-    </>
+    </MotionConfig>
   );
 }
 
@@ -68,9 +72,9 @@ function Toaster() {
 
 /** Mini-player global: tetap jalan saat scroll dan pindah halaman. */
 function MiniPlayer() {
-  const { current, playing, position, toggle, stop, seek } = usePlayer();
+  const { current, playing, position, toggle, stop, seek, next, queue, panelOpen, setPanel } = usePlayer();
   const pathname = usePathname();
-  const hidden = pathname.startsWith("/imersif");
+  const hidden = pathname.startsWith("/imersif") || panelOpen;
   const dur = current?.audio?.durationSec ?? 1;
   const owner = current ? findCreator(current.owner) : null;
 
@@ -107,6 +111,14 @@ function MiniPlayer() {
               className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-accent text-on-accent transition-transform active:scale-95"
             >
               {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+            </button>
+            {queue.length > 0 && (
+              <button type="button" onClick={next} aria-label={`Lagu berikutnya, ${queue.length} di antrean`} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink">
+                <SkipForward className="h-4 w-4 fill-current" />
+              </button>
+            )}
+            <button type="button" onClick={() => setPanel(true)} aria-label="Buka Ruang Dengar" title="Ruang Dengar" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink">
+              <ChevronUp className="h-[18px] w-[18px]" />
             </button>
             <button type="button" onClick={stop} aria-label="Tutup pemutar" className="text-faint hover:text-ink">
               <X className="h-4 w-4" />

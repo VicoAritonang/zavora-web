@@ -13,5 +13,7 @@
   }
   // Opsional, untuk Jev dengan LLM (tanpa kunci, Jev memakai jalur cepat lokal):
   //   npx wrangler secret put OPENROUTER_API_KEY
+  // Opsional, untuk Asisten Kritik (tanpa kunci, penanda kalimat kabur lokal tetap jalan):
+  //   npx wrangler secret put OPENAI_API_KEY
   // Variabel non-rahasia JEV_MODEL_FAST / JEV_MODEL_FALLBACK bisa ditambah di "vars".
 }
