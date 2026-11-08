@@ -1,0 +1,633 @@
+"use client";
+
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { useMemo, useState } from "react";
+import { AlertCircle, Bookmark, Check, Coffee, Headphones, Maximize2, Minus, Plus, Share2, Sparkles, Type } from "lucide-react";
+import { Artwork } from "@/components/art/Artwork";
+import { CrossIcon } from "@/components/brand/Brand";
+import { Waveform } from "@/components/audio/Waveform";
+import { KaryaTile } from "@/components/karya/KaryaTile";
+import { STAGES } from "@/components/feed/stages";
+import { Avatar, Chip, CreatorLink, Eyebrow, Pill, StatusChip } from "@/components/ui/primitives";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Segmented } from "@/components/ui/Segmented";
+import { findJam, findRuang } from "@/lib/data/community";
+import { findCreator } from "@/lib/data/creators";
+import { getKarya, karya as allKarya, karyaBy } from "@/lib/data/karya";
+import { CRAFT_LABEL, formatDuration } from "@/lib/core/labels";
+import { rasaLabel, titikSilang, topDims } from "@/lib/core/rasa";
+import type { Comment, Karya } from "@/lib/core/types";
+import { useAuthAction } from "@/lib/stores/intent";
+import { usePlayer } from "@/lib/stores/player";
+import { useSession } from "@/lib/stores/session";
+import { useUI } from "@/lib/stores/ui";
+import type { Stem } from "@/lib/audio/synth";
+import { cn } from "@/lib/utils";
+
+type Tab = "karya" | "jejak" | "kritik";
+
+export function KaryaDetail({ id }: { id: string }) {
+  const k = getKarya(id)!;
+  const [tab, setTab] = useState<Tab>("karya");
+  const owner = findCreator(k.owner)!;
+  const crossings = useMemo(() => titikSilang(k, allKarya, 4), [k]);
+  const more = karyaBy(k.owner).filter((x) => x.id !== k.id).slice(0, 4);
+
+  return (
+    <div className="mx-auto max-w-[1240px]">
+      <nav aria-label="Remah roti" className="mb-5 flex items-center gap-2 text-[13px] text-muted">
+        <Link href="/jelajah" className="hover:text-ink">Jelajah</Link>
+        <span>/</span>
+        <Link href={`/jelajah?craft=${k.craft}`} className="hover:text-ink">{CRAFT_LABEL[k.craft]}</Link>
+        <span>/</span>
+        <span className="truncate text-ink">{k.title}</span>
+      </nav>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <MediaViewer karya={k} showPins={tab === "kritik"} />
+          <div className="mt-6 flex items-center justify-between">
+            <Segmented
+              label="Bagian karya"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "karya", label: "Karya" },
+                { value: "jejak", label: <>Jejak <span className="tabular text-faint">{k.jejak?.length ?? 0}</span></> },
+                { value: "kritik", label: <>Kritik <span className="tabular text-faint">{k.critiques.length}</span></> },
+              ]}
+            />
+            {k.aiLabel === "assisted" ? <Pill tone="muted">Dibantu AI · dideklarasikan</Pill> : <Pill tone="muted">Tanpa AI generatif</Pill>}
+          </div>
+          <div id="kritik" className="mt-6 scroll-mt-24">
+            <AnimatePresence mode="wait">
+              <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+                {tab === "karya" && <About karya={k} />}
+                {tab === "jejak" && <JejakTab karya={k} />}
+                {tab === "kritik" && <KritikTab karya={k} />}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <Comments karya={k} />
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
+          <SidePanel karya={k} />
+          <TitikSilangPanel source={k} crossings={crossings} />
+        </aside>
+      </div>
+
+      {more.length > 0 && (
+        <section className="mt-16">
+          <h2 className="heading-2">Karya lain dari {owner.name.split(" ")[0]}</h2>
+          <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
+            {more.map((m) => <KaryaTile key={m.id} karya={m} />)}
+          </div>
+        </section>
+      )}
+      <section className="mt-14">
+        <h2 className="heading-2">Karya serupa dari craft lain</h2>
+        <p className="mt-1 text-[14px] text-muted">Serendipity lintas disiplin, disusun dari Spektrum Rasa.</p>
+        <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {titikSilang(k, allKarya, 8).slice(4, 8).map((c) => <KaryaTile key={c.karya.id} karya={c.karya} />)}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ── Media viewer per format ─────────────────────────────────────────
+function MediaViewer({ karya: k, showPins }: { karya: Karya; showPins: boolean }) {
+  if (k.format === "kanvas" || k.format === "lookbook") return <CanvasViewer karya={k} showPins={showPins} />;
+  if (k.format === "gelombang") return <AudioViewer karya={k} />;
+  if (k.format === "halaman") return <Reader karya={k} />;
+  if (k.format === "dunia") {
+    const Stage = STAGES.dunia;
+    return (
+      <div className="space-y-4">
+        <Stage karya={k} active />
+        <HealthReport />
+      </div>
+    );
+  }
+  const Stage = STAGES[k.format];
+  return <Stage karya={k} active />;
+}
+
+const LENSES = [
+  { id: "none", label: "Asli" },
+  { id: "nilai", label: "Peta nilai" },
+  { id: "siluet", label: "Siluet" },
+  { id: "flip", label: "Flip" },
+  { id: "komposisi", label: "Komposisi" },
+] as const;
+
+/** Lensa (plan/12 §3.5): alat lihat untuk kritik, berjalan di perangkatmu. */
+function CanvasViewer({ karya: k, showPins }: { karya: Karya; showPins: boolean }) {
+  const [lens, setLens] = useState<(typeof LENSES)[number]["id"]>("none");
+  const [full, setFull] = useState(false);
+  const pins = k.critiques.filter((c) => c.anchor && "x" in c.anchor);
+  return (
+    <div>
+      <div className={cn("relative overflow-hidden rounded-[var(--radius-lg)] bg-sunken p-4 sm:p-8", full && "fixed inset-0 z-[90] flex items-center justify-center rounded-none bg-night p-6")}>
+        <div className={cn("relative mx-auto", full ? "max-h-full max-w-[min(100%,80vh)]" : "max-w-[640px]")}>
+          <Artwork
+            scene={k.art.scene}
+            seed={k.art.seed}
+            palette={k.palette}
+            ratio={k.art.ratio}
+            lens={lens === "komposisi" ? "none" : lens}
+            className="block h-auto w-full rounded-sm shadow-[0_24px_60px_-24px_rgba(18,19,26,0.45)]"
+            title={k.title}
+          />
+          {lens === "komposisi" && (
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+              {[33.3, 66.6].map((v) => (
+                <g key={v} stroke="#c9b8ff" strokeWidth="0.25">
+                  <line x1={v} y1="0" x2={v} y2="100" />
+                  <line x1="0" y1={v} x2="100" y2={v} />
+                </g>
+              ))}
+              <line x1="0" y1="100" x2="100" y2="0" stroke="#fff" strokeOpacity=".5" strokeWidth=".2" strokeDasharray="1 1" />
+              <line x1="0" y1="0" x2="100" y2="100" stroke="#fff" strokeOpacity=".5" strokeWidth=".2" strokeDasharray="1 1" />
+            </svg>
+          )}
+          {showPins &&
+            pins.map((c, i) => {
+              const a = c.anchor as { x: number; y: number };
+              return (
+                <motion.span
+                  key={i}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: i * 0.1, type: "spring" }}
+                  className="absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-accent text-[12px] font-bold text-white shadow-glow"
+                  style={{ left: `${a.x * 100}%`, top: `${a.y * 100}%` }}
+                  title={c.improve}
+                >
+                  {i + 1}
+                </motion.span>
+              );
+            })}
+          {full && (
+            <button type="button" onClick={() => setFull(false)} className="absolute -top-2 right-0 -translate-y-full rounded-full bg-white/10 px-3 py-1.5 text-sm text-white">
+              Tutup · Esc
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[12.5px] font-semibold text-muted">◐ Lensa</span>
+        {LENSES.map((l) => (
+          <Chip key={l.id} as="button" active={lens === l.id} onClick={() => setLens(l.id)}>
+            {l.label}
+          </Chip>
+        ))}
+        <span className="ml-auto flex items-center gap-1.5">
+          {k.palette.map((c) => (
+            <span key={c} className="h-5 w-5 rounded-full ring-1 ring-black/5" style={{ background: c }} title={c} />
+          ))}
+          <button type="button" onClick={() => setFull(true)} aria-label="Layar penuh" className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink">
+            <Maximize2 className="h-4 w-4" />
+          </button>
+        </span>
+      </div>
+      <p className="mt-2 text-[12px] text-faint">Lensa berjalan di perangkatmu. Tidak ada AI yang memberi nilai; hanya alat yang memang dipakai seniman.</p>
+    </div>
+  );
+}
+
+function AudioViewer({ karya: k }: { karya: Karya }) {
+  const { current, playing, toggle, muted, toggleStem } = usePlayer();
+  const on = current?.id === k.id && playing;
+  const a = k.audio!;
+  return (
+    <div className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+      <div className="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:p-8">
+        <div aria-hidden className="absolute inset-0 opacity-30 blur-3xl" style={{ background: `radial-gradient(60% 80% at 20% 30%, ${k.palette[2]}, transparent), radial-gradient(60% 80% at 80% 60%, ${k.palette[4]}, transparent)` }} />
+        <div className="relative h-48 w-48 shrink-0 overflow-hidden rounded-xl shadow-lg">
+          <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" />
+        </div>
+        <div className="relative min-w-0 flex-1">
+          <Eyebrow>{CRAFT_LABEL[k.craft]} · {k.sub}</Eyebrow>
+          <h1 className="mt-3 heading-1">{k.title}</h1>
+          <p className="tabular mt-2 font-mono text-[13px] text-muted">{a.bpm} BPM · {a.key} · {formatDuration(a.durationSec)}</p>
+          <Button className="mt-5" size="lg" onClick={() => toggle(k)} icon={on ? <span className="h-3 w-3 rounded-[2px] bg-current" /> : <Headphones className="h-4 w-4" />}>
+            {on ? "Jeda" : "Putar"}
+          </Button>
+        </div>
+      </div>
+      <div className="border-t border-line p-6 sm:p-8">
+        <Waveform karya={k} height={96} bars={140} />
+        {a.stems && (
+          <div className="mt-6">
+            <p className="eyebrow text-muted">Stem · solo/mute (engine Waktu)</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(a.stems as Stem[]).map((s) => {
+                const isOn = !muted.includes(s);
+                return (
+                  <button key={s} type="button" onClick={() => toggleStem(s)} aria-pressed={isOn} className={cn("inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition-colors", isOn ? "border-accent bg-tint text-accent-soft-fg" : "border-line text-faint line-through")}>
+                    <span className={cn("h-2 w-2 rounded-full", isOn ? "bg-accent" : "bg-line-strong")} /> {s}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[12px] text-faint">Bisa dicoba saat lagu diputar: matikan Drum untuk mendengar akor saja.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Reader({ karya: k }: { karya: Karya }) {
+  const [size, setSize] = useState(19);
+  const [dark, setDark] = useState(false);
+  const t = k.text!;
+  const poem = t.kind === "puisi";
+  return (
+    <div className={cn("paper-grain rounded-[var(--radius-lg)] border border-line px-6 py-10 transition-colors duration-500 sm:px-14 sm:py-16", dark ? "bg-[#100c1c] text-[#ece8f4]" : "bg-[#fdfcf8] text-[#12131a]")}>
+      <div className="mb-10 flex items-center justify-between text-[12.5px]">
+        <span className="font-semibold opacity-60">{t.kind} · {t.readMinutes} menit baca{t.series && ` · Bab ${t.series.bab}/${t.series.total}`}</span>
+        <span className="flex items-center gap-1">
+          <button type="button" aria-label="Kecilkan huruf" onClick={() => setSize((s) => Math.max(15, s - 1))} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5"><Minus className="h-3.5 w-3.5" /></button>
+          <Type className="h-4 w-4 opacity-60" />
+          <button type="button" aria-label="Besarkan huruf" onClick={() => setSize((s) => Math.min(26, s + 1))} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5"><Plus className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={() => setDark((d) => !d)} className="ml-2 rounded-full border border-current/20 px-3 py-1 font-semibold opacity-75">{dark ? "Terang" : "Mode baca malam"}</button>
+        </span>
+      </div>
+      <article className={cn("mx-auto max-w-[36rem] font-display", poem && "text-center")} style={{ fontSize: size, lineHeight: 1.75 }}>
+        <h1 className="mb-10 text-[2.2em] font-light leading-[1.1] tracking-[-0.02em]">{k.title}</h1>
+        {poem
+          ? t.body.map((l, i) => (l ? <p key={i} className="italic">{l}</p> : <br key={i} />))
+          : t.body.map((p, i) => (
+              <p key={i} className={cn("mb-6", i === 0 && "first-letter:float-left first-letter:mr-3 first-letter:mt-2 first-letter:text-[3.6em] first-letter:leading-[0.75] first-letter:text-accent")}>
+                {p}
+              </p>
+            ))}
+        {t.series && <p className="mt-12 text-center text-[0.75em] font-semibold opacity-50">— bersambung ke Bab 2 —</p>}
+      </article>
+    </div>
+  );
+}
+
+function HealthReport() {
+  const items = [
+    ["✓", "Dikonversi dari FBX (SketchUp)"],
+    ["✓", "Skala: milimeter → meter"],
+    ["✓", "1,8 jt segitiga → 312 rb (−83%)"],
+    ["✓", "Navmesh: 8 ruang terhubung"],
+    ["⚠", "2 jendela tanpa material kaca"],
+    ["✓", "Titik masuk: pintu depan"],
+  ];
+  return (
+    <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+      <div className="flex items-center justify-between">
+        <p className="eyebrow text-muted">Laporan kesehatan pipeline import</p>
+        <span className="tabular rounded-full bg-success/12 px-2.5 py-1 text-[12px] font-semibold text-success">Skor siap-HP 86/100</span>
+      </div>
+      <ul className="mt-3 grid gap-x-6 gap-y-1.5 font-mono text-[12.5px] sm:grid-cols-2">
+        {items.map(([i, t]) => (
+          <li key={t} className="flex gap-2"><span className={i === "✓" ? "text-success" : "text-warning"}>{i}</span>{t}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ── Tabs ────────────────────────────────────────────────────────────
+function About({ karya: k }: { karya: Karya }) {
+  return (
+    <div className="grid gap-6 sm:grid-cols-[1fr_auto]">
+      <div>
+        <p className="text-[16.5px] leading-relaxed">{k.description}</p>
+        <div className="mt-5 flex flex-wrap gap-1.5">
+          {k.tags.map((t) => <Link key={t} href={`/jelajah?q=${t}`} className="rounded-full bg-sunken px-3 py-1 text-[12.5px] font-medium text-muted hover:text-ink">#{t}</Link>)}
+        </div>
+      </div>
+      <dl className="grid min-w-[220px] grid-cols-2 gap-x-6 gap-y-3 text-[13px] sm:grid-cols-1">
+        <div><dt className="text-muted">Tools</dt><dd className="font-semibold">{k.tools.join(", ")}</dd></div>
+        <div><dt className="text-muted">Rasa dominan</dt><dd className="font-semibold">{topDims(k.rasa).map(rasaLabel).join(" · ")}</dd></div>
+        {k.wantsCritique && <div><dt className="text-muted">Minta kritik soal</dt><dd className="font-semibold text-accent">{k.critiqueFocus?.join(", ")}</dd></div>}
+      </dl>
+    </div>
+  );
+}
+
+function JejakTab({ karya: k }: { karya: Karya }) {
+  const steps = k.jejak;
+  const [i, setI] = useState((steps?.length ?? 1) - 1);
+  if (!steps) return <p className="rounded-[var(--radius-lg)] border border-dashed border-line-strong p-8 text-center text-muted">Belum ada Jejak untuk karya ini. Proses juga konten: kreator bisa menambahkannya kapan saja.</p>;
+  return (
+    <div className="grid gap-6 sm:grid-cols-[1fr_260px]">
+      <div className="overflow-hidden rounded-[var(--radius-lg)] bg-sunken p-4">
+        <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} stage={steps[i].stage} className="mx-auto block h-auto max-h-[460px] w-auto max-w-full" />
+      </div>
+      <ol className="space-y-2">
+        {steps.map((s, j) => (
+          <li key={s.label}>
+            <button type="button" onClick={() => setI(j)} className={cn("w-full rounded-2xl border p-3.5 text-left transition-colors", j === i ? "border-accent bg-tint" : "border-line hover:border-line-strong")}>
+              <span className="flex items-center justify-between text-[13px] font-semibold">{s.label}<span className="font-normal text-muted">{s.when}</span></span>
+              <span className="mt-1 block text-[13px] text-muted">{s.note}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const VAGUE = ["bagus", "keren", "mantap", "kurang hidup", "kurang greget", "jelek", "aneh", "nice", "kurang pas"];
+
+function KritikTab({ karya: k }: { karya: Karya }) {
+  const run = useAuthAction();
+  const user = useSession((s) => s.user);
+  const completeStep = useSession((s) => s.completeStep);
+  const toast = useUI((s) => s.toast);
+  const [form, setForm] = useState({ worked: "", improve: "", suggestion: "" });
+  const [sent, setSent] = useState<typeof form | null>(null);
+  const [useful, setUseful] = useState<Record<number, boolean>>({});
+  const vague = (s: string) => VAGUE.find((w) => s.toLowerCase().includes(w));
+  const fields = [
+    ["worked", "Berhasil", "Apa yang sudah bekerja dengan baik?"],
+    ["improve", "Bisa lebih baik", "Bagian mana yang bisa diperbaiki? Sebut lokasinya."],
+    ["suggestion", "Satu saran", "Satu langkah konkret yang bisa dicoba."],
+  ] as const;
+  const filled = form.worked.trim() && form.improve.trim() && form.suggestion.trim();
+  return (
+    <div className="space-y-4">
+      {k.critiques.map((c, i) => (
+        <article key={i} className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-white">{i + 1}</span>
+            <Avatar handle={c.author} size={30} />
+            <p className="text-[13.5px]"><CreatorLink handle={c.author} /> <span className="text-muted">· {c.when}</span></p>
+            {(c.useful || useful[i]) && <Pill tone="success" className="ml-auto"><Check className="h-3 w-3" /> Berguna</Pill>}
+          </div>
+          <dl className="mt-4 grid gap-3 text-[14.5px] sm:grid-cols-3">
+            <div><dt className="eyebrow text-success">Berhasil</dt><dd className="mt-1.5">{c.worked}</dd></div>
+            <div><dt className="eyebrow text-warning">Bisa lebih baik</dt><dd className="mt-1.5">{c.improve}</dd></div>
+            <div><dt className="eyebrow text-accent">Satu saran</dt><dd className="mt-1.5">{c.suggestion}</dd></div>
+          </dl>
+          {!c.useful && !useful[i] && k.owner === "raka" && (
+            <button type="button" onClick={() => setUseful((u) => ({ ...u, [i]: true }))} className="mt-4 text-[13px] font-semibold text-accent">Tandai berguna</button>
+          )}
+        </article>
+      ))}
+
+      {sent ? (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-[var(--radius-lg)] border border-success/30 bg-success/5 p-5">
+          <p className="flex items-center gap-2 font-semibold text-success"><Check className="h-4 w-4" /> Kritikmu terkirim ke {findCreator(k.owner)?.name.split(" ")[0]}</p>
+          <p className="mt-1 text-[13.5px] text-muted">Kalau ditandai berguna, kamu dapat Signal Kritik Berguna di {CRAFT_LABEL[k.craft]}.</p>
+        </motion.div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            run({ type: "kritik", karyaId: k.id, to: findCreator(k.owner)?.name ?? "" }, () => {
+              setSent(form);
+              completeStep("kritik");
+              toast({ title: "Kritik terkirim ✓", tone: "success" });
+            });
+          }}
+          className="rounded-[var(--radius-lg)] border border-line bg-surface p-5"
+        >
+          <div className="flex items-center justify-between">
+            <p className="heading-3">Beri kritik terstruktur</p>
+            <span className="flex items-center gap-1 text-[12px] text-muted"><Sparkles className="h-3.5 w-3.5 text-accent" /> Asisten kritik menyarankan, tidak menuliskan</span>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {fields.map(([key, label, ph]) => {
+              const v = vague(form[key]);
+              return (
+                <label key={key} className="block">
+                  <span className="eyebrow text-muted">{label}</span>
+                  <textarea
+                    value={form[key]}
+                    onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                    onFocus={() => !user && run({ type: "kritik", karyaId: k.id, to: findCreator(k.owner)?.name ?? "" })}
+                    placeholder={ph}
+                    rows={4}
+                    className={cn("mt-1.5 w-full resize-none rounded-[var(--radius-sm)] border bg-bg p-3 text-[14px] outline-none transition-colors focus:border-accent", v ? "border-warning" : "border-line")}
+                  />
+                  {v && (
+                    <span className="mt-1 flex items-start gap-1.5 text-[12px] text-warning">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> &ldquo;{v}&rdquo; masih kabur. Bagian mana yang membuatnya terasa begitu?
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+          <div className="mt-4 flex items-center justify-between">
+            <span className="text-[12px] text-faint">Tidak ada tombol &ldquo;tulis kritik untukku&rdquo;. Itu disengaja.</span>
+            <Button type="submit" disabled={!filled}>Kirim kritik</Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function Comments({ karya: k }: { karya: Karya }) {
+  const run = useAuthAction();
+  const [body, setBody] = useState("");
+  const [mine, setMine] = useState<string[]>([]);
+  const owner = findCreator(k.owner);
+  return (
+    <section className="mt-12">
+      <h2 className="heading-2">Obrolan <span className="tabular text-faint">{k.comments.length + mine.length}</span></h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!body.trim()) return;
+          run({ type: "komentar", karyaId: k.id, to: owner?.name ?? "", body }, () => {
+            setMine((m) => [...m, body]);
+            setBody("");
+          });
+        }}
+        className="mt-4 flex gap-3"
+      >
+        <Avatar handle="kamu" size={36} />
+        <div className="flex flex-1 items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-4 focus-within:border-accent">
+          <label htmlFor="komentar" className="sr-only">Tulis komentar</label>
+          <input id="komentar" value={body} onChange={(e) => setBody(e.target.value)} placeholder={`Satu hal yang kusuka dari karya ${owner?.name.split(" ")[0]}…`} className="h-9 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
+          <Button size="sm" type="submit" disabled={!body.trim()}>Kirim</Button>
+        </div>
+      </form>
+      <ul className="mt-6 space-y-5">
+        {([...k.comments, ...mine.map((b) => ({ author: "kamu", body: b, when: "baru saja" }))] as Comment[]).map((c, i) => (
+          <li key={i} className="flex gap-3">
+            <Avatar handle={c.author} size={36} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px]">
+                {c.author === "kamu" ? <b>Kamu</b> : <CreatorLink handle={c.author} />} <span className="text-muted">· {c.when}</span>
+                {c.atMs != null && <span className="tabular ml-2 rounded bg-tint px-1.5 py-0.5 text-[11px] font-semibold text-accent-soft-fg">{formatDuration(c.atMs / 1000)}</span>}
+              </p>
+              <p className="mt-1 text-[15px] leading-relaxed">{c.body}</p>
+              {c.replies?.map((r, j) => (
+                  <div key={j} className="mt-3 flex gap-2.5 border-l-2 border-line pl-3">
+                    <Avatar handle={r.author} size={26} />
+                    <div>
+                      <p className="text-[13px]"><CreatorLink handle={r.author} /> <span className="text-muted">· {r.when}</span></p>
+                      <p className="text-[14.5px]">{r.body}</p>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// ── Panel kanan ─────────────────────────────────────────────────────
+function SidePanel({ karya: k }: { karya: Karya }) {
+  const owner = findCreator(k.owner)!;
+  const run = useAuthAction();
+  const appreciated = useSession((s) => s.appreciated.includes(k.id));
+  const saved = useSession((s) => s.rak.includes(k.id));
+  const following = useSession((s) => s.following.includes(k.owner));
+  const toggle = useSession((s) => s.toggle);
+  const toast = useUI((s) => s.toast);
+  const ruang = k.ruang ? findRuang(k.ruang) : undefined;
+  const jam = k.jam ? findJam(k.jam) : undefined;
+  const first = owner.name.split(" ")[0];
+  return (
+    <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+      <div className="flex items-center gap-3">
+        <Link href={`/@${k.owner}`}><Avatar handle={k.owner} size={46} /></Link>
+        <div className="min-w-0 flex-1">
+          <CreatorLink handle={k.owner} className="text-[15px]" />
+          <p className="truncate text-[12.5px] text-muted">{owner.role} · {owner.city}</p>
+        </div>
+        <Button size="sm" variant={following ? "secondary" : "outline"} onClick={() => run({ type: "ikuti", handle: k.owner, to: owner.name }, () => toggle("following", k.owner))}>
+          {following ? "Diikuti" : "Ikuti"}
+        </Button>
+      </div>
+      {owner.statuses.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{owner.statuses.slice(0, 2).map((s) => <StatusChip key={s} status={s} />)}</div>}
+      {k.credits && (
+        <div className="mt-4 rounded-2xl bg-sunken p-3 text-[13px]">
+          <p className="eyebrow text-faint">Kredit</p>
+          {k.credits.map((c) => (
+            <p key={c.handle} className="mt-1.5 flex items-center gap-2"><Avatar handle={c.handle} size={20} /><CreatorLink handle={c.handle} /> <span className="text-muted">· {c.role}</span></p>
+          ))}
+        </div>
+      )}
+      <h1 className="mt-5 text-[1.55rem] font-medium leading-tight tracking-[-0.02em]">{k.title}</h1>
+      <p className="mt-1 text-[13px] text-muted">{CRAFT_LABEL[k.craft]} · {k.sub}</p>
+
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.94 }}
+          onClick={() => run({ type: "apresiasi", karyaId: k.id, to: first }, () => toggle("appreciated", k.id))}
+          className={cn("col-span-2 flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors", appreciated ? "bg-tint text-accent-soft-fg" : "bg-accent text-on-accent hover:bg-accent-hover")}
+        >
+          <motion.span key={String(appreciated)} initial={{ scale: 0.5, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
+            <CrossIcon className="h-5 w-5" filled={appreciated} />
+          </motion.span>
+          {appreciated ? `Diapresiasi · ${first} akan tahu` : "Apresiasi"}
+        </motion.button>
+        <Button variant="outline" icon={<Bookmark className={cn("h-4 w-4", saved && "fill-current text-accent")} />} onClick={() => run({ type: "simpan-rak", karyaId: k.id, title: k.title }, () => toggle("rak", k.id))}>
+          {saved ? "Di Rak" : "Rak"}
+        </Button>
+        <Button variant="outline" icon={<Coffee className="h-4 w-4" />} onClick={() => toast({ title: "Traktir lewat QRIS", body: "Pembayaran (Midtrans/Xendit) disimulasikan di showcase ini." })}>
+          Traktir
+        </Button>
+        <Button
+          variant="ghost"
+          className="col-span-2"
+          icon={<Share2 className="h-4 w-4" />}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(window.location.href);
+            } catch {}
+            toast({ title: "Tautan disalin ✓" });
+          }}
+        >
+          Bagikan
+        </Button>
+      </div>
+      <p className="mt-3 text-center text-[11.5px] text-faint">Jumlah apresiasi hanya dilihat kreator. Tidak ada papan skor.</p>
+
+      {(ruang || jam) && (
+        <div className="mt-5 space-y-2 border-t border-line pt-4 text-[13.5px]">
+          {ruang && <Link href={`/ruang/${ruang.slug}`} className="flex justify-between hover:text-accent"><span className="text-muted">Ada di Ruang</span><b>{ruang.name}</b></Link>}
+          {jam && <Link href={`/jam/${jam.slug}`} className="flex justify-between hover:text-accent"><span className="text-muted">Entri</span><b>Jam #{jam.number} · {jam.theme}</b></Link>}
+        </div>
+      )}
+      {k.format === "buku" && <ButtonLink href={`/imersif/buku/${k.id}`} className="mt-4 w-full" variant="inverse">Buka sebagai buku ▸</ButtonLink>}
+      {k.format === "dunia" && <ButtonLink href={`/imersif/dunia/${k.dunia?.manifestId}`} className="mt-4 w-full" glow>Masuk Zavora Adventure ▸</ButtonLink>}
+    </div>
+  );
+}
+
+/** Titik Silang (plan/12 §3.2): karya beda disiplin dengan rasa sama, beserta alasannya. */
+function TitikSilangPanel({ source, crossings }: { source: Karya; crossings: ReturnType<typeof titikSilang> }) {
+  const play = usePlayer((s) => s.play);
+  const current = usePlayer((s) => s.current);
+  const playing = usePlayer((s) => s.playing);
+  const run = useAuthAction();
+  return (
+    <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-accent/25 bg-[linear-gradient(170deg,var(--surface-tint),var(--surface)_45%)] p-5">
+      <div className="flex items-center gap-3">
+        <svg viewBox="0 0 60 40" className="h-9 w-12" aria-hidden>
+          <g transform="rotate(-27 30 20)">
+            <motion.ellipse cx="32" cy="14" rx="20" ry="8" fill="var(--accent)" fillOpacity=".35" initial={{ x: -22, y: -10 }} animate={{ x: 0, y: 0 }} transition={{ duration: 1.2, ease: [0.3, 0, 0, 1] }} />
+            <motion.ellipse cx="28" cy="26" rx="20" ry="8" fill="var(--accent)" initial={{ x: 22, y: 10 }} animate={{ x: 0, y: 0 }} transition={{ duration: 1.2, ease: [0.3, 0, 0, 1] }} />
+          </g>
+        </svg>
+        <div>
+          <p className="font-semibold">Bertemu di titik silang</p>
+          <p className="text-[12px] text-muted">Disiplin lain, rasa yang sama</p>
+        </div>
+      </div>
+      <ul className="mt-4 space-y-2.5">
+        {crossings.map((c, i) => {
+          const isAudio = c.karya.format === "gelombang";
+          const on = current?.id === c.karya.id && playing;
+          return (
+            <motion.li key={c.karya.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9 + i * 0.08 }} className="rounded-2xl border border-line bg-surface p-3">
+              <div className="flex items-center gap-3">
+                <Link href={`/k/${c.karya.id}`} className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
+                  {c.karya.format === "halaman" ? (
+                    <span className="flex h-full w-full items-center justify-center bg-[#fdfcf8] font-display text-xl text-[#12131a]">Aa</span>
+                  ) : (
+                    <Artwork scene={c.karya.art.scene} seed={c.karya.art.seed} palette={c.karya.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+                  )}
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <Link href={`/k/${c.karya.id}`} className="block truncate text-[14px] font-semibold hover:text-accent">{c.karya.title}</Link>
+                  <p className="truncate text-[12px] text-muted">{CRAFT_LABEL[c.karya.craft]} · {findCreator(c.karya.owner)?.name} · {findCreator(c.karya.owner)?.city}</p>
+                </div>
+                {isAudio && (
+                  <button type="button" onClick={() => play(c.karya)} aria-label={`Putar ${c.karya.title}`} className={cn("inline-flex h-9 w-9 items-center justify-center rounded-full", on ? "bg-accent text-on-accent" : "bg-tint text-accent")}>
+                    <Headphones className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1">
+                <span className="text-[11px] font-semibold text-muted">Cocok karena:</span>
+                {c.reasons.map((r) => <span key={r} className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-semibold text-accent-soft-fg">{r}</span>)}
+                <span className="tabular ml-auto text-[11px] text-faint">{Math.round(c.score * 100)}%</span>
+              </div>
+            </motion.li>
+          );
+        })}
+      </ul>
+      <Button
+        variant="secondary"
+        className="mt-4 w-full"
+        onClick={() => run({ type: "lamar-crew", crew: "ep-senja", crewTitle: `kolaborasi dengan ${findCreator(crossings[0]?.karya.owner ?? "")?.name ?? ""}`, role: "Kolaborator" })}
+      >
+        Ajak kolaborasi
+      </Button>
+      <p className="mt-3 text-[11px] leading-relaxed text-faint">
+        Dari Spektrum Rasa, bukan popularitas. Rasa &ldquo;{source.title}&rdquo;: {topDims(source.rasa).map(rasaLabel).join(", ")}. <Link href="/piagam-ai" className="underline">Piagam AI</Link>
+      </p>
+    </div>
+  );
+}

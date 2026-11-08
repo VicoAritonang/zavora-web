@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AppShell } from "@/components/shell/AppShell";
+import { Eyebrow } from "@/components/ui/primitives";
+
+export const metadata: Metadata = { title: "Tentang showcase ini", description: "Apa yang nyata, apa yang disimulasikan, dan keputusan arsitektur Zavora showcase." };
+
+const NYATA = [
+  ["Feed polimorfik", "14 wajah format dalam satu aliran, fokus-tengah (IntersectionObserver), ritme aturan (tidak ada format sama berturut-turut), feed punya akhir."],
+  ["Spektrum Rasa & Titik Silang", "Vektor 12 dimensi bernama, cosine similarity lintas media, alasan yang bisa dijelaskan. Analisis gambar & audio saat unggah berjalan di browser."],
+  ["Logo Hidup", "React Three Fiber + shader GLSL kustom (gradien brand, fresnel, satin), gerak approach → cross → settle."],
+  ["Galaksi Karya", "Posisi dari Rasa, 3.000 titik uji skala di satu draw call, jembatan titik silang, fly-to, zoom semantik."],
+  ["Engine Buku", "Lembar yang bisa ditarik (CSS 3D), shading lipatan, ketebalan tepi dinamis, spread/tunggal/vertikal, komentar berjangkar per halaman."],
+  ["Zavora Adventure", "Rumah dari manifest ZEM: dinding & bukaan, tabrakan, navigasi graf pintu, matahari nyata (algoritma NOAA, lintang Bandung), Jalan/Dollhouse/Denah/Tur, hotspot, pin kritik."],
+  ["Jev", "Registry aksi Zod, schema dinamis dari manifest (tidak bisa mengarang ruangan), executor lengkap secara compile-time, kursor cahaya, Jejak Jev + undo, input suara (Web Speech), /api/jev ke OpenRouter bila kunci tersedia."],
+  ["Audio", "Mesin musik prosedural WebAudio: setiap karya Gelombang benar-benar bisa diputar, termasuk solo/mute stem."],
+  ["Soft-gate & onboarding", "Niat visitor disimpan dan dijalankan otomatis setelah onboarding 4 langkah."],
+];
+
+const SIMULASI = [
+  ["Data", "Karya, kreator, dan Ruang adalah seed showcase (tanpa gambar stok; semua karya dirender generatif). Di produksi: Founding Creators mengunggah lewat composer asli."],
+  ["Auth", "Masuk disimulasikan di klien; antarmuka store sama dengan versi Supabase Auth."],
+  ["Model AI", "SigLIP/CLAP di worker GPU diganti vektor tersimpan + analisis sinyal di browser. Galaksi memakai proyeksi Rasa, bukan UMAP offline."],
+  ["3D import", "Rumah dibangun dari manifest, bukan dari FBX/IFC yang melewati pipeline Blender headless."],
+];
+
+const TIDAK = ["Pembayaran & escrow (Midtrans/Xendit)", "DM & notifikasi realtime", "Moderasi penuh & dashboard admin", "i18n (English)", "Engine Objek lengkap, Kanvas Dalam, Waktu, Sandbox iframe origin terpisah, Cerita"];
+
+export default function TentangPage() {
+  return (
+    <AppShell>
+      <article className="mx-auto max-w-3xl">
+        <Eyebrow>Tentang showcase ini</Eyebrow>
+        <h1 className="mt-4 heading-1">Kedalaman mengalahkan keluasan.</h1>
+        <p className="mt-3 text-[16px] leading-relaxed text-muted">Satu jalur emas yang sungguhan, empat momen wow, dan detail Quiet Precision. Halaman ini jujur soal apa yang nyata, apa yang disimulasikan, dan apa yang sengaja belum dibangun.</p>
+
+        <h2 className="mt-12 heading-2">Nyata dan berjalan</h2>
+        <dl className="mt-4 divide-y divide-line rounded-[var(--radius-lg)] border border-line bg-surface">
+          {NYATA.map(([t, d]) => (
+            <div key={t} className="grid gap-1 p-5 sm:grid-cols-[200px_1fr]"><dt className="font-semibold">{t}</dt><dd className="text-[14.5px] text-muted">{d}</dd></div>
+          ))}
+        </dl>
+
+        <h2 className="mt-12 heading-2">Disimulasikan (dan kenapa)</h2>
+        <dl className="mt-4 divide-y divide-line rounded-[var(--radius-lg)] border border-line bg-surface">
+          {SIMULASI.map(([t, d]) => (
+            <div key={t} className="grid gap-1 p-5 sm:grid-cols-[200px_1fr]"><dt className="font-semibold">{t}</dt><dd className="text-[14.5px] text-muted">{d}</dd></div>
+          ))}
+        </dl>
+
+        <h2 className="mt-12 heading-2">Sengaja belum dibangun</h2>
+        <ul className="mt-4 space-y-2 text-[15px]">{TIDAK.map((t) => <li key={t} className="flex gap-3"><span className="text-accent">—</span>{t}</li>)}</ul>
+
+        <h2 className="mt-12 heading-2">Coba jalur demonya</h2>
+        <ol className="mt-4 space-y-2 text-[15px]">
+          <li>1. <Link href="/" className="font-semibold text-accent">Landing</Link>: geser Mood Pad, pilih craft.</li>
+          <li>2. <Link href="/k/k-gadis-payung" className="font-semibold text-accent">Gadis Payung</Link>: Titik Silang, Lensa, kritik.</li>
+          <li>3. Tekan Apresiasi sebagai tamu → onboarding → apresiasi terkirim otomatis.</li>
+          <li>4. <Link href="/galaksi" className="font-semibold text-accent">Galaksi</Link>, <Link href="/imersif/buku/b-kos-angker" className="font-semibold text-accent">Buku</Link>, <Link href="/imersif/dunia/rumah-dago" className="font-semibold text-accent">Rumah Tropis Dago</Link>.</li>
+          <li>5. Ctrl+K → &ldquo;aku mau lihat-lihat rumah&rdquo;, lalu di dalam rumah: &ldquo;bawa aku ke dapur, jam 5 sore&rdquo;.</li>
+        </ol>
+      </article>
+    </AppShell>
+  );
+}

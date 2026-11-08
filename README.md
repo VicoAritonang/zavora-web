@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Zavora — showcase web
 
-## Getting Started
+Implementasi front-end Zavora berdasarkan rencana di [`/plan`](../../plan/README.md), mengikuti strategi showcase solo (plan/14): **satu jalur emas yang sungguhan + empat momen wow**, dengan detail Quiet Precision.
 
-First, run the development server:
+## Menjalankan
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev                # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Opsional, untuk Jev dengan LLM (tanpa kunci, Jev memakai jalur cepat lokal + fallback pencarian):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# .env.local
+OPENROUTER_API_KEY=...
+JEV_MODEL_FAST=openai/gpt-4o-mini
+JEV_MODEL_FALLBACK=...
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Jalur demo (± 10 menit, plan/14 §5)
 
-## Learn More
+1. `/` — Logo Hidup (shader GLSL, mendekat → bersilangan → mengendap). Geser **Mood Pad**: karya menyusun ulang, lagu paling cocok diputar.
+2. `/k/k-gadis-payung` — panel **Titik Silang** dengan alasan, **Lensa** (peta nilai, siluet, flip, komposisi), kritik terstruktur dengan asisten yang menyorot kata kabur.
+3. Tekan **Apresiasi** sebagai tamu → soft-gate → onboarding 4 langkah → kembali ke karya, apresiasi terkirim otomatis.
+4. `/galaksi` — komunitas sebagai rasi bintang berdasarkan rasa; klik bintang untuk terbang.
+5. `/imersif/buku/b-kos-angker` — tarik sudut halaman; mode spread/tunggal/vertikal; komentar per halaman.
+6. `/imersif/dunia/rumah-dago` — Zavora Adventure: geser jam ke 16.00, mode Dollhouse/Denah/Tur, pin kritik di dinding.
+7. **Ctrl+K** → “aku mau lihat-lihat rumah”, lalu di dalam rumah: “bawa aku ke dapur, jam 5 sore”, lalu “bawa aku ke kolam renang” (Jev menolak: ruangan tidak ada di manifest).
+8. `/buat` — unggah gambar/audio sungguhan: Vektor Rasa dihitung di browser, lalu **Sambutan Pintar** memilih 3 manusia untuk menyapa.
 
-To learn more about Next.js, take a look at the following resources:
+`/tentang` merangkum apa yang nyata, apa yang disimulasikan, dan apa yang sengaja belum dibangun.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Struktur
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/                 rute (App Router) — semua rute dinamis memakai generateStaticParams
+  components/
+    art/               karya generatif SVG (Artwork, Comic) — tanpa gambar stok
+    brand/             simbol, wordmark, orb cahaya
+    feed/              feed polimorfik: 14 wajah format + kartu komunitas
+    shell/, ui/        app shell, primitif design system
+  features/
+    jev/               registry aksi Zod, parser jalur cepat, executor, JevLayer, JevLoader
+    dunia/             manifest ZEM, model rumah, simulasi matahari, Adventure
+    buku/, galaksi/, three/, landing/, composer/, onboarding/, ...
+  lib/
+    core/              domain: tipe, Spektrum Rasa, komposisi feed + ritme
+    data/              seed showcase
+    stores/            sesi, intent preservation, UI, pemutar audio
+    audio/             mesin musik prosedural WebAudio
+e2e/                   tes jalur emas, anggaran JS, screenshot (Playwright)
+```
 
-## Deploy on Vercel
+## Keputusan arsitektur (ADR singkat)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| # | Keputusan | Alasan |
+|---|-----------|--------|
+| 001 | Karya dirender generatif (SVG deterministik dari seed + palet) | Tidak memakai karya orang tanpa izin (plan/14 §3); identik di server & klien; bisa diproses Lensa lewat filter SVG |
+| 002 | Musik prosedural WebAudio | Setiap karya Gelombang benar-benar bisa diputar tanpa file; antarmuka sama dengan pemutar HLS produksi (play/seek/stem) |
+| 003 | `cacheComponents` dimatikan | Data statis + `generateStaticParams` sudah prerender penuh; navigasi berbasis Activity membuat kanvas WebGL & audio tetap hidup di rute tersembunyi |
+| 004 | Aturan React Compiler `immutability/refs/purity` dimatikan khusus folder 3D | Mutasi objek Three di `useFrame` idiomatik untuk R3F |
+| 005 | Jev dan Logo 3D sebagai progressive enhancement | Zod + Three.js tidak masuk JS awal; dimuat saat idle atau saat dipanggil, permintaan yang datang lebih awal diantrikan |
+| 006 | Schema Jev dibangun dari manifest saat request | `roomId` adalah `z.enum` ruangan yang ada, jadi model secara struktural tidak bisa mengarang ruangan; aksi menulis selalu draf |
+| 007 | Gerak di Dunia memakai `dt` asli dengan sub-step 40 ms | Kecepatan berjalan tidak bergantung frame rate (terukur tetap sampai di 2,5 fps) dan tabrakan tetap akurat |
+| 008 | Semua pengalaman 3D punya padanan 2D (`WebGLGate`) | Perangkat tanpa WebGL tidak mengunduh bundel 3D; Galaksi jadi kelompok rasi, rumah jadi denah + catatan arsitek. Dunia juga menurunkan tier kualitas bila FPS < 24 selama 3 detik; Logo Hidup berhenti merender saat tidak terlihat |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Pengujian (non-AI, mock data)
+
+Suite utama sengaja **tidak menyentuh AI**: Jev, Titik Silang, dan analisis Rasa tidak diuji di sini. Fixture menggagalkan tes bila ada request ke `/api/jev`, dan server tes dijalankan tanpa `OPENROUTER_API_KEY`.
+
+```bash
+pnpm test            # unit (Vitest): ritme feed, navigasi antar-ruangan, matahari, sesi & niat — 56 tes
+pnpm test:e2e        # E2E (Playwright): build produksi di :3300 lalu 93 tes
+pnpm typecheck && pnpm lint
+```
+
+| Lapisan | Isi | Mock data |
+|---------|-----|-----------|
+| Unit (`src/**/*.test.ts`) | aturan ritme feed, feed punya akhir, graf pintu rumah, posisi matahari Bandung, soft-gate & eksekusi niat, format angka | `src/test/mocks.ts` (pabrik karya/feed), storage di memori |
+| E2E `desktop` | 19 halaman, landing, soft-gate → onboarding, beranda, detail karya & kritik, audio, Jelajah, Ruang/Crew/Jam/Belajar/Peluang, composer (unggah PNG buatan), Buku, tema, Studio Hours, fallback tanpa WebGL | `e2e/mock-data.ts` (sesi login palsu, PNG valid buatan sendiri) |
+| E2E `mobile` | bottom bar, tanpa scroll horizontal, fallback di HP | sama |
+| E2E `3d` | engine Dunia (matahari, Dollhouse/Denah, varian, berjalan ke ruangan, pin kritik), Alas 3D | sama |
+
+Project `desktop` & `mobile` berjalan dengan WebGL dimatikan (`--disable-3d-apis`), jadi sekaligus menguji padanan 2D. Project `3d` memakai SwiftShader (WebGL di CPU) dan berjalan sendirian setelah yang lain selesai: proses GPU SwiftShader terbukti bisa macet di bawah beban paralel dan menyeret halaman lain.
+
+Tes yang melibatkan AI ada terpisah: `pnpm test:e2e:ai` (jalur emas dengan Jev).
+
+### Anggaran JS
+
+```bash
+pnpm build && pnpm start -p 3200
+BASE=http://localhost:3200 pnpm test:budget
+```
+
+Hasil terakhir (Chromium headless, build produksi):
+
+| Halaman | JS awal (terkompresi) | Dimuat saat idle |
+|---------|----------------------|------------------|
+| `/` | 261 KB | 384 KB (Three.js + Logo Hidup, Jev) |
+| `/beranda` | 254 KB | 247 KB (Jev + prefetch rute) |
+
+**Celah yang diketahui:** target plan/06 §13 adalah < 170 KB untuk JS awal landing. Baseline React 19 + Next 16 sendiri ±120 KB. Langkah berikut: `LazyMotion` + `m` (≈ −30 KB) dan memindahkan kartu berbasis data ke Server Components (≈ −30 KB).
+
+## Yang disimulasikan
+
+Data seed (bukan unggahan Founding Creators), login di klien (antarmuka store sama dengan Supabase Auth), model AI berat (SigLIP/CLAP diganti vektor tersimpan + analisis sinyal di browser), dan pipeline import 3D (rumah dibangun dari manifest). Pembayaran, DM, moderasi penuh, dan i18n sengaja belum dibangun.
