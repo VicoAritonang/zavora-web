@@ -5,7 +5,13 @@ import staticAssetsIncrementalCache from "@opennextjs/cloudflare/overrides/incre
  * Semua halaman diprerender (SSG via generateStaticParams) dan tidak ada
  * revalidasi, jadi cache dibaca langsung dari Workers static assets.
  * Tidak perlu R2/KV. Ganti ke r2IncrementalCache bila nanti memakai ISR.
+ *
+ * `buildCommand` memanggil Next langsung, bukan `pnpm build`, karena di
+ * Workers Builds `pnpm build` justru menjalankan OpenNext (scripts/build.mjs).
  */
-export default defineCloudflareConfig({
-  incrementalCache: staticAssetsIncrementalCache,
-});
+export default {
+  ...defineCloudflareConfig({
+    incrementalCache: staticAssetsIncrementalCache,
+  }),
+  buildCommand: "pnpm exec next build",
+};

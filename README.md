@@ -33,7 +33,7 @@ JEV_MODEL_FALLBACK=...
 
 ## Deploy ke Cloudflare Workers (OpenNext)
 
-Konfigurasi sudah ada di repo: `wrangler.jsonc` (worker `zavora`) dan `open-next.config.ts`. Karena semua halaman diprerender, cache dibaca dari static assets, jadi tidak perlu R2 atau KV.
+Konfigurasi sudah ada di repo: `wrangler.jsonc` (worker `avagenc-zavora`) dan `open-next.config.ts`. Karena semua halaman diprerender, cache dibaca dari static assets, jadi tidak perlu R2 atau KV.
 
 Pengaturan **Workers Builds** (Settings → Build):
 
@@ -43,7 +43,9 @@ Pengaturan **Workers Builds** (Settings → Build):
 | Deploy command | `pnpm run cf:deploy` |
 | Root directory | `/` (root repo ini) |
 
-Deploy command **harus** `opennextjs-cloudflare deploy` (lewat `cf:deploy`), bukan `npx wrangler deploy`. Langkah itu menyalin 85 halaman prerender ke cache static assets. Tanpanya setiap halaman dirender ulang per request dan log penuh error `Failed to set to read-only cache`.
+Bawaan Cloudflare (`pnpm run build` + `npx wrangler deploy`) juga jalan. Di Workers Builds (`WORKERS_CI=1`), `pnpm run build` menjalankan `opennextjs-cloudflare build` lewat `scripts/build.mjs`. Lokal, `pnpm build` tetap `next build` biasa. `wrangler deploy` mendeteksi OpenNext lalu mendelegasikan ke `opennextjs-cloudflare deploy`. Langkah deploy itu wajib karena menyalin 85 halaman prerender ke cache static assets. Tanpanya setiap halaman dirender ulang per request dan log penuh error `Failed to set to read-only cache`.
+
+Kalau build gagal dengan `Could not find compiled Open Next config`, berarti langkah build hanya menjalankan `next build` dan `.open-next/` belum dibuat.
 
 `pnpm-workspace.yaml` mengizinkan build script `esbuild` dan `workerd`. Tanpa izin itu pnpm 12 gagal dengan `ERR_PNPM_IGNORED_BUILDS`.
 
