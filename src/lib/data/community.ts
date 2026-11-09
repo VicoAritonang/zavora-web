@@ -162,7 +162,7 @@ export const crews: Crew[] = [
     crafts: ["musik", "ilustrasi", "tulisan"],
     followers: 214,
     roles: [
-      { id: "r1", title: "Produser", crafts: ["musik"], skills: ["Ableton"], commitment: "—", beginnerFriendly: false, filledBy: "dita" },
+      { id: "r1", title: "Produser", crafts: ["musik"], skills: ["Ableton"], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "dita" },
       { id: "r2", title: "Vokalis", crafts: ["musik"], skills: ["Vokal lembut", "Rekam di rumah"], commitment: "4 jam/minggu", beginnerFriendly: false },
       { id: "r3", title: "Cover Artist", crafts: ["ilustrasi"], skills: ["Ilustrasi", "Palet hangat"], commitment: "3 jam/minggu", beginnerFriendly: true },
       { id: "r4", title: "Penulis lirik", crafts: ["tulisan"], skills: ["Puisi", "Bahasa Indonesia"], commitment: "2 jam/minggu", beginnerFriendly: true, filledBy: "intan" },
@@ -184,9 +184,9 @@ export const crews: Crew[] = [
     crafts: ["game", "ilustrasi", "musik", "3d"],
     followers: 532,
     roles: [
-      { id: "r1", title: "Programmer Godot", crafts: ["game"], skills: ["GDScript"], commitment: "—", beginnerFriendly: false, filledBy: "bima" },
-      { id: "r2", title: "Pixel artist", crafts: ["ilustrasi", "game"], skills: ["Aseprite"], commitment: "—", beginnerFriendly: false, filledBy: "dimas.px" },
-      { id: "r3", title: "Komposer", crafts: ["musik"], skills: ["Chiptune"], commitment: "—", beginnerFriendly: false, filledBy: "intan" },
+      { id: "r1", title: "Programmer Godot", crafts: ["game"], skills: ["GDScript"], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "bima" },
+      { id: "r2", title: "Pixel artist", crafts: ["ilustrasi", "game"], skills: ["Aseprite"], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "dimas.px" },
+      { id: "r3", title: "Komposer", crafts: ["musik"], skills: ["Chiptune"], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "intan" },
       { id: "r4", title: "Penulis dialog", crafts: ["tulisan"], skills: ["Humor", "Logat Medan"], commitment: "5 jam/minggu", beginnerFriendly: true },
       { id: "r5", title: "Sound designer", crafts: ["musik"], skills: ["Foley", "Horor"], commitment: "4 jam/minggu", beginnerFriendly: false },
     ],
@@ -206,7 +206,7 @@ export const crews: Crew[] = [
     crafts: ["film", "musik", "foto"],
     followers: 98,
     roles: [
-      { id: "r1", title: "Sutradara", crafts: ["film"], skills: [], commitment: "—", beginnerFriendly: false, filledBy: "rendra" },
+      { id: "r1", title: "Sutradara", crafts: ["film"], skills: [], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "rendra" },
       { id: "r2", title: "Penata suara", crafts: ["musik"], skills: ["Field recording"], commitment: "2 akhir pekan", beginnerFriendly: true },
       { id: "r3", title: "Fotografer still", crafts: ["foto"], skills: ["Dokumenter"], commitment: "1 akhir pekan", beginnerFriendly: true },
     ],
@@ -223,9 +223,9 @@ export const crews: Crew[] = [
     crafts: ["ilustrasi", "tulisan", "foto"],
     followers: 410,
     roles: [
-      { id: "r1", title: "Ilustrator", crafts: ["ilustrasi"], skills: [], commitment: "—", beginnerFriendly: false, filledBy: "raka" },
-      { id: "r2", title: "Penulis", crafts: ["tulisan"], skills: [], commitment: "—", beginnerFriendly: false, filledBy: "laras" },
-      { id: "r3", title: "Fotografer", crafts: ["foto"], skills: [], commitment: "—", beginnerFriendly: false, filledBy: "arif.lensa" },
+      { id: "r1", title: "Ilustrator", crafts: ["ilustrasi"], skills: [], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "raka" },
+      { id: "r2", title: "Penulis", crafts: ["tulisan"], skills: [], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "laras" },
+      { id: "r3", title: "Fotografer", crafts: ["foto"], skills: [], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: "arif.lensa" },
     ],
     log: [{ when: "2 minggu lalu", text: "Rilis! 120 eksemplar terjual di Pasar Buku Bandung." }],
   },

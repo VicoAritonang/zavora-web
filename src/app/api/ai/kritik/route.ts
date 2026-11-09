@@ -4,7 +4,7 @@ import { CRAFT_LABEL } from "@/lib/core/labels";
 import { getKarya } from "@/lib/data/karya";
 
 /**
- * /api/ai/kritik — Asisten Kritik (plan/12 §3.6).
+ * /api/ai/kritik: Asisten Kritik (plan/12 §3.6).
  * Hanya menilai kejelasan dan nada, lalu mengajukan pertanyaan pancingan.
  * Tidak pernah menuliskan kritik. Tanpa OPENAI_API_KEY menjawab 503 dan klien
  * tetap punya penanda kalimat kabur lokal.

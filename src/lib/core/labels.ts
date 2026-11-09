@@ -48,6 +48,7 @@ export const FORMAT_LABEL: Record<KaryaFormat, string> = {
   panggung: "Panggung",
   buku: "Buku",
   dunia: "Dunia",
+  situs: "Web",
 };
 
 export const STATUS_LABEL: Record<Status, string> = {

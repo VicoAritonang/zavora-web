@@ -5,40 +5,46 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Bookmark, Check, ChevronLeft, ChevronRight, Coffee, Disc3, ListPlus, Maximize2, Minus, Pause, Play, Plus, Share2, Sparkles, Type, Headphones } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
-import { CrossIcon } from "@/components/brand/Brand";
+import { KaryaArt } from "@/components/art/KaryaArt";
+import { CrossIcon, SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { Ambience, ambienceVars, LiveBars, sceneFor, SCENES, Vinyl } from "@/components/audio/Ambience";
 import { useAudioLevel } from "@/components/audio/useAudioLevel";
 import { Waveform } from "@/components/audio/Waveform";
 import { sendTrack } from "@/components/global/RuangDengar";
 import { KaryaTile } from "@/components/karya/KaryaTile";
-import { STAGES } from "@/components/feed/stages";
+import { SitusViewer, STAGES, VideoViewer } from "@/components/feed/stages";
 import { Avatar, Chip, CreatorLink, Pill, StatusChip } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Burst, Reveal, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
 import { findJam, findRuang } from "@/lib/data/community";
-import { findCreator } from "@/lib/data/creators";
+import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
 import { getKarya, karya as allKarya, karyaBy } from "@/lib/data/karya";
+import { creditHref } from "@/lib/data/karya-real";
 import { CRAFT_LABEL, formatDuration } from "@/lib/core/labels";
 import { rasaLabel, titikSilang, topDims } from "@/lib/core/rasa";
-import type { Comment, Karya } from "@/lib/core/types";
+import { SOCIAL } from "@/lib/core/social";
+import type { Comment, Karya, SocialLinks } from "@/lib/core/types";
+import { SocialIcon, useCreatorLinks } from "@/features/profil/SocialLinks";
 import { useAuthAction } from "@/lib/stores/intent";
 import { usePlayer } from "@/lib/stores/player";
-import { useSession } from "@/lib/stores/session";
+import { useSession, type MyComment } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import type { Stem } from "@/lib/audio/synth";
 import { cn } from "@/lib/utils";
 
 type Tab = "karya" | "jejak" | "kritik";
 
+const NO_COMMENTS: MyComment[] = [];
+
 export function KaryaDetail({ id }: { id: string }) {
   const k = getKarya(id)!;
   const [tab, setTab] = useState<Tab>("karya");
   const owner = findCreator(k.owner)!;
-  const crossings = useMemo(() => titikSilang(k, allKarya, 4), [k]);
-  const more = karyaBy(k.owner).filter((x) => x.id !== k.id).slice(0, 4);
-  const idx = allKarya.findIndex((x) => x.id === k.id);
+  const allCrossings = useMemo(() => titikSilang(k, allKarya, 8), [k]);
+  const crossings = allCrossings.slice(0, 4);
+  const more = useMemo(() => karyaBy(k.owner).filter((x) => x.id !== k.id).slice(0, 4), [k]);
+  const idx = useMemo(() => allKarya.findIndex((x) => x.id === k.id), [k]);
   const prev = allKarya[(idx - 1 + allKarya.length) % allKarya.length];
   const next = allKarya[(idx + 1) % allKarya.length];
   useArrowNav(`/k/${prev.id}`, `/k/${next.id}`);
@@ -112,7 +118,7 @@ export function KaryaDetail({ id }: { id: string }) {
           <p className="mt-1 text-[14px] text-muted">Serendipity lintas disiplin, disusun dari Spektrum Rasa.</p>
         </Reveal>
         <Stagger className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {titikSilang(k, allKarya, 8).slice(4, 8).map((c) => <StaggerItem key={c.karya.id}><KaryaTile karya={c.karya} /></StaggerItem>)}
+          {allCrossings.slice(4, 8).map((c) => <StaggerItem key={c.karya.id}><KaryaTile karya={c.karya} /></StaggerItem>)}
         </Stagger>
       </section>
       <NextUp karya={next} />
@@ -142,7 +148,7 @@ function NextUp({ karya: n }: { karya: Karya }) {
     <Reveal className="mt-16">
       <Link href={`/k/${n.id}`} className="group relative flex items-center gap-5 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-4 transition-shadow hover:shadow-md sm:p-5">
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-[var(--radius-md)] sm:h-28 sm:w-36">
-          <Artwork scene={n.art.scene} seed={n.art.seed} palette={n.palette} ratio={1} fit="cover" className="h-full w-full transition-transform duration-700 group-hover:scale-110" grain={false} />
+          <KaryaArt karya={n} ratio={1} fit="cover" className="h-full w-full transition-transform duration-700 group-hover:scale-110" grain={false} />
         </div>
         <div className="min-w-0 flex-1">
           <p className="eyebrow text-accent">Berikutnya <span className="hidden text-faint sm:inline">· tekan →</span></p>
@@ -163,11 +169,13 @@ function MediaViewer({ karya: k, showPins }: { karya: Karya; showPins: boolean }
   if (k.format === "kanvas" || k.format === "lookbook") return <CanvasViewer karya={k} showPins={showPins} />;
   if (k.format === "gelombang") return <AudioViewer karya={k} />;
   if (k.format === "halaman") return <Reader karya={k} />;
+  if (k.format === "situs") return <SitusViewer karya={k} />;
+  if (k.media?.video) return <VideoViewer karya={k} />;
   if (k.format === "dunia") {
     const Stage = STAGES.dunia;
     return (
       <div className="space-y-4">
-        <Stage karya={k} active />
+        <Stage karya={k} active live />
         <HealthReport />
       </div>
     );
@@ -193,11 +201,9 @@ function CanvasViewer({ karya: k, showPins }: { karya: Karya; showPins: boolean 
     <div>
       <div className={cn("relative overflow-hidden rounded-[var(--radius-lg)] bg-sunken p-4 sm:p-8", full && "fixed inset-0 z-[90] flex items-center justify-center rounded-none bg-night p-6")}>
         <div className={cn("relative mx-auto", full ? "max-h-full max-w-[min(100%,80vh)]" : "max-w-[640px]")}>
-          <Artwork
-            scene={k.art.scene}
-            seed={k.art.seed}
-            palette={k.palette}
-            ratio={k.art.ratio}
+          <KaryaArt
+            karya={k}
+            priority
             lens={lens === "komposisi" ? "none" : lens}
             className="block h-auto w-full rounded-sm shadow-[0_24px_60px_-24px_rgba(18,19,26,0.45)]"
             title={k.title}
@@ -338,7 +344,7 @@ function Reader({ karya: k }: { karya: Karya }) {
                 {p}
               </p>
             ))}
-        {t.series && <p className="mt-12 text-center text-[0.75em] font-semibold opacity-50">— bersambung ke Bab 2 —</p>}
+        {t.series && <p className="mt-12 text-center text-[0.75em] font-semibold opacity-50">Bersambung ke Bab 2</p>}
       </article>
     </div>
   );
@@ -346,12 +352,12 @@ function Reader({ karya: k }: { karya: Karya }) {
 
 function HealthReport() {
   const items = [
-    ["✓", "Dikonversi dari FBX (SketchUp)"],
-    ["✓", "Skala: milimeter → meter"],
-    ["✓", "1,8 jt segitiga → 312 rb (−83%)"],
-    ["✓", "Navmesh: 8 ruang terhubung"],
-    ["⚠", "2 jendela tanpa material kaca"],
-    ["✓", "Titik masuk: pintu depan"],
+    ["✓", "Diimpor dari glTF, sudah dalam meter"],
+    ["✓", "12,9 MB → 2,8 MB (WebP + meshopt)"],
+    ["✓", "135 rb segitiga, 37 material"],
+    ["✓", "Navigasi: 5 ruang terhubung"],
+    ["⚠", "Jendela tanpa kaca, ditambahkan saat impor"],
+    ["✓", "Titik masuk: ruang tamu"],
   ];
   return (
     <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
@@ -377,6 +383,12 @@ function About({ karya: k }: { karya: Karya }) {
         <div className="mt-5 flex flex-wrap gap-1.5">
           {k.tags.map((t) => <Link key={t} href={`/jelajah?q=${t}`} className="rounded-full bg-sunken px-3 py-1 text-[12.5px] font-medium text-muted hover:text-ink">#{t}</Link>)}
         </div>
+        {k.media?.credit && (
+          <p className="mt-4 text-[12px] text-faint">
+            Karya asli: {k.media.credit.author} · {k.media.credit.license} ·{" "}
+            <a href={creditHref(k.media.credit)} target="_blank" rel="noopener noreferrer" className="underline hover:text-muted">sumber</a>. Dipakai sebagai data uji.
+          </p>
+        )}
       </div>
       <dl className="grid min-w-[220px] grid-cols-2 gap-x-6 gap-y-3 text-[13px] sm:grid-cols-1">
         <div><dt className="text-muted">Tools</dt><dd className="font-semibold">{k.tools.join(", ")}</dd></div>
@@ -408,7 +420,7 @@ function JejakTab({ karya: k }: { karya: Karya }) {
         <div className="grid">
           <AnimatePresence initial={false}>
             <motion.div key={i} className="[grid-area:1/1]" initial={{ opacity: 0, scale: 0.985, filter: "blur(4px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}>
-              <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} stage={steps[i].stage} className="mx-auto block h-auto max-h-[460px] w-auto max-w-full" />
+              <KaryaArt karya={k} stage={steps[i].stage} className="mx-auto block h-auto max-h-[460px] w-auto max-w-full" />
             </motion.div>
           </AnimatePresence>
         </div>
@@ -586,36 +598,37 @@ function KritikTab({ karya: k }: { karya: Karya }) {
 function Comments({ karya: k }: { karya: Karya }) {
   const run = useAuthAction();
   const [body, setBody] = useState("");
-  const [mine, setMine] = useState<string[]>([]);
+  const mine = useSession((s) => s.comments[k.id]) ?? NO_COMMENTS;
+  const addComment = useSession((s) => s.addComment);
   const owner = findCreator(k.owner);
   return (
-    <section className="mt-12">
+    <section id="komentar" className="mt-12 scroll-mt-24">
       <h2 className="heading-2">Obrolan <span className="tabular text-faint">{k.comments.length + mine.length}</span></h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (!body.trim()) return;
           run({ type: "komentar", karyaId: k.id, to: owner?.name ?? "", body }, () => {
-            setMine((m) => [...m, body]);
+            addComment(k.id, body);
             setBody("");
           });
         }}
         className="mt-4 flex gap-3"
       >
-        <Avatar handle="kamu" size={36} />
+        <Avatar handle={DEMO_HANDLE} size={36} />
         <div className="flex flex-1 items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-4 focus-within:border-accent">
-          <label htmlFor="komentar" className="sr-only">Tulis komentar</label>
-          <input id="komentar" value={body} onChange={(e) => setBody(e.target.value)} placeholder={`Satu hal yang kusuka dari karya ${owner?.name.split(" ")[0]}…`} className="h-9 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
+          <label htmlFor="tulis-komentar" className="sr-only">Tulis komentar</label>
+          <input id="tulis-komentar" value={body} onChange={(e) => setBody(e.target.value)} placeholder={`Satu hal yang kusuka dari karya ${owner?.name.split(" ")[0]}…`} className="h-9 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
           <Button size="sm" type="submit" disabled={!body.trim()}>Kirim</Button>
         </div>
       </form>
       <ul className="mt-6 space-y-5">
-        {([...k.comments, ...mine.map((b) => ({ author: "kamu", body: b, when: "baru saja" }))] as Comment[]).map((c, i) => (
-          <motion.li key={i} initial={c.author === "kamu" ? { opacity: 0, y: 10, scale: 0.98 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="flex gap-3">
+        {([...k.comments, ...mine.map((m) => ({ author: DEMO_HANDLE, body: m.body, when: "baru saja" }))] as Comment[]).map((c, i) => (
+          <motion.li key={i} initial={c.author === DEMO_HANDLE ? { opacity: 0, y: 10, scale: 0.98 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="flex gap-3">
             <Avatar handle={c.author} size={36} />
             <div className="min-w-0 flex-1">
               <p className="text-[13.5px]">
-                {c.author === "kamu" ? <b>Kamu</b> : <CreatorLink handle={c.author} />} <span className="text-muted">· {c.when}</span>
+                <CreatorLink handle={c.author} /> <span className="text-muted">· {c.when}</span>
                 {c.atMs != null && <span className="tabular ml-2 rounded bg-tint px-1.5 py-0.5 text-[11px] font-semibold text-accent-soft-fg">{formatDuration(c.atMs / 1000)}</span>}
               </p>
               <p className="mt-1 text-[15px] leading-relaxed">{c.body}</p>
@@ -662,6 +675,7 @@ function SidePanel({ karya: k }: { karya: Karya }) {
         </Button>
       </div>
       {owner.statuses.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{owner.statuses.slice(0, 2).map((s) => <StatusChip key={s} status={s} />)}</div>}
+      <OwnerLinks handle={k.owner} links={owner.links} name={owner.name} />
       {k.credits && (
         <div className="mt-4 rounded-2xl bg-sunken p-3 text-[13px]">
           <p className="eyebrow text-faint">Kredit</p>
@@ -725,6 +739,20 @@ function SidePanel({ karya: k }: { karya: Karya }) {
   );
 }
 
+function OwnerLinks({ handle, links, name }: { handle: string; links: SocialLinks | undefined; name: string }) {
+  const resolved = useCreatorLinks(handle, links);
+  if (!resolved.length) return null;
+  return (
+    <div className="mt-3 flex items-center gap-1">
+      {resolved.map(([p, url]) => (
+        <a key={p} href={url} target="_blank" rel="noopener noreferrer me" aria-label={`${name} di ${SOCIAL[p].label}`} title={SOCIAL[p].label} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink">
+          <SocialIcon platform={p} className="h-4 w-4" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
 /** Titik Silang (plan/12 §3.2): karya beda disiplin dengan rasa sama, beserta alasannya. */
 function TitikSilangPanel({ source, crossings }: { source: Karya; crossings: ReturnType<typeof titikSilang> }) {
   const play = usePlayer((s) => s.play);
@@ -734,11 +762,9 @@ function TitikSilangPanel({ source, crossings }: { source: Karya; crossings: Ret
   return (
     <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-accent/25 bg-[linear-gradient(170deg,var(--surface-tint),var(--surface)_45%)] p-5">
       <div className="flex items-center gap-3">
-        <svg viewBox="0 0 60 40" className="h-9 w-12" aria-hidden>
-          <g transform="rotate(-27 30 20)">
-            <motion.ellipse cx="32" cy="14" rx="20" ry="8" fill="var(--accent)" fillOpacity=".35" initial={{ x: -22, y: -10 }} animate={{ x: 0, y: 0 }} transition={{ duration: 1.2, ease: [0.3, 0, 0, 1] }} />
-            <motion.ellipse cx="28" cy="26" rx="20" ry="8" fill="var(--accent)" initial={{ x: 22, y: 10 }} animate={{ x: 0, y: 0 }} transition={{ duration: 1.2, ease: [0.3, 0, 0, 1] }} />
-          </g>
+        <svg viewBox="0 0 100 100" className="h-10 w-10" aria-hidden>
+          <motion.path d={SYMBOL_BOTTOM} fill="var(--accent)" initial={{ x: -22, y: 12 }} animate={{ x: 0, y: 0 }} transition={{ duration: 1.2, ease: [0.3, 0, 0, 1] }} />
+          <motion.path d={SYMBOL_TOP} fill="var(--accent)" fillOpacity=".4" initial={{ x: 22, y: -12 }} animate={{ x: 0, y: 0 }} transition={{ duration: 1.2, ease: [0.3, 0, 0, 1] }} />
         </svg>
         <div>
           <p className="font-semibold">Bertemu di titik silang</p>
@@ -756,7 +782,7 @@ function TitikSilangPanel({ source, crossings }: { source: Karya; crossings: Ret
                   {c.karya.format === "halaman" ? (
                     <span className="flex h-full w-full items-center justify-center bg-[#fdfcf8] font-display text-xl text-[#12131a]">Aa</span>
                   ) : (
-                    <Artwork scene={c.karya.art.scene} seed={c.karya.art.seed} palette={c.karya.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+                    <KaryaArt karya={c.karya} ratio={1} fit="cover" className="h-full w-full" grain={false} />
                   )}
                 </Link>
                 <div className="min-w-0 flex-1">

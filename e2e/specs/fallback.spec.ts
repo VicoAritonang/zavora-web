@@ -11,15 +11,15 @@ test.describe("tanpa WebGL: padanan 2D (plan/13 §4–5)", () => {
 
   test("Zavora Adventure tampil sebagai denah, ruangan, dan catatan arsitek", async ({ page }) => {
     await page.goto("/imersif/dunia/rumah-dago");
-    await expect(page.getByRole("img", { name: "Denah Rumah Tropis Dago" })).toBeVisible();
-    await expect(page.getByText("Void tangga").first()).toBeVisible();
-    await expect(page.getByText("Teritisan 1,2 m")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Denah Rumah Kompak Dago" })).toBeVisible();
+    await expect(page.getByText("Pulau dapur").first()).toBeVisible();
+    await expect(page.getByText("Lemari dinding")).toBeVisible();
   });
 
   test("landing memakai simbol SVG, bukan kanvas", async ({ page }) => {
     await page.goto("/");
-    await page.waitForTimeout(2500); // melewati pemuatan idle Logo Hidup
-    await expect(page.locator("canvas")).toHaveCount(0);
+    await page.waitForTimeout(2500); // melewati pemuatan idle
+    await expect(page.locator("canvas:not(.world-canvas)")).toHaveCount(0); // kanvas 2D atmosfer bukan 3D
   });
 
   test("Galaksi tanpa WebGL tetap bisa dipakai di HP @mobile", async ({ page }) => {

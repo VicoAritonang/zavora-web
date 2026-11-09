@@ -5,11 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 type OrbitImpl = React.ComponentRef<typeof OrbitControls>;
 import { ArrowLeft, Headphones, X } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { Avatar } from "@/components/ui/primitives";
 import { useJev } from "@/features/jev/store";
 import { AnchorLabel, AnchorLayer, AnchorProjector, useAnchorRefs, type Anchor } from "@/features/three/ScreenAnchors";
@@ -67,7 +67,7 @@ const dustFrag = /* glsl */ `
   }
 `;
 
-/** 3.000 titik uji skala (bukan karya nyata) — menunjukkan galaksi tetap ringan. */
+/** 3.000 titik uji skala (bukan karya nyata), menunjukkan galaksi tetap ringan. */
 function Dust() {
   const mat = useRef<THREE.ShaderMaterial>(null);
   const geo = useMemo(() => {
@@ -132,33 +132,103 @@ function Bridges({ pairs }: { pairs: [THREE.Vector3, THREE.Vector3][] }) {
 /** Ukuran bintang = Signal (kritik, obrolan, Rak), bukan like. */
 const signalOf = (k: Karya) => 0.22 + Math.min(0.4, (k.critiques.length * 3 + k.comments.length + k.appreciations / 120) * 0.04);
 
-function Star({ k, pos, selected, onSelect }: { k: Karya; pos: THREE.Vector3; selected: boolean; onSelect: (k: Karya) => void }) {
-  const mesh = useRef<THREE.Mesh>(null);
-  const signal = signalOf(k);
-  const color = useMemo(() => new THREE.Color(k.palette[2] ?? "#c9b8ff").lerp(new THREE.Color("#ffffff"), 0.25), [k.palette]);
+interface Placed {
+  k: Karya;
+  pos: THREE.Vector3;
+}
+
+const dummy = new THREE.Object3D();
+const tint = new THREE.Color();
+const WHITE = new THREE.Color("#ffffff");
+const pulseOf = (k: Karya, t: number) => (k.format === "gelombang" ? 1 + Math.sin(t * ((k.audio?.bpm ?? 80) / 60) * Math.PI) * 0.12 : k.isFirst ? 1 + Math.sin(t * 3) * 0.25 : 1);
+
+/** Semua bintang satu bentuk digambar dalam satu draw call; yang berdenyut saja diperbarui tiap frame. */
+function StarGroup({ items, selected, onSelect, children }: { items: Placed[]; selected: string | null; onSelect: (k: Karya) => void; children: React.ReactNode }) {
+  const core = useRef<THREE.InstancedMesh>(null);
+  const halo = useRef<THREE.InstancedMesh>(null);
+  const animated = useMemo(() => items.flatMap((p, i) => (p.k.format === "gelombang" || p.k.isFirst ? [i] : [])), [items]);
+  const place = (mesh: THREE.InstancedMesh, i: number, scale: number) => {
+    dummy.position.copy(items[i].pos);
+    dummy.scale.setScalar(scale);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  };
+  const lastSelected = useRef(-1);
+
+  useLayoutEffect(() => {
+    if (!core.current || !halo.current) return;
+    items.forEach((p, i) => {
+      const s = signalOf(p.k);
+      place(core.current!, i, s);
+      place(halo.current!, i, s * 3.2);
+      tint.set(p.k.palette[2] ?? "#c9b8ff").lerp(WHITE, 0.25);
+      core.current!.setColorAt(i, tint);
+      halo.current!.setColorAt(i, tint);
+    });
+    core.current.instanceMatrix.needsUpdate = true;
+    halo.current.instanceMatrix.needsUpdate = true;
+    if (core.current.instanceColor) core.current.instanceColor.needsUpdate = true;
+    if (halo.current.instanceColor) halo.current.instanceColor.needsUpdate = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
+
   useFrame((s) => {
-    if (mesh.current) {
-      const pulse = k.format === "gelombang" ? 1 + Math.sin(s.clock.elapsedTime * ((k.audio?.bpm ?? 80) / 60) * Math.PI) * 0.12 : k.isFirst ? 1 + Math.sin(s.clock.elapsedTime * 3) * 0.25 : 1;
-      mesh.current.scale.setScalar(signal * pulse * (selected ? 1.6 : 1));
-    }
+    const mesh = core.current;
+    if (!mesh) return;
+    const t = s.clock.elapsedTime;
+    const sel = selected ? items.findIndex((p) => p.k.id === selected) : -1;
+    for (const i of animated) place(mesh, i, signalOf(items[i].k) * pulseOf(items[i].k, t) * (i === sel ? 1.6 : 1));
+    if (lastSelected.current >= 0 && lastSelected.current !== sel) place(mesh, lastSelected.current, signalOf(items[lastSelected.current].k));
+    if (sel >= 0) place(mesh, sel, signalOf(items[sel].k) * pulseOf(items[sel].k, t) * 1.6);
+    lastSelected.current = sel;
+    if (animated.length || sel >= 0) mesh.instanceMatrix.needsUpdate = true;
   });
+
+  if (!items.length) return null;
   return (
-    <group position={pos}>
-      <mesh ref={mesh} onClick={(e) => { e.stopPropagation(); onSelect(k); }} onPointerOver={() => (document.body.style.cursor = "pointer")} onPointerOut={() => (document.body.style.cursor = "")}>
-        {k.format === "repo" || k.format === "cartridge" ? <octahedronGeometry args={[1, 0]} /> : <sphereGeometry args={[1, 20, 20]} />}
-        <meshBasicMaterial color={color} />
-      </mesh>
-      <mesh scale={signal * 3.2}>
-        <sphereGeometry args={[1, 16, 16]} />
-        <meshBasicMaterial color={color} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </mesh>
-      {(k.format === "layar" || k.format === "panggung") && (
-        <mesh rotation={[Math.PI / 2.4, 0, 0]} scale={signal * 2.2}>
-          <torusGeometry args={[1, 0.04, 8, 48]} />
-          <meshBasicMaterial color={color} transparent opacity={0.7} />
-        </mesh>
-      )}
-    </group>
+    <>
+      <instancedMesh
+        ref={core}
+        args={[undefined, undefined, items.length]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.instanceId != null) onSelect(items[e.instanceId].k);
+        }}
+        onPointerOver={() => (document.body.style.cursor = "pointer")}
+        onPointerOut={() => (document.body.style.cursor = "")}
+      >
+        {children}
+        <meshBasicMaterial />
+      </instancedMesh>
+      <instancedMesh ref={halo} args={[undefined, undefined, items.length]} raycast={() => null}>
+        <sphereGeometry args={[1, 12, 12]} />
+        <meshBasicMaterial transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </instancedMesh>
+    </>
+  );
+}
+
+function Rings({ items }: { items: Placed[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    items.forEach((p, i) => {
+      dummy.position.copy(p.pos);
+      dummy.rotation.set(Math.PI / 2.4, 0, 0);
+      dummy.scale.setScalar(signalOf(p.k) * 2.2);
+      dummy.updateMatrix();
+      ref.current!.setMatrixAt(i, dummy.matrix);
+      ref.current!.setColorAt(i, tint.set(p.k.palette[2] ?? "#c9b8ff").lerp(WHITE, 0.25));
+    });
+    dummy.rotation.set(0, 0, 0);
+    ref.current.instanceMatrix.needsUpdate = true;
+  }, [items]);
+  if (!items.length) return null;
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, items.length]} raycast={() => null}>
+      <torusGeometry args={[1, 0.04, 6, 32]} />
+      <meshBasicMaterial transparent opacity={0.7} />
+    </instancedMesh>
   );
 }
 
@@ -199,14 +269,33 @@ export function Galaksi() {
   const jevTarget = useJev((s) => s.galaxyTarget);
 
   const placed = useMemo(() => karya.map((k) => ({ k, pos: positionOf(k) })), []);
+  const groups = useMemo(() => {
+    const faceted = (p: Placed) => ["repo", "cartridge", "situs"].includes(p.k.format);
+    return { round: placed.filter((p) => !faceted(p)), faceted: placed.filter(faceted), ringed: placed.filter((p) => p.k.format === "layar" || p.k.format === "panggung") };
+  }, [placed]);
+  // Satu jembatan terbaik per karya, supaya langit tidak penuh garis saat karya bertambah.
   const pairs = useMemo(() => {
+    const seen = new Set<string>();
     const out: [THREE.Vector3, THREE.Vector3][] = [];
-    for (const a of placed)
+    for (const a of placed) {
+      let best: Placed | null = null;
+      let bestS = 0.93;
       for (const b of placed) {
-        if (a.k.id >= b.k.id || a.k.craft === b.k.craft) continue;
-        if (cosine(a.k.rasa, b.k.rasa) > 0.93) out.push([a.pos, b.pos]);
+        if (a === b || a.k.craft === b.k.craft) continue;
+        const s = cosine(a.k.rasa, b.k.rasa);
+        if (s > bestS) {
+          bestS = s;
+          best = b;
+        }
       }
-    return out;
+      if (!best) continue;
+      const key = a.k.id < best.k.id ? `${a.k.id}|${best.k.id}` : `${best.k.id}|${a.k.id}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push([a.pos, best.pos]);
+      }
+    }
+    return out.slice(0, 70);
   }, [placed]);
 
   const flyToMood = (mood: string) => {
@@ -249,9 +338,15 @@ export function Galaksi() {
 
   // Label layar: thumbnail karya muncul saat bintang didekati (zoom semantik) + nama rasi.
   const anchors = useAnchorRefs();
+  // Label DOM dibatasi: yang paling kuat Signal-nya, ditambah karya yang sedang dipilih.
+  const labelled = useMemo(() => {
+    const top = [...placed].sort((a, b) => signalOf(b.k) - signalOf(a.k)).slice(0, 36);
+    const sel = selected && !top.some((p) => p.k.id === selected.id) ? placed.find((p) => p.k.id === selected.id) : undefined;
+    return sel ? [...top, sel] : top;
+  }, [placed, selected]);
   const anchorList = useMemo<Anchor[]>(
     () => [
-      ...placed.map(({ k, pos }) => ({
+      ...labelled.map(({ k, pos }) => ({
         id: `s-${k.id}`,
         position: [pos.x, pos.y + signalOf(k) + 1.1, pos.z] as [number, number, number],
         distanceFactor: 7,
@@ -259,38 +354,46 @@ export function Galaksi() {
       })),
       ...RASI.map((r) => ({ id: `r-${r.id}`, position: [r.pos[0], r.pos[1] + 5.5, r.pos[2]] as [number, number, number], distanceFactor: 26, fade: () => 1 })),
     ],
+    [labelled, selected],
+  );
+
+  const neighbours = useMemo(
+    () =>
+      selected
+        ? placed
+            .filter((x) => x.k.id !== selected.id && x.k.craft !== selected.craft)
+            .map((x) => ({ k: x.k, s: cosine(selected.rasa, x.k.rasa) }))
+            .sort((a, b) => b.s - a.s)
+            .slice(0, 3)
+        : [],
     [placed, selected],
   );
 
-  const neighbours = selected
-    ? placed
-        .filter((x) => x.k.id !== selected.id && x.k.craft !== selected.craft)
-        .map((x) => ({ k: x.k, s: cosine(selected.rasa, x.k.rasa) }))
-        .sort((a, b) => b.s - a.s)
-        .slice(0, 3)
-    : [];
-
   return (
     <div className="fixed inset-0 z-[55] bg-[#05030b] text-paper" data-theme="dark">
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 6, 34], fov: 55 }} onPointerMissed={() => setSelected(null)}>
+      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 6, 34], fov: 55 }} onPointerMissed={() => setSelected(null)}>
         <color attach="background" args={["#05030b"]} />
         <fog attach="fog" args={["#05030b", 30, 80]} />
         <Dust />
         <Bridges pairs={pairs} />
-        {placed.map(({ k, pos }) => (
-          <Star key={k.id} k={k} pos={pos} selected={selected?.id === k.id} onSelect={select} />
-        ))}
+        <StarGroup items={groups.round} selected={selected?.id ?? null} onSelect={select}>
+          <sphereGeometry args={[1, 16, 16]} />
+        </StarGroup>
+        <StarGroup items={groups.faceted} selected={selected?.id ?? null} onSelect={select}>
+          <octahedronGeometry args={[1, 0]} />
+        </StarGroup>
+        <Rings items={groups.ringed} />
         <AnchorProjector anchors={anchorList} map={anchors.map} />
         <OrbitControls ref={controls} enableDamping dampingFactor={0.06} autoRotate={!selected} autoRotateSpeed={0.25} minDistance={3} maxDistance={60} />
         <FlyTo target={fly} controls={controls} />
       </Canvas>
 
       <AnchorLayer>
-        {placed.map(({ k }) => (
+        {labelled.map(({ k }) => (
           <AnchorLabel key={k.id} id={`s-${k.id}`} refFor={anchors.ref}>
             <button type="button" onClick={() => select(k)} aria-label={`Pilih ${k.title}`} className="block w-28 transition-transform hover:scale-105">
               <span className="block overflow-hidden rounded-md border border-white/20 shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
-                <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="block aspect-square w-full" grain={false} />
+                <KaryaArt karya={k} ratio={1} fit="cover" sizes="112px" className="block aspect-square w-full" grain={false} />
               </span>
               <span className="mt-1 block truncate text-center text-[10px] font-semibold text-white">{k.title}</span>
             </button>
@@ -342,7 +445,7 @@ export function Galaksi() {
           >
             <button type="button" onClick={() => setSelected(null)} aria-label="Tutup" className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/40"><X className="h-4 w-4" /></button>
             <Link href={`/k/${selected.id}`} className="block">
-              <Artwork scene={selected.art.scene} seed={selected.art.seed} palette={selected.palette} ratio={16 / 10} fit="cover" className="block aspect-[16/10] w-full" />
+              <KaryaArt karya={selected} ratio={16 / 10} fit="cover" className="block aspect-[16/10] w-full" />
             </Link>
             <div className="p-4">
               <p className="eyebrow text-lavender">{CRAFT_LABEL[selected.craft]} · {selected.sub}</p>
@@ -356,7 +459,7 @@ export function Galaksi() {
                     {neighbours.map((n) => (
                       <li key={n.k.id}>
                         <button type="button" onClick={() => select(n.k)} className="flex w-full items-center gap-2.5 text-left">
-                          <span className="h-9 w-9 shrink-0 overflow-hidden rounded-md"><Artwork scene={n.k.art.scene} seed={n.k.art.seed} palette={n.k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} /></span>
+                          <span className="h-9 w-9 shrink-0 overflow-hidden rounded-md"><KaryaArt karya={n.k} ratio={1} fit="cover" className="h-full w-full" grain={false} /></span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[13px] font-semibold">{n.k.title}</span>
                             <span className="block truncate text-[11px] text-white/50">{sharedReasons(selected, n.k, 2).join(" · ")}</span>

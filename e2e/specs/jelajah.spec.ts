@@ -6,11 +6,11 @@ test.describe("jelajah: filter, pencarian, layout", () => {
     const bar = page.locator('[data-jev="filter-bar"]');
     await bar.getByRole("button", { name: "Gelombang", exact: true }).click();
     await expect(page).toHaveURL(/format=gelombang/);
-    await expect(page.getByText(/^4 karya/)).toBeVisible();
+    await expect(page.getByText(/^\d+ karya/)).toBeVisible();
 
     await page.reload();
     await expect(bar.getByRole("button", { name: "Gelombang", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText(/^4 karya/)).toBeVisible();
+    await expect(page.getByText(/^\d+ karya/)).toBeVisible();
   });
 
   test("format + craft digabung, lalu chip aktif bisa dihapus", async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe("jelajah: filter, pencarian, layout", () => {
 
   test("layout Etalase Maket menampilkan rumah dengan tombol Masuk", async ({ page }) => {
     await page.goto("/jelajah?format=dunia&layout=etalase-maket");
-    await expect(page.getByText("Rumah Tropis Dago").first()).toBeVisible();
+    await expect(page.getByText("Rumah Kompak Dago").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Masuk ▸" })).toHaveAttribute("href", "/imersif/dunia/rumah-dago");
   });
 

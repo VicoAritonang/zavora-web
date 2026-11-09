@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, type CSSProperties } from "react";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import type { Karya } from "@/lib/core/types";
 import { cn, rng } from "@/lib/utils";
 import { useLiveBars } from "./useAudioLevel";
@@ -197,7 +197,7 @@ export function Vinyl({ karya: k, spinning, size = 192 }: { karya: Karya; spinni
       >
         <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_200deg,transparent_0deg,rgba(255,255,255,0.12)_30deg,transparent_60deg,transparent_180deg,rgba(255,255,255,0.08)_210deg,transparent_240deg)]" />
         <div className="absolute inset-[30%] overflow-hidden rounded-full ring-2 ring-black/40">
-          <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+          <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
         </div>
         <div className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e8e3da]" />
       </div>

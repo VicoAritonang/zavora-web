@@ -1,4 +1,5 @@
 import { RASA_DIMS, type Karya, type RasaDim, type RasaVector } from "@/lib/core/types";
+import { withRealMedia } from "./karya-real";
 
 /** Vektor Rasa dengan nilai dasar kecil; dimensi yang disebut diisi skornya. */
 function rasa(scores: Partial<Record<RasaDim, number>>): RasaVector {
@@ -7,7 +8,7 @@ function rasa(scores: Partial<Record<RasaDim, number>>): RasaVector {
   return v;
 }
 
-export const karya: Karya[] = [
+const seed: Karya[] = [
   // ── Kanvas (ilustrasi) ─────────────────────────────────────────
   {
     id: "k-gadis-payung",
@@ -715,38 +716,52 @@ export const karya: Karya[] = [
   {
     id: "w-rumah-dago",
     slug: "rumah-tropis-dago",
-    title: "Rumah Tropis Dago",
+    title: "Rumah Kompak Dago",
     format: "dunia",
     craft: "arsitektur",
-    sub: "Rumah tinggal",
+    sub: "Hunian satu kamar",
     owner: "nadia.arsitek",
     hoursAgo: 10,
     ruang: "arsitek-muda",
     description:
-      "Rumah tinggal 142 m² di lereng Dago. Teritisan 1,2 m, void tangga sebagai cerobong udara, dan bukaan barat yang disaring kisi kayu.",
-    tools: ["SketchUp", "Revit (IFC)", "Enscape"],
-    tags: ["tropis", "rumah", "bandung", "void"],
+      "Hunian satu kamar 45 m² di Dago. Dapur dan ruang tamu menyatu, kamar utama punya lemari dinding, dan ruang basah dipisah kaca buram.",
+    tools: ["SketchUp", "glTF"],
+    tags: ["denah", "rumah", "bandung", "interior"],
     rasa: rasa({ hangat: 0.8, tenang: 0.82, organik: 0.74, lembut: 0.6, sunyi: 0.5 }),
     palette: ["#f3ece2", "#c9a27e", "#6f8f72", "#2f3e46", "#e9c46a"],
     art: { scene: "house", seed: 142, ratio: 16 / 10 },
     aiLabel: "none",
     appreciations: 389,
-    dunia: { rooms: 6, area: 142, location: "Bandung", manifestId: "rumah-dago" },
+    dunia: { rooms: 5, area: 45, location: "Bandung", manifestId: "rumah-dago" },
+    media: { img: true, credit: { author: "Rapid 3D", license: "CC BY 4.0", source: "https://sketchfab.com/3d-models/3d-floor-plan-of-home-apartment-office-layout-506ed4379b5940a793e652c1b7c0d836" } },
     critiques: [],
     comments: [
-      { author: "tara", body: "Void tangganya bikin aku pengin pindah ke Bandung.", when: "8 jam lalu" },
+      { author: "tara", body: "Pulau dapurnya pas banget untuk rumah sekecil ini.", when: "8 jam lalu" },
     ],
   },
 ];
 
+export const karya: Karya[] = withRealMedia(seed);
+
 const byId = new Map(karya.map((k) => [k.id, k]));
+
+/** Indeks sekali bangun: dipanggil di setiap render profil, kartu, dan panel. */
+const byHandle = new Map<string, Karya[]>();
+for (const k of karya) {
+  for (const h of new Set([k.owner, ...(k.credits?.map((c) => c.handle) ?? [])])) {
+    const list = byHandle.get(h);
+    if (list) list.push(k);
+    else byHandle.set(h, [k]);
+  }
+}
+const EMPTY: Karya[] = [];
 
 export function getKarya(id: string): Karya | undefined {
   return byId.get(id);
 }
 
 export function karyaBy(handle: string): Karya[] {
-  return karya.filter((k) => k.owner === handle || k.credits?.some((c) => c.handle === handle));
+  return byHandle.get(handle) ?? EMPTY;
 }
 
 export function karyaHref(k: Pick<Karya, "id">) {

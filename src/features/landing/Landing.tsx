@@ -1,12 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowRight, BookOpen, Headphones, Minus, Orbit, Plus, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
-import { Logo, LightOrb, ZavoraSymbol } from "@/components/brand/Brand";
+import { KaryaArt } from "@/components/art/KaryaArt";
+import { Logo, LightOrb, SYMBOL_BOTTOM, SYMBOL_TOP, ZavoraSymbol } from "@/components/brand/Brand";
+import { LogoHidup } from "@/components/brand/LogoHidup";
+import { LampCord } from "@/components/theme/LampCord";
 import { Countdown } from "@/components/feed/CommunityCards";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, AvatarStack, Chip, Eyebrow, Pill } from "@/components/ui/primitives";
@@ -23,20 +25,7 @@ import { useAuthAction } from "@/lib/stores/intent";
 import { usePlayer } from "@/lib/stores/player";
 import { useSession } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
-import { cn, hasWebGL, onIdle, prefersReducedMotion } from "@/lib/utils";
-
-const LogoHidup = dynamic(() => import("@/features/three/LogoHidup"), {
-  ssr: false,
-  loading: () => <StaticSymbol />,
-});
-
-function StaticSymbol() {
-  return (
-    <div className="flex h-full w-full items-center justify-center">
-      <ZavoraSymbol className="h-[46%] w-[46%] drop-shadow-[0_20px_60px_rgba(107,53,255,0.45)]" />
-    </div>
-  );
-}
+import { cn } from "@/lib/utils";
 
 const CRAFT_GLOW: Partial<Record<Craft, string>> = {
   ilustrasi: "#c9b8ff",
@@ -109,13 +98,14 @@ function MarketingNav() {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 self-stretch">
+          <LampCord />
           <button
             type="button"
             onClick={() => useJev.getState().setOpen(true)}
             className="hidden h-10 items-center gap-2 rounded-full border border-line px-3.5 text-[13px] font-medium text-muted transition-colors hover:border-line-strong hover:text-ink md:flex"
           >
-            <Sparkles className="h-4 w-4 text-accent" /> Tanya Jev
+            <Sparkles className="h-4 w-4 text-accent" /> Zavai
             <span className="rounded border border-line px-1 font-mono text-[10px]">Ctrl K</span>
           </button>
           {user ? (
@@ -138,12 +128,6 @@ function MarketingNav() {
 
 // ── 1. Hero ─────────────────────────────────────────────────────────
 function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => void }) {
-  const [reduced, setReduced] = useState(false);
-  const [enhance, setEnhance] = useState(false);
-  useEffect(() => {
-    setReduced(prefersReducedMotion());
-    return onIdle(() => setEnhance(true), 1500);
-  }, []);
   const jam = jams[0];
   const jamEntries = karya.filter((k) => k.jam === jam.slug);
   return (
@@ -199,14 +183,14 @@ function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => vo
         <div className="relative order-first lg:order-none lg:col-span-5">
           <div className="relative mx-auto aspect-square w-full max-w-[260px] sm:max-w-[380px] lg:max-w-[520px]">
             <div aria-hidden className="absolute inset-[12%] rounded-full blur-3xl transition-[background] duration-1000" style={{ background: `radial-gradient(circle, ${craft ? (CRAFT_GLOW[craft] ?? "#c9b8ff") : "#c9b8ff"}99, transparent 70%)` }} />
-            {reduced || !enhance || !hasWebGL() ? <StaticSymbol /> : <LogoHidup glow={craft ? (CRAFT_GLOW[craft] ?? "#c9b8ff") : "#c9b8ff"} energy={craft === "musik" || craft === "game" ? 0.7 : 0.3} />}
+            <LogoHidup glow={craft ? (CRAFT_GLOW[craft] ?? "#c9b8ff") : "#c9b8ff"} energy={craft === "musik" || craft === "game" ? 0.7 : 0.3} />
           </div>
           {/* Komponen produk asli: Jam yang sedang berlangsung */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 0.8, ease: [0.3, 0, 0, 1] }}
-            className="relative mx-auto -mt-6 hidden w-[min(100%,330px)] sm:block sm:-mt-24 sm:ml-auto sm:mr-0 rounded-[var(--radius-lg)] border border-line bg-surface/95 p-4 shadow-lg backdrop-blur sm:-mt-28 lg:-ml-10 lg:mr-auto"
+            className="relative mx-auto mt-2 hidden w-[min(100%,330px)] rounded-[var(--radius-lg)] border border-line bg-surface/95 p-4 shadow-lg backdrop-blur sm:block lg:-ml-10 lg:mr-auto"
           >
             <div className="flex items-center justify-between">
               <p className="eyebrow text-muted">Jam #{jam.number} · &ldquo;{jam.theme}&rdquo;</p>
@@ -218,7 +202,7 @@ function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => vo
             <div className="mt-3 grid grid-cols-4 gap-1">
               {jamEntries.slice(0, 4).map((k) => (
                 <Link key={k.id} href={`/k/${k.id}`} className="aspect-square overflow-hidden rounded-md">
-                  <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+                  <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
                 </Link>
               ))}
             </div>
@@ -328,10 +312,15 @@ function MoodSection() {
 }
 
 // ── 3. Showcase per craft ───────────────────────────────────────────
+const SHOWCASE = ["w-endurance", "f-bromo-kaldera", "m-gamelan-kraton-1", "p-kecak-api", "l-ikat-macan", "v-senja-jogja", "a-tongkonan", "k-kamasan-rama"];
+
+
 function Showcase({ craft }: { craft: Craft | null }) {
   const list = useMemo(() => {
     const pool = craft ? karya.filter((k) => k.craft === craft || (craft === "ilustrasi" && k.craft === "komik")) : karya;
-    const rest = craft ? karya.filter((k) => !pool.includes(k)) : [];
+    if (!craft) return SHOWCASE.map((id) => getKarya(id)!);
+    const inPool = new Set(pool);
+    const rest = karya.filter((k) => !inPool.has(k));
     return [...pool, ...rest].filter((k) => k.format !== "panel").slice(0, 8);
   }, [craft]);
   return (
@@ -400,9 +389,9 @@ function ProcessSection() {
         </div>
         <div className="lg:col-span-7">
           <div className="relative mx-auto aspect-[4/5] max-w-[520px] select-none overflow-hidden rounded-[var(--radius-lg)] shadow-[0_40px_100px_-30px_rgba(107,53,255,0.5)]">
-            <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} stage={0.2} className="absolute inset-0 h-full w-full" />
+            <KaryaArt karya={k} stage={0.2} fit="cover" className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-              <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} stage={steps[idx].stage} className="absolute inset-0 h-full w-full" />
+              <KaryaArt karya={k} stage={steps[idx].stage} fit="cover" className="absolute inset-0 h-full w-full" />
             </div>
             <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow-[0_0_20px_rgba(255,255,255,0.8)]" style={{ left: `${pos}%` }}>
               <span className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-sm font-bold text-night shadow-lg">⇆</span>
@@ -641,15 +630,15 @@ function StorySection() {
       <div className="grid items-center gap-14 lg:grid-cols-2">
         <div className="relative mx-auto h-[440px] w-full max-w-[520px]">
           <motion.div initial={{ x: -40, rotate: -10, opacity: 0 }} whileInView={{ x: 0, rotate: -6, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.3, 0, 0, 1] }} className="absolute left-0 top-0 w-[62%] overflow-hidden rounded-[var(--radius-md)] border-[6px] border-surface shadow-lg">
-            <Artwork scene={a.art.scene} seed={a.art.seed} palette={a.palette} ratio={a.art.ratio} className="block h-auto w-full" />
+            <KaryaArt karya={a} className="block h-auto w-full" />
           </motion.div>
           <motion.div initial={{ x: 40, rotate: 12, opacity: 0 }} whileInView={{ x: 0, rotate: 7, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, delay: 0.15, ease: [0.3, 0, 0, 1] }} className="absolute bottom-0 right-0 w-[56%] overflow-hidden rounded-[var(--radius-md)] border-[6px] border-surface shadow-lg">
-            <Artwork scene={b.art.scene} seed={b.art.seed} palette={b.palette} ratio={1} className="block h-auto w-full" />
+            <KaryaArt karya={b} ratio={1} className="block h-auto w-full" />
             <button type="button" onClick={() => play(b)} className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[12.5px] font-semibold text-night shadow">
               <Headphones className="h-4 w-4" /> Dengarkan
             </button>
           </motion.div>
-          <ZavoraSymbol className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_10px_30px_rgba(107,53,255,0.6)]" />
+          <ZavoraSymbol className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_10px_30px_rgba(107,53,255,0.6)]" sizes="160px" />
         </div>
         <div>
           <Eyebrow>08 · Cerita kreator</Eyebrow>
@@ -705,11 +694,11 @@ function ImmersiveSection() {
             </div>
           </Link>
           <Link href="/imersif/dunia/rumah-dago" className="group relative h-[380px] overflow-hidden rounded-[var(--radius-lg)] border border-white/10">
-            <Artwork scene="house" seed={142} palette={["#f3ece2", "#c9a27e", "#6f8f72", "#2f3e46", "#e9c46a"]} ratio={0.9} fit="cover" className="absolute inset-0 h-full w-full transition-transform duration-[1.5s] group-hover:scale-105" />
+            <KaryaArt karya={getKarya("w-rumah-dago")!} ratio={0.9} fit="cover" className="absolute inset-0 h-full w-full transition-transform duration-[1.5s] group-hover:scale-105" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6 pt-20">
               <span className="text-2xl">☀</span>
               <p className="mt-2 text-[1.4rem] font-medium">Zavora Adventure</p>
-              <p className="mt-1 text-[14px] text-white/70">Masuk ke Rumah Tropis Dago. Geser jam ke 16.00 dan lihat cahaya Bandung masuk.</p>
+              <p className="mt-1 text-[14px] text-white/70">Masuk ke Rumah Kompak Dago, denah CAD sungguhan. Geser jam ke 16.00 dan lihat cahayanya berubah.</p>
             </div>
           </Link>
         </div>
@@ -756,7 +745,7 @@ function PenikmatSection() {
           <div className="relative mx-auto h-40 w-36">
             {shelf.map((k, i) => (
               <div key={k.id} className="absolute inset-0 overflow-hidden rounded-lg border-4 border-surface shadow-md" style={{ transform: `rotate(${(i - 1.5) * 8}deg) translateX(${(i - 1.5) * 8}px)` }}>
-                <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={0.9} fit="cover" className="h-full w-full" grain={false} />
+                <KaryaArt karya={k} ratio={0.9} fit="cover" className="h-full w-full" grain={false} />
               </div>
             ))}
           </div>
@@ -766,11 +755,9 @@ function PenikmatSection() {
         <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-6">
           <div className="flex h-40 items-center justify-center">
             <motion.div whileHover={{ scale: 1.08, rotate: -4 }} transition={{ type: "spring", stiffness: 400, damping: 14 }} className="flex h-24 w-24 items-center justify-center rounded-full bg-tint text-accent">
-              <svg viewBox="0 0 24 24" className="h-12 w-12" aria-hidden>
-                <g transform="rotate(-27 12 12)" fill="currentColor">
-                  <ellipse cx="12.6" cy="8.6" rx="8" ry="3.9" opacity=".5" />
-                  <ellipse cx="11.4" cy="15.4" rx="8" ry="3.9" />
-                </g>
+              <svg viewBox="0 0 100 100" className="h-12 w-12" aria-hidden fill="currentColor">
+                <path d={SYMBOL_TOP} opacity=".5" />
+                <path d={SYMBOL_BOTTOM} />
               </svg>
             </motion.div>
           </div>
@@ -806,7 +793,7 @@ function Closing() {
     <section data-theme="dark" className="relative overflow-hidden bg-night py-28 text-paper lg:py-40">
       <div aria-hidden className="absolute left-1/2 top-1/2 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(107,53,255,0.45),transparent_62%)] blur-3xl" />
       <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
-        <ZavoraSymbol className="mx-auto h-16 w-16" />
+        <ZavoraSymbol className="mx-auto h-20 w-20" sizes="160px" />
         <p className="mt-10 font-display text-[clamp(2.2rem,5.4vw,4.4rem)] font-light leading-[1.05] tracking-[-0.03em]">
           Kamu nggak harus terkenal dulu untuk <span className="italic text-lavender">dihargai</span> di sini.
         </p>

@@ -15,7 +15,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", displ
 export const metadata: Metadata = {
   metadataBase: new URL("https://zavora.id"),
   title: {
-    default: "Zavora — Tempat kreator Indonesia berkarya, bertemu, dan tumbuh",
+    default: "Zavora: Tempat kreator Indonesia berkarya, bertemu, dan tumbuh",
     template: "%s · Zavora",
   },
   description:
@@ -30,8 +30,8 @@ export const viewport: Viewport = {
   ],
 };
 
-/** Terapkan tema tersimpan sebelum paint pertama (tanpa kedip). */
-const themeScript = `try{var t=localStorage.getItem('zavora-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}`;
+/** Terapkan tema tersimpan, atau setelan OS bila belum memilih, sebelum paint pertama (tanpa kedip). */
+const themeScript = `try{var t=localStorage.getItem('zavora-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

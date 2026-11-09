@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { waveformPeaks } from "@/lib/audio/synth";
 import { formatDuration } from "@/lib/core/labels";
 import type { Comment, Karya } from "@/lib/core/types";
-import { usePlayer } from "@/lib/stores/player";
+import { usePlayer, usePlayerClock } from "@/lib/stores/player";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/primitives";
 
@@ -28,8 +28,8 @@ export function Waveform({
   tone?: "default" | "light";
 }) {
   const peaks = useMemo(() => waveformPeaks(karya.art.seed, bars), [karya.art.seed, bars]);
-  const current = usePlayer((s) => s.current);
-  const position = usePlayer((s) => s.position);
+  const active = usePlayer((s) => s.current?.id === karya.id);
+  const position = usePlayerClock((s) => (active ? s.position : 0));
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
   const seek = usePlayer((s) => s.seek);
@@ -37,7 +37,6 @@ export function Waveform({
   const clipId = `wf${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [openComment, setOpenComment] = useState<Comment | null>(null);
   const dur = karya.audio?.durationSec ?? 1;
-  const active = current?.id === karya.id;
   const progress = active ? Math.min(1, position / dur) : 0;
   const timed = karya.comments.filter((c) => c.atMs != null);
 
@@ -47,9 +46,13 @@ export function Waveform({
     else play(karya, sec);
   };
 
-  const gap = 2;
-  const bw = Math.round((1000 / bars - gap) * 100) / 100;
-  const r2 = (n: number) => Math.round(n * 100) / 100;
+  // Ratusan batang tidak berubah saat lagu berjalan; hanya lebar clipPath yang berubah.
+  const rects = useMemo(() => {
+    const gap = 2;
+    const bw = Math.round((1000 / bars - gap) * 100) / 100;
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    return peaks.map((p, i) => <rect key={i} x={r2(i * (bw + gap))} y={r2(50 - p * 48)} width={bw} height={r2(p * 96)} rx={r2(bw / 2)} />);
+  }, [peaks, bars]);
 
   return (
     <div className={cn("relative select-none", className)}>
@@ -84,16 +87,8 @@ export function Waveform({
               <rect x="0" y="0" width={progress * 1000} height="100" />
             </clipPath>
           </defs>
-          <g fill={tone === "light" ? "rgb(255 255 255 / 0.35)" : "var(--border-strong)"}>
-            {peaks.map((p, i) => (
-              <rect key={i} x={r2(i * (bw + gap))} y={r2(50 - p * 48)} width={bw} height={r2(p * 96)} rx={r2(bw / 2)} />
-            ))}
-          </g>
-          <g fill={tone === "light" ? "#fff" : "var(--accent)"} clipPath={`url(#${clipId})`}>
-            {peaks.map((p, i) => (
-              <rect key={i} x={r2(i * (bw + gap))} y={r2(50 - p * 48)} width={bw} height={r2(p * 96)} rx={r2(bw / 2)} />
-            ))}
-          </g>
+          <g fill={tone === "light" ? "rgb(255 255 255 / 0.35)" : "var(--border-strong)"}>{rects}</g>
+          <g fill={tone === "light" ? "#fff" : "var(--accent)"} clipPath={`url(#${clipId})`}>{rects}</g>
         </svg>
         {hover != null && (
           <>

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Headphones, Sparkles } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
+import { SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { Avatar, AvatarStack, Pill } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { findCreator } from "@/lib/data/creators";
@@ -36,7 +37,7 @@ function Shell({ id, children, className, tone = "default" }: { id: string; chil
   );
 }
 
-/** Countdown tabular — waktu server sebagai sumber kebenaran. */
+/** Countdown tabular: waktu server sebagai sumber kebenaran. */
 export function Countdown({ hours, className, compact }: { hours: number; className?: string; compact?: boolean }) {
   const [end] = useState(() => Date.now() + hours * 3600_000);
   const [now, setNow] = useState<number | null>(null);
@@ -156,7 +157,7 @@ export function PosterCard({ jam, karyaList }: { jam: Jam; karyaList: Karya[] })
       <div className="relative mt-5 grid grid-cols-4 gap-1.5">
         {karyaList.slice(0, 4).map((k) => (
           <Link key={k.id} href={`/k/${k.id}`} className="aspect-square overflow-hidden rounded-md opacity-90 transition-opacity hover:opacity-100">
-            <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+            <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
           </Link>
         ))}
       </div>
@@ -293,7 +294,7 @@ export function RakCard({ id, title, curator, karya: list, followers }: { id: st
             className="absolute inset-0 overflow-hidden rounded-lg border-4 border-surface shadow-md transition-transform duration-500"
             style={{ transform: `rotate(${(i - 1.5) * 7}deg) translate(${(i - 1.5) * 6}px, ${Math.abs(i - 1.5) * 3}px)`, zIndex: i }}
           >
-            <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={0.85} fit="cover" className="h-full w-full" grain={false} />
+            <KaryaArt karya={k} ratio={0.85} fit="cover" className="h-full w-full" grain={false} />
           </div>
         ))}
       </div>
@@ -319,18 +320,16 @@ export function PersilanganCard({ a, b, alasan, score }: { a: Karya; b: Karya; a
   return (
     <Shell id={`x-${a.id}-${b.id}`} className="overflow-hidden">
       <div className="flex items-center gap-2 px-5 pb-3 pt-4">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-accent" aria-hidden>
-          <g transform="rotate(-27 12 12)" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <ellipse cx="12.6" cy="8.6" rx="8" ry="3.9" />
-            <ellipse cx="11.4" cy="15.4" rx="8" ry="3.9" />
-          </g>
+        <svg viewBox="0 0 100 100" className="h-5 w-5 text-accent" aria-hidden fill="none" stroke="currentColor" strokeWidth="7" strokeLinejoin="round">
+          <path d={SYMBOL_BOTTOM} />
+          <path d={SYMBOL_TOP} />
         </svg>
         <p className="eyebrow text-accent">Titik Silang</p>
         <span className="tabular ml-auto text-[12px] text-muted">kecocokan {Math.round(score * 100)}%</span>
       </div>
       <div className="relative grid h-64 grid-cols-2">
         <Link href={`/k/${visual.id}`} className="relative overflow-hidden [clip-path:polygon(0_0,100%_0,82%_100%,0_100%)]">
-          <Artwork scene={visual.art.scene} seed={visual.art.seed} palette={visual.palette} ratio={0.8} fit="cover" className="h-full w-full" />
+          <KaryaArt karya={visual} ratio={0.8} fit="cover" className="h-full w-full" />
         </Link>
         <Link href={`/k/${other.id}`} className="relative -ml-[18%] overflow-hidden [clip-path:polygon(18%_0,100%_0,100%_100%,0_100%)]" style={{ width: "118%" }}>
           {other.format === "halaman" ? (
@@ -339,7 +338,7 @@ export function PersilanganCard({ a, b, alasan, score }: { a: Karya; b: Karya; a
               <p className="mt-3 line-clamp-4 text-[13px] italic leading-relaxed opacity-75">{other.text?.body[0]}</p>
             </div>
           ) : (
-            <Artwork scene={other.art.scene} seed={other.art.seed} palette={other.palette} ratio={0.8} fit="cover" className="h-full w-full" />
+            <KaryaArt karya={other} ratio={0.8} fit="cover" className="h-full w-full" />
           )}
         </Link>
         <motion.svg
@@ -347,10 +346,8 @@ export function PersilanganCard({ a, b, alasan, score }: { a: Karya; b: Karya; a
           className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_4px_20px_rgba(107,53,255,0.6)]"
           aria-hidden
         >
-          <g transform="rotate(-27 50 50)">
-            <motion.ellipse cx="52" cy="38" rx="30" ry="13" fill="#fff" fillOpacity="0.85" initial={{ x: -30, y: -20, opacity: 0 }} whileInView={{ x: 0, y: 0, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.3, 0, 0, 1] }} />
-            <motion.ellipse cx="48" cy="62" rx="30" ry="13" fill="#c9b8ff" initial={{ x: 30, y: 20, opacity: 0 }} whileInView={{ x: 0, y: 0, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.3, 0, 0, 1] }} />
-          </g>
+          <motion.path d={SYMBOL_BOTTOM} fill="#c9b8ff" initial={{ x: -30, y: 20, opacity: 0 }} whileInView={{ x: 0, y: 0, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.3, 0, 0, 1] }} />
+          <motion.path d={SYMBOL_TOP} fill="#fff" fillOpacity="0.9" initial={{ x: 30, y: -20, opacity: 0 }} whileInView={{ x: 0, y: 0, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.3, 0, 0, 1] }} />
         </motion.svg>
       </div>
       <div className="p-5">
@@ -411,7 +408,7 @@ export function JejakCard({ karya: k }: { karya: Karya }) {
         </span>
       </div>
       <div className="mt-4 overflow-hidden rounded-xl bg-sunken">
-        <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} stage={step.stage} className="block h-auto w-full" />
+        <KaryaArt karya={k} stage={step.stage} className="block h-auto w-full" />
       </div>
       <input type="range" min={0} max={k.jejak!.length - 1} value={i} onChange={(e) => setI(+e.target.value)} aria-label="Geser tahap proses" className="mt-4 w-full accent-[var(--accent)]" />
       <div className="mt-1 flex justify-between text-[11.5px] font-semibold text-muted">

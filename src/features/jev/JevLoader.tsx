@@ -6,9 +6,9 @@ import { onIdle } from "@/lib/utils";
 import { useJev } from "./store";
 
 /**
- * Jev dimuat sebagai progressive enhancement (ADR-005): registry Zod, parser,
+ * Zavai dimuat sebagai progressive enhancement (ADR-005): registry Zod, parser,
  * dan executor (~50 KB gzip) tidak ikut JS awal. Bundel dimuat saat browser
- * idle, atau seketika saat pengguna menekan Ctrl+K / memanggil Jev.
+ * idle, atau seketika saat pengguna menekan Ctrl+K / memanggil Zavai.
  * Permintaan yang datang sebelum bundel siap diantrikan, bukan dibuang.
  */
 const JevLayer = dynamic(() => import("./JevLayer").then((m) => m.JevLayer), { ssr: false });

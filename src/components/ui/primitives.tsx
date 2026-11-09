@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { findCreator } from "@/lib/data/creators";
+import { SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { STATUS_LABEL } from "@/lib/core/labels";
 import type { Status } from "@/lib/core/types";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,7 @@ export function Eyebrow({ children, className, line = true }: { children: ReactN
   );
 }
 
-/** Avatar default: elips dengan tint dari palet, bukan siluet abu-abu (plan/06 §10). */
+/** Avatar default: simbol dengan tint dari palet, bukan siluet abu-abu (plan/06 §10). */
 export function Avatar({
   handle,
   size = 36,
@@ -40,11 +41,9 @@ export function Avatar({
       }}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full opacity-35">
-        <g transform="rotate(-27 20 20)" fill="#fff">
-          <ellipse cx="21" cy="15" rx="15" ry="6.5" />
-          <ellipse cx="19" cy="25" rx="15" ry="6.5" opacity="0.6" />
-        </g>
+      <svg viewBox="-8 -8 116 116" className="absolute inset-0 h-full w-full opacity-35" fill="#fff">
+        <path d={SYMBOL_BOTTOM} opacity="0.6" />
+        <path d={SYMBOL_TOP} />
       </svg>
       <span className="relative font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]" style={{ fontSize: size * 0.4 }}>
         {initial}
@@ -188,11 +187,9 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-line-strong px-6 py-12 text-center">
-      <svg viewBox="0 0 60 40" className="h-10 w-16 text-lavender" aria-hidden>
-        <g transform="rotate(-27 30 20)" fill="currentColor">
-          <ellipse cx="32" cy="14" rx="20" ry="8" opacity="0.5" />
-          <ellipse cx="28" cy="26" rx="20" ry="8" />
-        </g>
+      <svg viewBox="0 0 100 100" className="h-11 w-11 text-lavender" aria-hidden fill="currentColor">
+        <path d={SYMBOL_TOP} opacity="0.5" />
+        <path d={SYMBOL_BOTTOM} />
       </svg>
       <p className="heading-3">{title}</p>
       <p className="max-w-sm text-sm text-muted">{body}</p>

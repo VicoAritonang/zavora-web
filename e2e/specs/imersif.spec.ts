@@ -114,7 +114,7 @@ test.describe("engine Buku", () => {
   });
 });
 
-test.describe("engine Dunia (kontrol manual, tanpa Jev) @3d", () => {
+test.describe("engine Dunia (kontrol manual, tanpa Zavai) @3d", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/imersif/dunia/rumah-dago");
     await expect(page.locator("canvas")).toBeVisible({ timeout: 30_000 });
@@ -130,7 +130,7 @@ test.describe("engine Dunia (kontrol manual, tanpa Jev) @3d", () => {
     await page.getByRole("button", { name: "Dollhouse" }).click();
     await expect(page.getByRole("button", { name: "Dollhouse" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Denah" }).click();
-    await expect(page.getByRole("button", { name: /Kamar utama\s*30,0 m²/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Kamar utama\s*11,5 m²/ })).toBeVisible();
   });
 
   test("varian lantai bisa diganti", async ({ page }) => {

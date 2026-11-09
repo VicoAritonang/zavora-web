@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { manifest, pathBetween, roomArea, roomAt, sunPosition, sunVector } from "./manifest";
 
 describe("navigasi antar-ruang (graf pintu)", () => {
-  it("teras → dapur lewat pintu depan, void, lalu bukaan dapur", () => {
-    expect(pathBetween("teras", "dapur")).toEqual([
-      [-4, 5],
-      [-1, 3],
-      [2, 3],
+  it("ruang tamu → kamar mandi lewat dapur dan lorong", () => {
+    expect(pathBetween("ruang-tamu", "kamar-mandi")).toEqual([
+      [-0.7, 0.55],
+      [-1.2, 1],
+      [-1.8, 1.87],
     ]);
   });
 
@@ -14,11 +14,27 @@ describe("navigasi antar-ruang (graf pintu)", () => {
     expect(pathBetween("dapur", "dapur")).toEqual([]);
   });
 
-  it("setiap ruangan bisa dicapai dari teras", () => {
+  it("setiap ruangan bisa dicapai dari ruang tamu", () => {
     for (const r of manifest.rooms) {
-      if (r.id === "teras") continue;
-      expect(pathBetween("teras", r.id).length, r.id).toBeGreaterThan(0);
+      if (r.id === "ruang-tamu") continue;
+      expect(pathBetween("ruang-tamu", r.id).length, r.id).toBeGreaterThan(0);
     }
+  });
+
+  it("titik tengah ruangan dan titik pintu tidak berada di dalam perabot", () => {
+    const boxes = manifest.walls.filter((w) => w.a[0] !== w.b[0] && w.a[1] !== w.b[1]);
+    expect(boxes).toEqual([]);
+    const free = (x: number, z: number) => {
+      for (let i = 10; i + 4 <= manifest.walls.length; i += 4) {
+        const xs = manifest.walls.slice(i, i + 4).flatMap((w) => [w.a[0], w.b[0]]);
+        const zs = manifest.walls.slice(i, i + 4).flatMap((w) => [w.a[1], w.b[1]]);
+        if (x > Math.min(...xs) && x < Math.max(...xs) && z > Math.min(...zs) && z < Math.max(...zs)) return false;
+      }
+      return true;
+    };
+    for (const r of manifest.rooms) expect(free(...r.center), r.id).toBe(true);
+    for (const [, , via] of manifest.links) expect(free(...via), via.join()).toBe(true);
+    expect(free(manifest.settings.spawn.position[0], manifest.settings.spawn.position[2])).toBe(true);
   });
 
   it("titik jalan yang dilalui berada di antara dua ruangan yang terhubung", () => {
@@ -31,15 +47,15 @@ describe("navigasi antar-ruang (graf pintu)", () => {
 
 describe("ruangan", () => {
   it("roomAt menemukan ruangan dari koordinat", () => {
-    expect(roomAt(4.5, 2.5)?.id).toBe("dapur");
-    expect(roomAt(-4, -2.5)?.id).toBe("kamar-utama");
+    expect(roomAt(-2, -1)?.id).toBe("dapur");
+    expect(roomAt(1, 2.5)?.id).toBe("kamar-utama");
     expect(roomAt(20, 20)).toBeUndefined();
   });
 
-  it("luas dalam rumah ±142 m² sesuai deskripsi karya", () => {
+  it("luas dalam rumah ±45 m² sesuai deskripsi karya", () => {
     const total = manifest.rooms.filter((r) => r.floor === "dalam").reduce((s, r) => s + roomArea(r), 0);
-    expect(total).toBeGreaterThan(138);
-    expect(total).toBeLessThan(146);
+    expect(total).toBeGreaterThan(43);
+    expect(total).toBeLessThan(47);
   });
 
   it("alias ruangan unik (dipakai pencocok ucapan)", () => {

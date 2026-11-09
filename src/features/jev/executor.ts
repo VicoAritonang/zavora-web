@@ -250,7 +250,7 @@ export async function runPlan(plan: Plan, ctx: ExecCtx) {
       useJev.getState().pushTrail({ label: labelFor(step), detail: res.detail, undo: res.undo });
     } catch (e) {
       if ((e as Error).name === "AbortError") break;
-      console.error("[Jev]", e);
+      console.error("[Zavai]", e);
     }
   }
   useJev.getState().set({ status: "done", say: plan.say, suggestions: plan.suggestions });

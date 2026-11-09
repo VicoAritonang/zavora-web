@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { Countdown } from "@/components/feed/CommunityCards";
 import { Card, Progress } from "@/components/ui/primitives";
 import { jams, ruang } from "@/lib/data/community";
+import { DEMO_HANDLE } from "@/lib/data/creators";
 import { useSession } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +15,10 @@ const STEPS = [
   { id: "karya", label: "Posting karya atau Jejak pertama", href: "/buat" },
   { id: "kritik", label: "Beri 1 kritik ke pendatang baru", href: "/k/k-kucing-jendela#kritik" },
   { id: "jam", label: "Ikut Jam #47", href: "/jam/jam-47-hujan" },
-  { id: "profil", label: "Lengkapi profil", href: "/@raka" },
+  { id: "profil", label: "Lengkapi profil", href: `/@${DEMO_HANDLE}` },
 ];
 
-/** Checklist Langkah Pertama (plan/05 §4) — gaya "Build the visitor page · 72%". */
+/** Checklist Langkah Pertama (plan/05 §4): gaya "Build the visitor page · 72%". */
 export function FirstSteps() {
   const user = useSession((s) => s.user);
   const steps = useSession((s) => s.firstSteps);
@@ -60,7 +61,7 @@ export function FirstSteps() {
 export function JamRail() {
   const jam = jams[0];
   return (
-    <Card className="relative overflow-hidden p-5">
+    <Card className="world-tilt relative overflow-hidden p-5">
       <div aria-hidden className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[radial-gradient(circle,var(--orb-b),transparent_70%)]" />
       <p className="eyebrow relative text-muted">Jam #{jam.number} · &ldquo;{jam.theme}&rdquo;</p>
       <p className="relative mt-2 flex items-center gap-2 text-[13px] font-semibold text-success">
@@ -79,7 +80,7 @@ export function RuangRail() {
   const joined = useSession((s) => s.joinedRooms);
   const list = (joined.length ? ruang.filter((r) => joined.includes(r.slug)) : ruang.slice(0, 3)).slice(0, 4);
   return (
-    <Card className="p-5">
+    <Card className="world-tilt p-5">
       <p className="eyebrow text-muted">{joined.length ? "Ruang-mu" : "Ruang yang sedang ramai"}</p>
       <ul className="mt-3 space-y-1">
         {list.map((r) => (

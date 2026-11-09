@@ -9,7 +9,7 @@ import { clamp, cn } from "@/lib/utils";
 /**
  * Mood Pad (plan/12 §3.3): jelajah dengan perasaan, tanpa mengetik.
  * x = Dingin ↔ Hangat, y = Tenang ↔ Bergairah. Keyboard: panah.
- * Jev bisa menggeser titiknya (moodPad.set).
+ * Zavai bisa menggeser titiknya (moodPad.set).
  */
 export function MoodPad({
   value,
@@ -37,7 +37,7 @@ export function MoodPad({
     }
   }, [value.x, value.y, mx, my]);
 
-  // Jev menggeser titik dengan animasi
+  // Zavai menggeser titik dengan animasi
   useEffect(() => {
     if (!jevTarget) return;
     const ax = animate(mx, jevTarget.x, { duration: 1.1, ease: [0.3, 0, 0, 1], onUpdate: (x) => onChange({ x, y: my.get() }) });

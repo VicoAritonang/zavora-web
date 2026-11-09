@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CalendarDays, Pin, Sparkles } from "lucide-react";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, CreatorLink, EmptyState, Pill } from "@/components/ui/primitives";
+import { DEMO_HANDLE } from "@/lib/data/creators";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { CountUp, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
@@ -115,7 +116,7 @@ export function RuangView({ slug }: { slug: string }) {
                                 ))}
                                 {posted ? (
                                   <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3">
-                                    <Avatar handle="kamu" size={30} />
+                                    <Avatar handle={DEMO_HANDLE} size={30} />
                                     <div className="rounded-2xl border border-accent/30 bg-tint p-3 text-[14px]">
                                       <b>{user?.name ?? "Kamu"}</b> <span className="text-[12px] text-success">🌱 baru saja</span>
                                       <p>{intro}</p>

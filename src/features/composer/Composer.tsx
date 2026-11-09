@@ -6,11 +6,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, FileAudio, ImagePlus, Loader2, Sparkles, UploadCloud } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { Avatar, Chip, Eyebrow } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { jams, ruang } from "@/lib/data/community";
-import { creators, findCreator } from "@/lib/data/creators";
+import { DEMO_HANDLE, creators, findCreator } from "@/lib/data/creators";
 import { karya } from "@/lib/data/karya";
 import { CRAFT_CHIPS, CRAFT_LABEL, FORMAT_LABEL } from "@/lib/core/labels";
 import { cosine, rasaFromPixels, rasaLabel, topDims } from "@/lib/core/rasa";
@@ -71,6 +72,7 @@ export function Composer() {
   const sp = useSearchParams();
   const user = useSession((s) => s.user);
   const completeStep = useSession((s) => s.completeStep);
+  const addPost = useSession((s) => s.addPost);
   const run = useAuthAction();
   const [kind, setKind] = useState<Kind>("karya");
   const [file, setFile] = useState<File | null>(null);
@@ -118,6 +120,7 @@ export function Composer() {
   const analyze = async () => {
     setPhase("analyzing");
     let result: { rasa: RasaVector; palette: string[] } | null = null;
+    let thumb: string | null = null;
     try {
       if (file && url && file.type.startsWith("image/")) {
         const img = new Image();
@@ -130,6 +133,10 @@ export function Composer() {
         const g = c.getContext("2d")!;
         g.drawImage(img, 0, 0, c.width, c.height);
         result = rasaFromPixels(g.getImageData(0, 0, c.width, c.height).data);
+        c.width = 480;
+        c.height = Math.max(1, Math.round((img.height / img.width) * 480));
+        g.drawImage(img, 0, 0, c.width, c.height);
+        thumb = c.toDataURL("image/jpeg", 0.72);
       } else if (file && file.type.startsWith("audio/")) {
         const a = await rasaFromAudio(file);
         result = { rasa: a.rasa, palette: ["#2b1d3a", "#c46b5a", "#f2b880", "#f6e3c7", "#6b4e8a"] };
@@ -143,6 +150,7 @@ export function Composer() {
     setAnalysis(result);
     setPhase("done");
     completeStep("karya");
+    addPost({ id: `p-${Date.now()}`, title: title.trim() || "Tanpa judul", format, craft, thumb, palette: result.palette, at: Date.now() });
   };
 
   const publish = () => run({ type: "gabung-ruang", slug: rooms[0] ?? "ilustrasi-karakter", name: ruang.find((r) => r.slug === rooms[0])?.name ?? "Ilustrasi Karakter" }, analyze);
@@ -198,7 +206,7 @@ export function Composer() {
             </div>
           ) : (
             <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 text-[14px] text-muted">
-              {kind === "crew" ? "Tulis satu kalimat niat; Jev bisa memecahnya jadi slot peran." : kind === "belajar" ? "Mulai dengan “Ajarin aku …”. Orang lain bisa menandai “aku juga mau”." : kind === "peluang" ? "Akun Organisasi bisa memposting peluang dengan alur Challenge → Trial → Kerja Bareng." : "Catatan ringan untuk Ruang atau profilmu."}
+              {kind === "crew" ? "Tulis satu kalimat niat; Zavai bisa memecahnya jadi slot peran." : kind === "belajar" ? "Mulai dengan “Ajarin aku …”. Orang lain bisa menandai “aku juga mau”." : kind === "peluang" ? "Akun Organisasi bisa memposting peluang dengan alur Challenge → Trial → Kerja Bareng." : "Catatan ringan untuk Ruang atau profilmu."}
             </div>
           )}
 
@@ -268,7 +276,7 @@ export function Composer() {
           <p className="eyebrow text-muted">Pratinjau di feed · wajah {FORMAT_LABEL[format]}</p>
           <div className="mt-3 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
             <div className="flex items-center gap-3 p-4">
-              <Avatar handle="kamu" size={34} />
+              <Avatar handle={DEMO_HANDLE} size={34} />
               <div className="text-[13px]"><b>{user?.name ?? "Kamu"}</b> <span className="text-muted">· {CRAFT_LABEL[craft]} · baru saja</span></div>
               {jam && <span className="ml-auto rounded-full bg-tint px-2 py-0.5 text-[11px] font-semibold text-accent-soft-fg">Jam #47</span>}
             </div>
@@ -302,7 +310,7 @@ export function Composer() {
 function Result({ phase, analysis, url, format, title, craft, rooms }: { phase: "analyzing" | "done"; analysis: { rasa: RasaVector; palette: string[] } | null; url: string | null; format: KaryaFormat; title: string; craft: Craft; rooms: string[] }) {
   const greeters = useMemo(() => {
     return creators
-      .filter((c) => !c.isNew && c.handle !== "kamu")
+      .filter((c) => !c.isNew && c.handle !== DEMO_HANDLE)
       .map((c) => ({ c, s: (c.crafts.includes(craft) ? 3 : 0) + Math.min(2, c.signal.kritikBerguna / 40) + (c.signal.host ? 1 : 0) }))
       .sort((a, b) => b.s - a.s)
       .slice(0, 3)
@@ -385,7 +393,7 @@ function Result({ phase, analysis, url, format, title, craft, rooms }: { phase: 
                   {matches.map(({ k, s }) => (
                     <li key={k.id}>
                       <Link href={`/k/${k.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-3 hover:border-line-strong">
-                        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg"><Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} /></span>
+                        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg"><KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} /></span>
                         <span className="min-w-0"><span className="block truncate text-[13.5px] font-semibold">{k.title}</span><span className="block truncate text-[12px] text-muted">{CRAFT_LABEL[k.craft]} · {findCreator(k.owner)?.name} · {Math.round(s * 100)}%</span></span>
                       </Link>
                     </li>

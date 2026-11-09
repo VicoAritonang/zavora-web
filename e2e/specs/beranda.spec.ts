@@ -18,6 +18,11 @@ test.describe("beranda (pengguna login, mock session)", () => {
     await expect(feed.getByText("Ikut Jam").first()).toBeVisible(); // Poster Jam
   });
 
+  test("tombol di kartu bertuliskan Komentar dan menuju obrolan", async ({ page }) => {
+    const link = page.locator("article").first().getByRole("link", { name: /^Komentar/ });
+    await expect(link).toHaveAttribute("href", /#komentar$/);
+  });
+
   test("feed punya akhir", async ({ page }) => {
     await expect(page.getByText("Kamu sudah lihat semua yang baru.")).toBeAttached();
   });

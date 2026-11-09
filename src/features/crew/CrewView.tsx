@@ -3,9 +3,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { OrbitCard } from "@/components/feed/CommunityCards";
 import { FeedProvider } from "@/components/feed/FeedContext";
+import { SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { Avatar, CreatorLink, Pill } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -132,11 +133,9 @@ function ApplySheet({ role, crewSlug, crewTitle, onClose }: { role: RoleSlot | n
           <AnimatePresence mode="wait">
             {done ? (
               <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center">
-                <svg viewBox="0 0 100 60" className="mx-auto h-20 w-32" aria-hidden>
-                  <g transform="rotate(-27 50 30)">
-                    <motion.ellipse cx="52" cy="22" rx="30" ry="12" fill="var(--accent)" fillOpacity=".4" initial={{ x: -30 }} animate={{ x: 0 }} transition={{ duration: 1, ease: [0.3, 0, 0, 1] }} />
-                    <motion.ellipse cx="48" cy="38" rx="30" ry="12" fill="var(--accent)" initial={{ x: 30 }} animate={{ x: 0 }} transition={{ duration: 1, ease: [0.3, 0, 0, 1] }} />
-                  </g>
+                <svg viewBox="0 0 100 100" className="mx-auto h-20 w-20" aria-hidden>
+                  <motion.path d={SYMBOL_BOTTOM} fill="var(--accent)" initial={{ x: 30 }} animate={{ x: 0 }} transition={{ duration: 1, ease: [0.3, 0, 0, 1] }} />
+                  <motion.path d={SYMBOL_TOP} fill="var(--accent)" fillOpacity=".4" initial={{ x: -30 }} animate={{ x: 0 }} transition={{ duration: 1, ease: [0.3, 0, 0, 1] }} />
                 </svg>
                 <p className="mt-4 font-display text-2xl">Lamaranmu terkirim.</p>
                 <p className="mt-2 text-[14px] text-muted">{crewTitle} akan melihat {picked.length} karya sebagai buktimu. Kalau diterima, ini jadi satu koneksi bermakna.</p>
@@ -162,7 +161,7 @@ function ApplySheet({ role, crewSlug, crewTitle, onClose }: { role: RoleSlot | n
                     const on = picked.includes(k.id);
                     return (
                       <button key={k.id} type="button" onClick={() => setPicked((p) => (on ? p.filter((x) => x !== k.id) : [...p, k.id]))} aria-pressed={on} className={cn("relative aspect-square overflow-hidden rounded-lg ring-2 transition", on ? "ring-accent" : "ring-transparent")}>
-                        <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+                        <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
                         {on && <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white"><Check className="h-3 w-3" /></span>}
                       </button>
                     );

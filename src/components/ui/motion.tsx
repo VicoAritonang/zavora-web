@@ -2,6 +2,7 @@
 
 import { animate, motion, useInView, useReducedMotion, useScroll, useSpring, type Variants } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { formatCount } from "@/lib/core/labels";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +124,7 @@ export function ScrollProgress() {
   return <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-accent" style={{ scaleX }} />;
 }
 
-/** Simbol brand (dua elips) yang memancar sekali, mis. saat Apresiasi. */
+/** Simbol brand yang memancar sekali, mis. saat Apresiasi. */
 export function Burst({ fire, className }: { fire: number; className?: string }) {
   const reduced = useReducedMotion();
   if (!fire || reduced) return null;
@@ -132,14 +133,18 @@ export function Burst({ fire, className }: { fire: number; className?: string })
       {Array.from({ length: 8 }, (_, i) => {
         const a = (i / 8) * Math.PI * 2;
         return (
-          <motion.span
+          <motion.svg
             key={i}
-            className="absolute h-2 w-3.5 rounded-[50%] bg-accent"
-            style={{ rotate: -27 }}
+            viewBox="0 0 100 100"
+            className="absolute h-3.5 w-3.5 text-accent"
+            fill="currentColor"
             initial={{ x: 0, y: 0, opacity: 0.9, scale: 0.4 }}
             animate={{ x: Math.cos(a) * 64, y: Math.sin(a) * 30, opacity: 0, scale: 1 }}
             transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}
-          />
+          >
+            <path d={SYMBOL_TOP} />
+            <path d={SYMBOL_BOTTOM} opacity="0.7" />
+          </motion.svg>
         );
       })}
     </span>

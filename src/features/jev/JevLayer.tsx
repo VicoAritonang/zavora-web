@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Mic, Pause, Play, Sparkles, Undo2, X } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { Avatar, Kbd } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
@@ -39,9 +39,9 @@ type SpeechRec = {
 };
 
 /**
- * Jev: pemandu yang menjawab dengan menggerakkan web (plan/17).
+ * Zavai: pemandu yang menjawab dengan menggerakkan web (plan/17).
  * Tidak ada balon chat. Titik cahaya meluncur ke elemen yang ia tekan,
- * subtitle satu baris, chip saran, dan Jejak Jev yang bisa di-undo.
+ * subtitle satu baris, chip saran, dan Jejak Zavai yang bisa di-undo.
  */
 export function JevLayer() {
   const router = useRouter();
@@ -168,7 +168,7 @@ export function JevLayer() {
       }
       const v = validatePlan(plan, ctx);
       if (!v.ok) {
-        useJev.setState({ status: "done", say: "Jev belum bisa melakukan itu." });
+        useJev.setState({ status: "done", say: "Zavai belum bisa melakukan itu." });
         return;
       }
       setValue("");
@@ -185,7 +185,7 @@ export function JevLayer() {
     [router, flyTo],
   );
 
-  // Komponen lain bisa meminta Jev menjalankan ucapan (mis. tombol "Lihat cara kerjanya").
+  // Komponen lain bisa meminta Zavai menjalankan ucapan (mis. tombol "Lihat cara kerjanya").
   useEffect(() => {
     const onRun = (e: Event) => execute((e as CustomEvent<string>).detail);
     window.addEventListener("jev:run", onRun);
@@ -234,7 +234,7 @@ export function JevLayer() {
     <div data-jev-ui>
       <div id="jev-live" className="sr-only" aria-live="polite" />
 
-      {/* Kursor cahaya Jev */}
+      {/* Kursor cahaya Zavai */}
       <AnimatePresence>
         {cursor.visible && (
           <motion.div
@@ -252,7 +252,7 @@ export function JevLayer() {
 
       <SpotlightRing spotlight={spotlight} />
 
-      {/* Bilah Jev */}
+      {/* Bilah Zavai */}
       <AnimatePresence>
         {(open || showSubtitle || trail.length > 0) && (
           <motion.div
@@ -278,7 +278,7 @@ export function JevLayer() {
                   <button type="button" onClick={undoLast} className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-[12px] font-semibold text-muted hover:bg-sunken hover:text-ink">
                     <Undo2 className="h-3.5 w-3.5" /> Undo
                   </button>
-                  <button type="button" aria-label="Bersihkan jejak Jev" onClick={() => useJev.getState().clearTrail()} className="inline-flex h-7 w-7 items-center justify-center rounded-full text-faint hover:bg-sunken hover:text-ink">
+                  <button type="button" aria-label="Bersihkan jejak Zavai" onClick={() => useJev.getState().clearTrail()} className="inline-flex h-7 w-7 items-center justify-center rounded-full text-faint hover:bg-sunken hover:text-ink">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </span>
@@ -288,7 +288,7 @@ export function JevLayer() {
             {showSubtitle && (
               <div className="flex flex-wrap items-center justify-center gap-2 px-2">
                 <p className="glass rounded-full border border-line px-4 py-2 text-center text-[13.5px] font-medium text-ink shadow-md">
-                  {status === "thinking" ? "Jev sedang menyusun langkah…" : status === "listening" ? (value || "Mendengarkan…") : say}
+                  {status === "thinking" ? "Zavai sedang menyusun langkah…" : status === "listening" ? (value || "Mendengarkan…") : say}
                 </p>
                 {status === "done" &&
                   suggestions.map((s) => (
@@ -314,7 +314,7 @@ export function JevLayer() {
               >
                 <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden />
                 <label htmlFor="jev-input" className="sr-only">
-                  Minta Jev
+                  Minta Zavai
                 </label>
                 <input
                   id="jev-input"
@@ -331,7 +331,7 @@ export function JevLayer() {
                 <button
                   type="button"
                   onClick={startVoice}
-                  aria-label="Bicara ke Jev"
+                  aria-label="Bicara ke Zavai"
                   className={cn("relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink", status === "listening" && "bg-tint text-accent")}
                 >
                   {status === "listening" && <span className="absolute inset-0 rounded-full border-2 border-accent motion-safe:animate-[ripple_1.2s_ease-out_infinite]" style={{ opacity: 0.4 + voiceLevel * 0.6 }} />}
@@ -346,7 +346,7 @@ export function JevLayer() {
         )}
       </AnimatePresence>
 
-      {/* Titik cahaya Jev */}
+      {/* Titik cahaya Zavai */}
       <button
         ref={dotRef}
         type="button"
@@ -355,8 +355,8 @@ export function JevLayer() {
           e.preventDefault();
           startVoice();
         }}
-        aria-label={open ? "Tutup Jev" : "Buka Jev (Ctrl+K)"}
-        title="Jev · Ctrl+K · klik kanan untuk bicara"
+        aria-label={open ? "Tutup Zavai" : "Buka Zavai (Ctrl+K)"}
+        title="Zavai · Ctrl+K · klik kanan untuk bicara"
         className={cn(
           "group fixed bottom-[84px] right-4 z-[71] flex h-12 w-12 items-center justify-center rounded-full lg:bottom-6 lg:right-6",
           immersive && "bottom-6",
@@ -418,7 +418,7 @@ function SpotlightRing({ spotlight }: { spotlight: { elementId: string; caption:
   );
 }
 
-/** Jalan-jalan Jev: slideshow terpandu yang punya akhir (time well spent). */
+/** Jalan-jalan Zavai: slideshow terpandu yang punya akhir (time well spent). */
 function WalkOverlay({ ids, secondsEach, onClose }: { ids: string[]; secondsEach: number; onClose: () => void }) {
   const items = useMemo(() => ids.map((id) => karya.find((k) => k.id === id)).filter((k): k is NonNullable<typeof k> => !!k), [ids]);
   const [i, setI] = useState(0);
@@ -446,7 +446,7 @@ function WalkOverlay({ ids, secondsEach, onClose }: { ids: string[]; secondsEach
   const k = items[Math.min(i, items.length - 1)];
   const owner = k ? findCreator(k.owner) : null;
   return (
-    <div data-jev-ui className="fixed inset-0 z-[85] flex flex-col bg-night text-paper" role="dialog" aria-label="Jalan-jalan Jev">
+    <div data-jev-ui className="fixed inset-0 z-[85] flex flex-col bg-night text-paper" role="dialog" aria-label="Jalan-jalan Zavai">
       <div className="flex gap-1 px-4 pt-4">
         {items.map((_, j) => (
           <span key={j} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/15">
@@ -461,7 +461,7 @@ function WalkOverlay({ ids, secondsEach, onClose }: { ids: string[]; secondsEach
         ))}
       </div>
       <div className="flex items-center justify-between px-4 py-3 text-sm text-white/60">
-        <span>Jalan-jalan Jev · {Math.min(i + 1, items.length)}/{items.length}</span>
+        <span>Jalan-jalan Zavai · {Math.min(i + 1, items.length)}/{items.length}</span>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Lanjut" : "Jeda"} className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10">
             {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -483,7 +483,7 @@ function WalkOverlay({ ids, secondsEach, onClose }: { ids: string[]; secondsEach
               className="flex h-full max-h-[78dvh] w-full flex-col items-center"
             >
               <div className="flex min-h-0 flex-1 items-center justify-center">
-                <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} className="max-h-full max-w-full rounded-sm shadow-[0_30px_80px_rgba(0,0,0,0.6)]" title={k.title} />
+                <KaryaArt karya={k} className="max-h-full max-w-full rounded-sm shadow-[0_30px_80px_rgba(0,0,0,0.6)]" title={k.title} />
               </div>
               <figcaption className="mt-5 flex items-center gap-3">
                 <Avatar handle={k.owner} size={32} />
@@ -502,7 +502,7 @@ function WalkOverlay({ ids, secondsEach, onClose }: { ids: string[]; secondsEach
               <div className="mt-6 flex justify-center gap-2">
                 <Button
                   onClick={() => {
-                    run({ type: "simpan-rak", karyaId: items[0].id, title: `${items.length} karya pilihan Jev` });
+                    run({ type: "simpan-rak", karyaId: items[0].id, title: `${items.length} karya pilihan Zavai` });
                     onClose();
                   }}
                 >
@@ -524,12 +524,12 @@ function DraftCrewSheet({ draft }: { draft: { title: string; roles: string[] } |
   const run = useAuthAction();
   const close = () => useJev.setState({ draft: null });
   return (
-    <Sheet open={!!draft} onClose={close} label="Draf Crew dari Jev">
+    <Sheet open={!!draft} onClose={close} label="Draf Crew dari Zavai">
       {draft && (
         <div className="p-6 sm:p-7">
-          <p className="eyebrow text-accent">Draf dari Jev · belum dipublikasikan</p>
+          <p className="eyebrow text-accent">Draf dari Zavai · belum dipublikasikan</p>
           <h2 className="mt-3 heading-2">{draft.title}</h2>
-          <p className="mt-1 text-sm text-muted">Jev menyiapkan slot peran. Kamu yang memutuskan.</p>
+          <p className="mt-1 text-sm text-muted">Zavai menyiapkan slot peran. Kamu yang memutuskan.</p>
           <div className="relative mx-auto my-6 flex h-52 w-52 items-center justify-center">
             <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full text-lavender" aria-hidden>
               <ellipse cx="100" cy="100" rx="92" ry="52" fill="none" stroke="currentColor" strokeDasharray="3 5" transform="rotate(-27 100 100)" />
@@ -569,7 +569,7 @@ function DraftCrewSheet({ draft }: { draft: { title: string; roles: string[] } |
             </Button>
           </div>
           <p className="mt-4 text-center text-xs text-muted">
-            Jev tidak bisa memposting sendiri. Aksi menulis selalu butuh konfirmasimu. <Link href="/piagam-ai" className="quiet-link text-accent">Piagam AI</Link>
+            Zavai tidak bisa memposting sendiri. Aksi menulis selalu butuh konfirmasimu. <Link href="/piagam-ai" className="quiet-link text-accent">Piagam AI</Link>
           </p>
         </div>
       )}

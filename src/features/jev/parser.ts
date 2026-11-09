@@ -3,7 +3,7 @@ import { moodRank, titikSilang } from "@/lib/core/rasa";
 import type { AnyStep, JevContext, Plan } from "./actions";
 
 /**
- * Jalur cepat Jev (plan/17 §4.4 langkah 1): pencocok pola lokal untuk
+ * Jalur cepat Zavai (plan/17 §4.4 langkah 1): pencocok pola lokal untuk
  * perintah umum dalam Bahasa Indonesia sehari-hari, gaul, dan campur Inggris.
  * Tanpa LLM, tanpa biaya, < 5 ms. Hasilnya tetap divalidasi Zod sebelum
  * dijalankan. Ucapan yang tidak cocok diteruskan ke /api/jev (OpenRouter).
@@ -191,7 +191,7 @@ export function fastPath(input: string, ctx: JevContext | null, route?: string):
   // Masuk ke rumah
   if (has(s, "masuk ke rumah", "masuk rumah", "paling banyak dikunjungi", "paling ramai", "jalan di rumah")) {
     return {
-      say: "Masuk ke Rumah Tropis Dago karya Nadia Rahmawati.",
+      say: "Masuk ke Rumah Kompak Dago karya Nadia Rahmawati.",
       steps: [{ action: "karya.open", karyaId: "w-rumah-dago", immersive: true }],
       suggestions: [
         { label: "Ke dapur, jam 5 sore", utterance: "bawa aku ke dapur, jam 5 sore" },
@@ -210,7 +210,7 @@ export function fastPath(input: string, ctx: JevContext | null, route?: string):
     };
   }
 
-  // Jalan-jalan Jev
+  // Jalan-jalan Zavai
   if (has(s, "jalan-jalan", "jalan jalan", "ajak aku lihat", "slideshow", "pamerin")) {
     const pool = has(s, "pixel") ? karya.filter((k) => k.tags.includes("pixel") || k.art.scene === "pixel") : karya.filter((k) => ["kanvas", "cetak", "lookbook"].includes(k.format));
     const ids = (pool.length >= 2 ? pool : karya.filter((k) => k.format === "kanvas")).slice(0, 8).map((k) => k.id);

@@ -6,7 +6,7 @@ export function generateStaticParams() {
   return [{ id: "rumah-dago" }];
 }
 
-export const metadata: Metadata = { title: "Zavora Adventure · Rumah Tropis Dago" };
+export const metadata: Metadata = { title: "Zavora Adventure · Rumah Kompak Dago" };
 
 export default async function DuniaPage({ params }: PageProps<"/imersif/dunia/[id]">) {
   const { id } = await params;

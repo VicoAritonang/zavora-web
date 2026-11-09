@@ -70,7 +70,7 @@ describe("executeIntent menjalankan niat tersimpan", () => {
 describe("sesi", () => {
   it("masuk memakai craft yang dipilih saat masih tamu", () => {
     useSession.getState().setGuestCrafts(["musik"]);
-    useSession.getState().signIn("google");
+    useSession.getState().signIn();
     expect(useSession.getState().user?.crafts).toEqual(["musik"]);
   });
 
@@ -78,7 +78,7 @@ describe("sesi", () => {
     useSession.getState().toggle("joinedRooms", "lofi-jogja", true);
     useSession.getState().completeOnboarding({ name: "Sari", role: "penikmat", crafts: ["ilustrasi"], goals: [], rooms: ["lofi-jogja", "ilustrasi-karakter"] });
     const s = useSession.getState();
-    expect(s.user?.name).toBe("Sari");
+    expect(s.user?.name).toBe("Zavora Demo");
     expect(s.joinedRooms.sort()).toEqual(["ilustrasi-karakter", "lofi-jogja"]);
   });
 
@@ -93,7 +93,7 @@ describe("sesi", () => {
 
   it("keluar membersihkan semua data pribadi", () => {
     executeIntent(INTENTS[0]);
-    useSession.getState().signIn("google");
+    useSession.getState().signIn();
     useSession.getState().signOut();
     const s = useSession.getState();
     expect(s.user).toBeNull();

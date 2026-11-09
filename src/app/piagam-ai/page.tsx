@@ -50,7 +50,7 @@ export default function PiagamPage() {
             </div>
           ))}
           <div className="rounded-[var(--radius-lg)] border border-accent/25 bg-tint/50 p-5">
-            <p className="font-semibold">Jev</p>
+            <p className="font-semibold">Zavai</p>
             <p className="text-[13px] text-muted">Pemandu yang menggerakkan web</p>
             <p className="mt-3 text-[14px]">Hanya bisa memancarkan aksi terdaftar bertipe Zod. Aksi menulis selalu draf yang butuh konfirmasi.</p>
           </div>

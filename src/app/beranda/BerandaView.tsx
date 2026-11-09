@@ -37,7 +37,7 @@ export function BerandaView() {
 
   return (
     <div className="mx-auto max-w-[680px]">
-      <div className="sticky top-16 z-30 -mx-4 mb-4 bg-bg/85 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
+      <div className="sticky top-16 z-30 -mx-4 mb-4 px-4 py-3 sm:-mx-6 sm:px-6">
         <Segmented
           label="Sumber beranda"
           value={tab}

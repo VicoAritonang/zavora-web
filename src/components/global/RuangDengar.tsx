@@ -6,7 +6,7 @@ import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react"
 import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Disc3, GripVertical, ListPlus, Pause, Play, Shuffle, SkipBack, SkipForward, Trash2, X } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { Ambience, ambienceVars, LiveBars, sceneFor, SCENES, Vinyl } from "@/components/audio/Ambience";
 import { useAudioLevel } from "@/components/audio/useAudioLevel";
 import { Segmented } from "@/components/ui/Segmented";
@@ -15,7 +15,7 @@ import { formatDuration } from "@/lib/core/labels";
 import type { Karya } from "@/lib/core/types";
 import { findCreator } from "@/lib/data/creators";
 import { getKarya } from "@/lib/data/karya";
-import { usePlayer } from "@/lib/stores/player";
+import { usePlayer, usePlayerClock } from "@/lib/stores/player";
 import { useSession } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
@@ -155,7 +155,7 @@ function useGhostDrag() {
 function Thumb({ karya: k, size = 44 }: { karya: Karya; size?: number }) {
   return (
     <span className="relative block shrink-0 overflow-hidden rounded-lg" style={{ width: size, height: size }}>
-      <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+      <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
     </span>
   );
 }
@@ -246,7 +246,7 @@ export function RuangDengar() {
 function Deck({ pointerOver }: { pointerOver: boolean }) {
   const current = usePlayer((s) => s.current);
   const playing = usePlayer((s) => s.playing);
-  const position = usePlayer((s) => s.position);
+  const position = usePlayerClock((s) => s.position);
   const muted = usePlayer((s) => s.muted);
   const queueLen = usePlayer((s) => s.queue.length);
   const { toggle, seek, next, prev, toggleStem } = usePlayer.getState();

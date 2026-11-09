@@ -4,3 +4,5 @@ allowBuilds:
   # Dibutuhkan @opennextjs/cloudflare + wrangler (bundling & runtime lokal Workers)
   esbuild: true
   workerd: true
+patchedDependencies:
+  '@react-three/fiber': patches/@react-three__fiber.patch

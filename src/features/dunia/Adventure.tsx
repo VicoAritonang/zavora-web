@@ -3,22 +3,22 @@
 import Link from "next/link";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ArrowLeft, Box, ClipboardCheck, Footprints, Map as MapIcon, MapPin, MessageSquarePlus, Play, Sun, X } from "lucide-react";
 import { Avatar } from "@/components/ui/primitives";
-import { findCreator } from "@/lib/data/creators";
+import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useJevContext, type DuniaHandlers } from "@/features/jev/store";
 import { cn, prefersReducedMotion } from "@/lib/utils";
 import { AnchorLabel, AnchorLayer, AnchorProjector, useAnchorRefs, type Anchor } from "@/features/three/ScreenAnchors";
-import { HouseModel, SunRig } from "./House";
-import { manifest, pathBetween, roomArea, roomAt, sunPosition, type Pin, type Vec2 } from "./manifest";
+import { HOUSE_CREDIT, HouseModel, SunRig } from "./House";
+import { FLOORPLAN_VIEWBOX, manifest, pathBetween, roomArea, roomAt, sunPosition, type Pin, type Vec2 } from "./manifest";
 
 /**
- * Engine Dunia — Zavora Adventure (plan/16 §5).
+ * Engine Dunia: Zavora Adventure (plan/16 §5).
  * Satu runtime: masuk dari udara → pintu depan → mata manusia (1,6 m).
- * Jev mengendalikan viewer lewat handler bertipe; AI tidak pernah membaca
+ * Zavai mengendalikan viewer lewat handler bertipe; AI tidak pernah membaca
  * geometri, hanya data manifest (ruangan, varian, tur).
  */
 
@@ -27,6 +27,7 @@ type Quality = "tinggi" | "sedang" | "rendah";
 
 const EYE = 1.6;
 const R = 0.28;
+const AIR: [number, number, number] = [5, 8.5, 8.5];
 
 /** Segmen dinding padat (pintu = celah yang bisa dilewati). */
 const SOLID: [Vec2, Vec2][] = manifest.walls.flatMap((w) => {
@@ -60,7 +61,7 @@ function collide(x: number, z: number): [number, number] {
         z += (z - cz) * push;
       }
     }
-  return [Math.max(-16, Math.min(16, x)), Math.max(-13, Math.min(15, z))];
+  return [Math.max(-3.1, Math.min(2.9, x)), Math.max(-3.35, Math.min(4, z))];
 }
 
 interface Player {
@@ -74,6 +75,8 @@ interface Ctrl {
   mode: Mode;
   player: Player;
   path: Vec2[];
+  /** titik yang dihadapi setelah jalur selesai */
+  face: Vec2 | null;
   orbit: number;
   tourIdx: number;
   keys: Set<string>;
@@ -105,14 +108,14 @@ function AdaptiveQuality({ quality, onDowngrade }: { quality: Quality; onDowngra
 
 function Rig({ ctrl, onRoom, onEntered }: { ctrl: React.RefObject<Ctrl>; onRoom: (id: string | null) => void; onEntered: () => void }) {
   const { camera, size } = useThree();
-  const goalPos = useRef(new THREE.Vector3(0, 24, 26));
+  const goalPos = useRef(new THREE.Vector3(...AIR));
   const goalLook = useRef(new THREE.Vector3(0, 0, 0));
   const look = useRef(new THREE.Vector3(0, 0, 0));
   const entryT = useRef(0);
   const lastRoom = useRef<string | null>(null);
 
   useEffect(() => {
-    camera.position.set(0, 26, 28);
+    camera.position.set(...AIR);
     look.current.set(0, 0, 0);
   }, [camera]);
 
@@ -125,14 +128,14 @@ function Rig({ ctrl, onRoom, onEntered }: { ctrl: React.RefObject<Ctrl>; onRoom:
       entryT.current += dt / (prefersReducedMotion() ? 0.1 : 3.4);
       const t = Math.min(1, entryT.current);
       const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      // udara → melayang ke pintu depan → mata manusia
-      const air = new THREE.Vector3(6, 24, 26);
+      // udara → turun ke dalam denah yang terbuka → mata manusia
+      const air = new THREE.Vector3(...AIR);
       const door = new THREE.Vector3(p.x, EYE, p.z);
-      const mid = new THREE.Vector3(-2, 8, 16);
+      const mid = new THREE.Vector3(3.6, 5.5, 2.4);
       const a = air.clone().lerp(mid, e);
       const b = mid.clone().lerp(door, e);
       goalPos.current.copy(a.lerp(b, e));
-      goalLook.current.set(THREE.MathUtils.lerp(0, p.x, e), THREE.MathUtils.lerp(0, 1.5, e), THREE.MathUtils.lerp(0, p.z - 4, e));
+      goalLook.current.set(THREE.MathUtils.lerp(0, p.x - Math.sin(p.yaw) * 4, e), THREE.MathUtils.lerp(0, 1.5, e), THREE.MathUtils.lerp(0, p.z - Math.cos(p.yaw) * 4, e));
       k = 30;
       if (t >= 1) {
         c.mode = "jalan";
@@ -159,6 +162,7 @@ function Rig({ ctrl, onRoom, onEntered }: { ctrl: React.RefObject<Ctrl>; onRoom:
         if (mx || mz) {
           moving = true;
           c.path = [];
+          c.face = null;
           const l = Math.hypot(mx, mz);
           [p.x, p.z] = collide(p.x + (mx / l) * sp * sdt, p.z + (mz / l) * sp * sdt);
         } else if (c.path.length) {
@@ -178,6 +182,13 @@ function Rig({ ctrl, onRoom, onEntered }: { ctrl: React.RefObject<Ctrl>; onRoom:
             const step = Math.min(d, 2.2 * sdt);
             [p.x, p.z] = collide(p.x + (dx / d) * step, p.z + (dz / d) * step);
           }
+        } else if (c.face) {
+          const targetYaw = Math.atan2(-(c.face[0] - p.x), -(c.face[1] - p.z));
+          let dy = targetYaw - p.yaw;
+          while (dy > Math.PI) dy -= Math.PI * 2;
+          while (dy < -Math.PI) dy += Math.PI * 2;
+          p.yaw += dy * Math.min(1, sdt * 4);
+          if (Math.abs(dy) < 0.01) c.face = null;
         }
       }
       goalPos.current.set(p.x, EYE + Math.sin(performance.now() / 260) * (moving ? 0.025 : 0), p.z);
@@ -190,13 +201,13 @@ function Rig({ ctrl, onRoom, onEntered }: { ctrl: React.RefObject<Ctrl>; onRoom:
       }
     } else if (c.mode === "dollhouse") {
       if (!c.look.dragging) c.orbit += dt * 0.08;
-      const r = size.width < 700 ? 30 : 23;
+      const r = size.width < 700 ? 14 : 8.8;
       goalPos.current.set(Math.sin(c.orbit) * r, r * 0.82, Math.cos(c.orbit) * r);
-      goalLook.current.set(0, 0, 0.5);
+      goalLook.current.set(0.2, 0, 0.3);
       k = 3;
     } else if (c.mode === "denah") {
-      goalPos.current.set(0, size.width < 700 ? 34 : 26, 0.5);
-      goalLook.current.set(0, 0, 0.4);
+      goalPos.current.set(0, size.width < 700 ? 15 : 9.5, 0.45);
+      goalLook.current.set(0, 0, 0.35);
       k = 3;
     } else if (c.mode === "tur") {
       const stop = manifest.tour[c.tourIdx];
@@ -217,8 +228,9 @@ function Rig({ ctrl, onRoom, onEntered }: { ctrl: React.RefObject<Ctrl>; onRoom:
 export function Adventure() {
   const ctrl = useRef<Ctrl>({
     mode: "masuk",
-    player: { x: -4, z: 9.2, yaw: 0, pitch: -0.04 },
+    player: { x: manifest.settings.spawn.position[0], z: manifest.settings.spawn.position[2], yaw: (manifest.settings.spawn.yaw * Math.PI) / 180, pitch: -0.04 },
     path: [],
+    face: null,
     orbit: 0.6,
     tourIdx: 0,
     keys: new Set(),
@@ -227,8 +239,8 @@ export function Adventure() {
   const [mode, setModeState] = useState<Mode>("masuk");
   const [hour, setHour] = useState(16);
   const [month, setMonth] = useState(7);
-  const [floor, setFloor] = useState("Teraso");
-  const [wall, setWall] = useState("Kapur putih");
+  const [floor, setFloor] = useState(manifest.variants[0].options[0]);
+  const [wall, setWall] = useState(manifest.variants[1].options[0]);
   const [room, setRoom] = useState<string | null>(null);
   const [roomToast, setRoomToast] = useState<string | null>(null);
   const [showHotspots, setShowHotspots] = useState(true);
@@ -280,13 +292,15 @@ export function Adventure() {
       if (!target) return;
       if (c.mode !== "jalan") {
         // dari pandangan atas: turun dulu ke ruangan
-        const from = roomAt(c.player.x, c.player.z)?.id ?? "teras";
+        const from = roomAt(c.player.x, c.player.z)?.id ?? "ruang-tamu";
         c.path = [...pathBetween(from, id), target.center];
+        c.face = target.look;
         setMode("jalan");
         return;
       }
-      const from = roomAt(c.player.x, c.player.z)?.id ?? "teras";
+      const from = roomAt(c.player.x, c.player.z)?.id ?? "ruang-tamu";
       c.path = [...pathBetween(from, id), target.center];
+      c.face = target.look;
     },
     [setMode],
   );
@@ -314,7 +328,7 @@ export function Adventure() {
     window.setTimeout(next, 5200);
   }, [setMode]);
 
-  // Handler Jev (lengkap secara tipe — DuniaHandlers)
+  // Handler Zavai (lengkap secara tipe: DuniaHandlers)
   const handlers = useRef<DuniaHandlers>(null!);
   handlers.current = {
     "dunia.goToRoom": (s) => goToRoom(s.roomId),
@@ -376,7 +390,7 @@ export function Adventure() {
     }
   }, []);
 
-  // Label di dunia 3D (hotspot, pin kritik, nama ruangan di denah) — satu overlay DOM.
+  // Label di dunia 3D (hotspot, pin kritik, nama ruangan di denah): satu overlay DOM.
   const anchors = useAnchorRefs();
   const near = mode === "jalan" || mode === "tur" || mode === "masuk";
   const anchorList = useMemo<Anchor[]>(
@@ -415,13 +429,15 @@ export function Adventure() {
             c.player.yaw += dx * 0.004;
             c.player.pitch = Math.max(-0.9, Math.min(0.9, c.player.pitch + dy * 0.003));
             c.path = [];
+            c.face = null;
           } else if (c.mode === "dollhouse") c.orbit -= dx * 0.005;
         }}
         onPointerUp={() => (ctrl.current.look.dragging = false)}
         onPointerLeave={() => (ctrl.current.look.dragging = false)}
       >
-        <Canvas shadows={quality !== "rendah"} dpr={quality === "tinggi" ? [1, 2] : [1, 1.25]} camera={{ fov: 62, near: 0.1, far: 120 }} gl={{ antialias: quality !== "rendah" }}>
+        <Canvas shadows={quality !== "rendah" ? "percentage" : false} dpr={quality === "tinggi" ? [1, 2] : [1, 1.25]} camera={{ fov: 62, near: 0.1, far: 120 }} gl={{ antialias: quality !== "rendah" }}>
           <SunRig hour={hour} month={month} quality={quality} />
+          <Suspense fallback={null}>
           <group
             onClick={(e: ThreeEvent<MouseEvent>) => {
               if (ctrl.current.look.moved > 6) return;
@@ -448,10 +464,11 @@ export function Adventure() {
               }
             }}
           >
-            <HouseModel floor={floor} wall={wall} showRoof={mode === "jalan" || mode === "masuk" || mode === "tur"} hour={hour} month={month} />
+            <HouseModel floor={floor} wall={wall} showRoof={mode === "jalan" || mode === "tur"} hour={hour} month={month} />
           </group>
           <AnchorProjector anchors={anchorList} map={anchors.map} />
           <Rig ctrl={ctrl} onRoom={onRoom} onEntered={() => { setModeState("jalan"); setEntered(true); }} />
+          </Suspense>
           <AdaptiveQuality quality={quality} onDowngrade={setQuality} />
         </Canvas>
 
@@ -489,7 +506,7 @@ export function Adventure() {
                     <Avatar handle={pin.author} size={20} />
                   </span>
                   <span className="pointer-events-none absolute bottom-8 left-0 w-56 rounded-xl bg-white p-2.5 text-[12px] text-night opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
-                    <b>{pin.author === "kamu" ? "Kamu" : findCreator(pin.author)?.name}</b> · {pin.when}
+                    <b>{findCreator(pin.author)?.name}</b> · {pin.when}
                     <br />
                     {pin.body}
                   </span>
@@ -515,7 +532,10 @@ export function Adventure() {
         </Link>
         <div className="pointer-events-auto min-w-0 rounded-2xl bg-black/30 px-3.5 py-2 backdrop-blur">
           <p className="truncate text-[14px] font-semibold">{manifest.title} · v{manifest.version}</p>
-          <p className="truncate text-[12px] text-white/60">@{manifest.author} · 142 m² · Bandung</p>
+          <p className="truncate text-[12px] text-white/60">
+            @{manifest.author} · 45 m² · Model:{" "}
+            <a href={HOUSE_CREDIT.href} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">{HOUSE_CREDIT.author}, {HOUSE_CREDIT.license}</a>
+          </p>
         </div>
         <button type="button" onClick={() => setHealth(true)} className="pointer-events-auto ml-auto hidden h-10 items-center gap-2 rounded-full bg-black/40 px-3.5 text-[13px] font-semibold backdrop-blur hover:bg-black/60 sm:inline-flex">
           <ClipboardCheck className="h-4 w-4 text-[#5fd3a2]" /> Pipeline · 86/100
@@ -550,12 +570,12 @@ export function Adventure() {
         <div className="mx-auto flex max-w-5xl flex-col gap-3 lg:flex-row lg:items-end">
           {/* denah mini */}
           <div className="hidden shrink-0 rounded-2xl bg-black/40 p-2 backdrop-blur lg:block">
-            <svg viewBox="-7.6 -5.6 15.2 13.2" className="h-[110px] w-[126px]" aria-label="Denah dengan posisimu">
+            <svg viewBox={FLOORPLAN_VIEWBOX} className="h-[110px] w-[126px]" aria-label="Denah dengan posisimu">
               {manifest.rooms.map((r) => (
-                <rect key={r.id} x={r.rect[0]} y={r.rect[1]} width={r.rect[2] - r.rect[0]} height={r.rect[3] - r.rect[1]} fill={room === r.id ? "rgba(201,184,255,0.55)" : r.floor === "luar" ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.14)"} stroke="rgba(255,255,255,0.5)" strokeWidth={0.08} onClick={() => goToRoom(r.id)} className="cursor-pointer" />
+                <rect key={r.id} x={r.rect[0]} y={r.rect[1]} width={r.rect[2] - r.rect[0]} height={r.rect[3] - r.rect[1]} fill={room === r.id ? "rgba(201,184,255,0.55)" : "rgba(255,255,255,0.14)"} stroke="rgba(255,255,255,0.5)" strokeWidth={0.05} onClick={() => goToRoom(r.id)} className="cursor-pointer" />
               ))}
               <g transform={`translate(${p.x} ${p.z}) rotate(${(-p.yaw * 180) / Math.PI})`}>
-                <path d="M0 -0.7 L0.42 0.35 L0 0.12 L-0.42 0.35 Z" fill="#c9b8ff" />
+                <path d="M0 -0.4 L0.24 0.2 L0 0.07 L-0.24 0.2 Z" fill="#c9b8ff" />
               </g>
             </svg>
           </div>
@@ -616,7 +636,7 @@ export function Adventure() {
             </div>
           </div>
         </div>
-        <p className="mx-auto mt-2 hidden max-w-5xl text-center text-[11.5px] text-white/45 sm:block">WASD/panah untuk berjalan · seret untuk melihat · ketuk lantai untuk berjalan ke sana · coba bilang ke Jev: &ldquo;bawa aku ke dapur, jam 5 sore&rdquo;</p>
+        <p className="mx-auto mt-2 hidden max-w-5xl text-center text-[11.5px] text-white/45 sm:block">WASD/panah untuk berjalan · seret untuk melihat · ketuk lantai untuk berjalan ke sana · coba bilang ke Zavai: &ldquo;bawa aku ke dapur, jam 5 sore&rdquo;</p>
       </div>
 
       {/* draf pin */}
@@ -631,7 +651,7 @@ export function Adventure() {
               const body = new FormData(e.currentTarget).get("body") as string;
               if (!body?.trim()) return;
               run({ type: "komentar", karyaId: "w-rumah-dago", to: "Nadia", body }, () => {
-                setPins((ps) => [...ps, { id: `p${ps.length + 1}`, author: "kamu", position: draftPin, body, when: "baru saja" }]);
+                setPins((ps) => [...ps, { id: `p${ps.length + 1}`, author: DEMO_HANDLE, position: draftPin, body, when: "baru saja" }]);
                 setDraftPin(null);
               });
             }}
@@ -665,7 +685,7 @@ export function Adventure() {
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#5fd3a2]" style={{ width: "86%" }} /></div>
               <span className="tabular text-[13px] font-semibold">Siap-HP 86/100</span>
             </div>
-            <p className="mt-3 text-[11.5px] leading-relaxed text-white/50">FBX/IFC → Blender headless (sandbox tanpa jaringan) → normalisasi sumbu & satuan → glTF-Transform + meshopt + KTX2 → navmesh Recast. Tidak ada AI yang membaca geometri.</p>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-white/50">Di produksi: FBX/IFC → Blender headless → glTF-Transform + meshopt → navmesh Recast. Model ini: glTF asli, dikompres, ruangannya diukur dari denah.</p>
             <p className="mt-2 text-[11.5px] text-white/50">Tier grafis terdeteksi: <b className="text-white">{quality}</b></p>
           </motion.div>
         )}

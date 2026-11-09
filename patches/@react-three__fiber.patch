@@ -1,0 +1,108 @@
+diff --git a/dist/events-0dab3c53.cjs.dev.js b/dist/events-0dab3c53.cjs.dev.js
+index 705fbd514d4207a07fb3c6c28e631903746d5789..a5b8abf20b8aa9d815f13444fee428501ae20b01 100644
+--- a/dist/events-0dab3c53.cjs.dev.js
++++ b/dist/events-0dab3c53.cjs.dev.js
+@@ -7,6 +7,22 @@ var traditional = require('zustand/traditional');
+ var suspendReact = require('suspend-react');
+ var itsFine = require('its-fine');
+ var w1 = require('scheduler');
++class FrameClock {
++  constructor() { this.autoStart = true; this.startTime = 0; this.oldTime = 0; this.elapsedTime = 0; this.running = false; }
++  start() { this.startTime = performance.now(); this.oldTime = this.startTime; this.elapsedTime = 0; this.running = true; }
++  stop() { this.getElapsedTime(); this.running = false; this.autoStart = false; }
++  getElapsedTime() { this.getDelta(); return this.elapsedTime; }
++  getDelta() {
++    if (this.autoStart && !this.running) { this.start(); return 0; }
++    if (!this.running) return 0;
++    const now = performance.now();
++    const delta = (now - this.oldTime) / 1000;
++    this.oldTime = now;
++    this.elapsedTime += delta;
++    return delta;
++  }
++}
++
+ 
+ function _interopDefault (e) { return e && e.__esModule ? e : { 'default': e }; }
+ 
+@@ -1229,7 +1245,7 @@ const createStore = (invalidate, advance) => {
+       linear: false,
+       flat: false,
+       controls: null,
+-      clock: new THREE__namespace.Clock(),
++      clock: new FrameClock(),
+       pointer,
+       mouse: pointer,
+       frameloop: 'always',
+diff --git a/dist/events-98e95d43.cjs.prod.js b/dist/events-98e95d43.cjs.prod.js
+index c265e9e358f1fd6d7155216b013471ab445b9ce4..97f3eb17997a6ded1c84c6bdd6e6ab6779a8fa8e 100644
+--- a/dist/events-98e95d43.cjs.prod.js
++++ b/dist/events-98e95d43.cjs.prod.js
+@@ -7,6 +7,22 @@ var traditional = require('zustand/traditional');
+ var suspendReact = require('suspend-react');
+ var itsFine = require('its-fine');
+ var w1 = require('scheduler');
++class FrameClock {
++  constructor() { this.autoStart = true; this.startTime = 0; this.oldTime = 0; this.elapsedTime = 0; this.running = false; }
++  start() { this.startTime = performance.now(); this.oldTime = this.startTime; this.elapsedTime = 0; this.running = true; }
++  stop() { this.getElapsedTime(); this.running = false; this.autoStart = false; }
++  getElapsedTime() { this.getDelta(); return this.elapsedTime; }
++  getDelta() {
++    if (this.autoStart && !this.running) { this.start(); return 0; }
++    if (!this.running) return 0;
++    const now = performance.now();
++    const delta = (now - this.oldTime) / 1000;
++    this.oldTime = now;
++    this.elapsedTime += delta;
++    return delta;
++  }
++}
++
+ 
+ function _interopDefault (e) { return e && e.__esModule ? e : { 'default': e }; }
+ 
+@@ -1229,7 +1245,7 @@ const createStore = (invalidate, advance) => {
+       linear: false,
+       flat: false,
+       controls: null,
+-      clock: new THREE__namespace.Clock(),
++      clock: new FrameClock(),
+       pointer,
+       mouse: pointer,
+       frameloop: 'always',
+diff --git a/dist/events-e51d7528.esm.js b/dist/events-e51d7528.esm.js
+index 6c801a280936890feb78c502a0bf47cd2b478e15..9d18d7ce8031e6e56d9f89bf26faf9d85ca789cf 100644
+--- a/dist/events-e51d7528.esm.js
++++ b/dist/events-e51d7528.esm.js
+@@ -6,6 +6,22 @@ import { createWithEqualityFn } from 'zustand/traditional';
+ import { suspend, preload, clear } from 'suspend-react';
+ import { useFiber, useContextBridge, traverseFiber, useActivityBridge as useActivityBridge$1 } from 'its-fine';
+ import w1, { unstable_getCurrentPriorityLevel, unstable_IdlePriority, unstable_LowPriority, unstable_NormalPriority, unstable_UserBlockingPriority, unstable_ImmediatePriority, unstable_scheduleCallback } from 'scheduler';
++class FrameClock {
++  constructor() { this.autoStart = true; this.startTime = 0; this.oldTime = 0; this.elapsedTime = 0; this.running = false; }
++  start() { this.startTime = performance.now(); this.oldTime = this.startTime; this.elapsedTime = 0; this.running = true; }
++  stop() { this.getElapsedTime(); this.running = false; this.autoStart = false; }
++  getElapsedTime() { this.getDelta(); return this.elapsedTime; }
++  getDelta() {
++    if (this.autoStart && !this.running) { this.start(); return 0; }
++    if (!this.running) return 0;
++    const now = performance.now();
++    const delta = (now - this.oldTime) / 1000;
++    this.oldTime = now;
++    this.elapsedTime += delta;
++    return delta;
++  }
++}
++
+ 
+ var threeTypes = /*#__PURE__*/Object.freeze({
+   __proto__: null
+@@ -1204,7 +1220,7 @@ const createStore = (invalidate, advance) => {
+       linear: false,
+       flat: false,
+       controls: null,
+-      clock: new THREE.Clock(),
++      clock: new FrameClock(),
+       pointer,
+       mouse: pointer,
+       frameloop: 'always',

@@ -14,7 +14,6 @@ import type { Karya } from "@/lib/core/types";
 interface PlayerState {
   current: Karya | null;
   playing: boolean;
-  position: number;
   muted: Stem[];
   queue: string[];
   discovered: { id: string; at: number }[];
@@ -40,6 +39,13 @@ interface PlayerState {
   setDragging: (id: string | null) => void;
 }
 
+/**
+ * Posisi lagu punya store sendiri: berubah beberapa kali per detik, sementara
+ * usePlayer dipersist ke localStorage dan dibaca hampir semua kartu.
+ */
+export const usePlayerClock = create<{ position: number }>(() => ({ position: 0 }));
+const setPosition = (position: number) => usePlayerClock.setState({ position });
+
 let ticker: number | null = null;
 
 const isAudio = (id: string) => !!getKarya(id)?.audio;
@@ -51,18 +57,18 @@ export const usePlayer = create<PlayerState>()(
         if (ticker) return;
         ticker = window.setInterval(() => {
           const s = getSynth();
-          set({ position: s.position, playing: s.playing });
+          setPosition(s.position);
+          if (s.playing !== get().playing) set({ playing: s.playing });
           if (!s.playing && ticker) {
             window.clearInterval(ticker);
             ticker = null;
           }
-        }, 100);
+        }, 250);
       };
 
       return {
         current: null,
         playing: false,
-        position: 0,
         muted: [],
         queue: [],
         discovered: [],
@@ -76,14 +82,17 @@ export const usePlayer = create<PlayerState>()(
           // Lagu selesai → lanjut ke antrean (bukan diam).
           s.onEnd = () => {
             if (get().queue.length) get().next();
-            else set({ playing: false, position: 0 });
+            else {
+              set({ playing: false });
+              setPosition(0);
+            }
           };
           s.play(k.audio, k.art.seed, from);
           for (const st of ["Drum", "Bass", "Keys", "Vokal"] as Stem[]) s.setStem(st, true);
+          setPosition(from);
           set((st) => ({
             current: k,
             playing: true,
-            position: from,
             muted: [],
             queue: st.queue.filter((id) => id !== k.id),
             history: prev && prev.id !== k.id ? [...st.history.filter((id) => id !== prev.id), prev.id].slice(-12) : st.history,
@@ -91,7 +100,8 @@ export const usePlayer = create<PlayerState>()(
           startTicker();
         },
         toggle: (k) => {
-          const { current, playing, position } = get();
+          const { current, playing } = get();
+          const position = usePlayerClock.getState().position;
           const target = k ?? current;
           if (!target) return;
           if (current?.id !== target.id) return get().play(target);
@@ -102,11 +112,12 @@ export const usePlayer = create<PlayerState>()(
         },
         seek: (sec) => {
           getSynth().seek(sec);
-          set({ position: sec });
+          setPosition(sec);
         },
         stop: () => {
           getSynth().pause();
-          set({ playing: false, current: null, position: 0 });
+          set({ playing: false, current: null });
+          setPosition(0);
         },
         toggleStem: (st) => get().setStem(st, get().muted.includes(st)),
         setStem: (st, on) => {
@@ -138,7 +149,8 @@ export const usePlayer = create<PlayerState>()(
           get().play(k);
         },
         prev: () => {
-          const { position, current, history } = get();
+          const { current, history } = get();
+          const position = usePlayerClock.getState().position;
           // Seperti pemutar pada umumnya: lewat 3 detik → ulang dari awal.
           if (current && (position > 3 || !history.length)) return get().seek(0);
           const id = history[history.length - 1];
@@ -151,7 +163,7 @@ export const usePlayer = create<PlayerState>()(
         discover: (id) => {
           if (!isAudio(id)) return;
           const now = Date.now();
-          set({ discovered: [{ id, at: now }, ...get().discovered.filter((d) => d.id !== id)].slice(0, 12) });
+          set({ discovered: [{ id, at: now }, ...get().discovered.filter((d) => d.id !== id)].slice(0, 30) });
         },
         setPanel: (panelOpen) => set({ panelOpen }),
         setDragging: (dragging) => set({ dragging }),

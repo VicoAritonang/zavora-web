@@ -5,7 +5,7 @@ import { fastPath } from "./parser";
 const buku: JevContext = { kind: "buku", chapters: 3, pages: 24, title: "Kos Angker", karyaId: "b-kos-angker" };
 const actions = (input: string, ctx: JevContext | null = null, route?: string) => fastPath(input, ctx, route)?.steps.map((s) => s.action);
 
-describe("Jev: kendali pemutar tanpa LLM", () => {
+describe("Zavai: kendali pemutar tanpa LLM", () => {
   it("mengenali perintah transport sehari-hari", () => {
     expect(fastPath("lagu berikutnya dong", null)?.steps[0]).toEqual({ action: "player.control", command: "next" });
     expect(fastPath("jeda musiknya", null)?.steps[0]).toEqual({ action: "player.control", command: "pause" });
@@ -44,7 +44,7 @@ describe("Jev: kendali pemutar tanpa LLM", () => {
   });
 });
 
-describe("Jev: konteks buku", () => {
+describe("Zavai: konteks buku", () => {
   it.each([
     ["tandai halaman ini", "buku.bookmark"],
     ["terakhir sampai mana ya", "buku.resume"],
@@ -64,7 +64,7 @@ describe("Jev: konteks buku", () => {
   });
 });
 
-describe("Jev: perintah lama tetap jalan", () => {
+describe("Zavai: perintah lama tetap jalan", () => {
   it("'putar lagu santai' tetap memutar", () => {
     expect(actions("putar lagu santai")).toEqual(["player.play"]);
   });

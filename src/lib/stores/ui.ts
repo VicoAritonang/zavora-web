@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { changeWorld } from "@/lib/theme/world-transition";
 import type { Intent } from "./session";
 
 export interface Toast {
@@ -19,7 +20,7 @@ interface UIState {
   openGate: (i: Intent) => void;
   closeGate: () => void;
   theme: "light" | "dark";
-  setTheme: (t: "light" | "dark") => void;
+  setTheme: (t: "light" | "dark", opts?: { persist?: boolean }) => void;
 }
 
 let nextId = 1;
@@ -36,11 +37,12 @@ export const useUI = create<UIState>((set) => ({
   openGate: (i) => set({ gate: i }),
   closeGate: () => set({ gate: null }),
   theme: "light",
-  setTheme: (t) => {
-    document.documentElement.dataset.theme = t;
-    try {
-      localStorage.setItem("zavora-theme", t);
-    } catch {}
-    set({ theme: t });
+  setTheme: (t, opts) => {
+    if (opts?.persist !== false) {
+      try {
+        localStorage.setItem("zavora-theme", t);
+      } catch {}
+    }
+    changeWorld(t, () => set({ theme: t }));
   },
 }));

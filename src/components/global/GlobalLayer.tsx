@@ -5,31 +5,54 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { CheckCircle2, ChevronUp, Pause, Play, SkipForward, X } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
+import { ArtFilters, KaryaArt } from "@/components/art/KaryaArt";
 import { DropDock, RuangDengar, useAudioDragTracking } from "./RuangDengar";
 import { SoftGate } from "./SoftGate";
+import { Worlds } from "@/components/theme/Worlds";
 import { JevLoader } from "@/features/jev/JevLoader";
 import { findCreator } from "@/lib/data/creators";
 import { formatDuration } from "@/lib/core/labels";
-import { usePlayer } from "@/lib/stores/player";
+import { usePlayer, usePlayerClock } from "@/lib/stores/player";
 import { useUI } from "@/lib/stores/ui";
+import { syncThemeColor } from "@/lib/theme/world-transition";
 import { cn } from "@/lib/utils";
 
+/** Halaman yang punya dunia sendiri, tanpa atmosfer global. */
+const IMMERSIVE = ["/imersif", "/galaksi", "/studio-hours"];
+
 export function GlobalLayer() {
+  const pathname = usePathname();
   // Sinkronkan store tema dengan tema yang diterapkan skrip sebelum paint.
   useEffect(() => {
     const t = document.documentElement.dataset.theme;
-    if (t === "dark" || t === "light") useUI.setState({ theme: t });
+    if (t === "dark" || t === "light") {
+      useUI.setState({ theme: t });
+      syncThemeColor(t);
+    }
+    const os = matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem("zavora-theme");
+      } catch {}
+      if (!saved) useUI.getState().setTheme(e.matches ? "dark" : "light", { persist: false });
+    };
+    os.addEventListener("change", onChange);
+    return () => os.removeEventListener("change", onChange);
   }, []);
   useAudioDragTracking();
+  const immersive = IMMERSIVE.some((p) => pathname.startsWith(p));
+  const monitor = pathname.startsWith("/studio-hours/monitor");
   return (
     <MotionConfig reducedMotion="user">
+      <ArtFilters />
+      {!immersive && <Worlds />}
       <MiniPlayer />
       <RuangDengar />
       <DropDock />
       <Toaster />
       <SoftGate />
-      <JevLoader />
+      {!monitor && <JevLoader />}
     </MotionConfig>
   );
 }
@@ -70,11 +93,32 @@ function Toaster() {
   );
 }
 
+function MiniTime({ dur }: { dur: number }) {
+  const sec = usePlayerClock((s) => Math.floor(s.position));
+  return <span className="tabular">{formatDuration(sec)} / {formatDuration(dur)}</span>;
+}
+
+function MiniProgress({ dur }: { dur: number }) {
+  const position = usePlayerClock((s) => s.position);
+  const seek = usePlayer((s) => s.seek);
+  return (
+    <div
+      className="relative h-1 cursor-pointer bg-tint"
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        seek(((e.clientX - r.left) / r.width) * dur);
+      }}
+    >
+      <div className="h-full origin-left bg-accent transition-transform duration-[250ms] ease-linear" style={{ transform: `scaleX(${Math.min(1, position / dur)})` }} />
+    </div>
+  );
+}
+
 /** Mini-player global: tetap jalan saat scroll dan pindah halaman. */
 function MiniPlayer() {
-  const { current, playing, position, toggle, stop, seek, next, queue, panelOpen, setPanel } = usePlayer();
+  const { current, playing, toggle, stop, next, queue, panelOpen, setPanel } = usePlayer();
   const pathname = usePathname();
-  const hidden = pathname.startsWith("/imersif") || panelOpen;
+  const hidden = pathname.startsWith("/imersif") || pathname.startsWith("/studio-hours/monitor") || panelOpen;
   const dur = current?.audio?.durationSec ?? 1;
   const owner = current ? findCreator(current.owner) : null;
 
@@ -94,14 +138,14 @@ function MiniPlayer() {
         >
           <div className="flex items-center gap-3 p-2.5 pr-3">
             <Link href={`/k/${current.id}`} className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg">
-              <Artwork scene={current.art.scene} seed={current.art.seed} palette={current.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+              <KaryaArt karya={current} ratio={1} fit="cover" className="h-full w-full" grain={false} />
             </Link>
             <div className="min-w-0 flex-1">
               <Link href={`/k/${current.id}`} className="block truncate text-sm font-semibold text-ink">
                 {current.title}
               </Link>
               <p className="truncate text-xs text-muted">
-                {owner?.name} · <span className="tabular">{formatDuration(position)} / {formatDuration(dur)}</span>
+                {owner?.name} · <MiniTime dur={dur} />
               </p>
             </div>
             <button
@@ -124,15 +168,7 @@ function MiniPlayer() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <div
-            className="relative h-1 cursor-pointer bg-tint"
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              seek(((e.clientX - r.left) / r.width) * dur);
-            }}
-          >
-            <div className="h-full bg-accent transition-[width] duration-100" style={{ width: `${(position / dur) * 100}%` }} />
-          </div>
+          <MiniProgress dur={dur} />
         </motion.div>
       )}
     </AnimatePresence>

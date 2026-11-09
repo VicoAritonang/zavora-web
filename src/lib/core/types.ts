@@ -1,6 +1,6 @@
 /**
  * Model domain Zavora (plan/03, plan/07 §4, plan/15 §9).
- * Satu sumber kebenaran untuk feed, detail, Jev, dan dunia 3D.
+ * Satu sumber kebenaran untuk feed, detail, Zavai, dan dunia 3D.
  */
 
 export type Craft =
@@ -33,7 +33,8 @@ export type KaryaFormat =
   | "lookbook"
   | "panggung"
   | "buku"
-  | "dunia";
+  | "dunia"
+  | "situs";
 
 /** Spektrum Rasa: kosakata estetika bersama lintas media (plan/12 §3.1). */
 export const RASA_DIMS = [
@@ -69,6 +70,10 @@ export interface Signal {
   host?: string;
 }
 
+/** Profil kreator di platform lain. Zavora bukan satu-satunya tempat mereka berkarya. */
+export type SocialPlatform = "spotify" | "youtube" | "instagram" | "tiktok";
+export type SocialLinks = Partial<Record<SocialPlatform, string>>;
+
 export interface Creator {
   handle: string;
   name: string;
@@ -84,6 +89,7 @@ export interface Creator {
   tools: string[];
   followers: number;
   role?: string;
+  links?: SocialLinks;
 }
 
 export type ArtScene =
@@ -117,6 +123,8 @@ export interface AudioMeta {
   progression: number;
   timbre: "lofi" | "ambient" | "keroncong" | "synth" | "acoustic";
   stems?: string[];
+  /** rekaman sungguhan; tanpa ini lagu dimainkan oleh mesin prosedural */
+  src?: string;
 }
 
 export interface TextMeta {
@@ -175,6 +183,30 @@ export interface VideoMeta {
   duration: string;
   aspect: "2.39" | "16:9" | "9:16";
   chapters: number[];
+}
+
+/** Karya yang hidup di web sendiri: pratinjau di Zavora, tautan ke aslinya. */
+export interface SiteMeta {
+  url: string;
+  host: string;
+  /** situs mengizinkan dibuka di iframe */
+  embed: boolean;
+}
+
+export interface MediaCredit {
+  author: string;
+  license: string;
+  /** nama berkas Wikimedia Commons, atau "threejs" */
+  source: string;
+}
+
+/** Aset nyata sebuah karya. Gambar ada di /mock/{id}-{480|1280}.webp. */
+export interface KaryaMedia {
+  img: boolean;
+  /** hanya ukuran 480 (sampul kecil) */
+  small?: boolean;
+  video?: string;
+  credit?: MediaCredit;
 }
 
 export interface CaseMeta {
@@ -252,6 +284,8 @@ export interface Karya {
   video?: VideoMeta;
   caseStudy?: CaseMeta;
   kriya?: CraftMeta;
+  site?: SiteMeta;
+  media?: KaryaMedia;
 }
 
 export interface Thread {
@@ -358,7 +392,7 @@ export interface Peluang {
   blindReview: boolean;
 }
 
-/** Feed polimorfik (plan/15 §9) — union diskriminan. */
+/** Feed polimorfik (plan/15 §9): union diskriminan. */
 export type FeedItem =
   | { kind: "karya"; karya: Karya }
   | { kind: "tunas"; karya: Karya }

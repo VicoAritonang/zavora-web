@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import * as THREE from "three";
 import { HouseModel, SunRig } from "./House";
 
@@ -25,16 +25,18 @@ export default function DuniaMini() {
   const [hour, setHour] = useState(15);
   const last = useRef(0);
   return (
-    <Canvas shadows dpr={[1, 1.5]} camera={{ position: [16, 15, 16], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)}>
+    <Canvas shadows="percentage" dpr={[1, 1.5]} camera={{ position: [10, 9.5, 10], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0, 0)}>
       <SunRig hour={hour} month={7} quality="sedang" />
-      <Spin
-        onHour={(h) => {
-          if (Math.abs(h - last.current) > 0.25) {
-            last.current = h;
-            setHour(h);
-          }
-        }}
-      />
+      <Suspense fallback={null}>
+        <Spin
+          onHour={(h) => {
+            if (Math.abs(h - last.current) > 0.25) {
+              last.current = h;
+              setHour(h);
+            }
+          }}
+        />
+      </Suspense>
     </Canvas>
   );
 }

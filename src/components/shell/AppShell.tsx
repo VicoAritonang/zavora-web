@@ -4,39 +4,39 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
-import {
-  Bell,
-  BookOpen,
-  Briefcase,
-  Compass,
-  Flag,
-  Home,
-  Moon,
-  Orbit,
-  Plus,
-  Search,
-  Sparkles,
-  Sun,
-  Timer,
-  Users,
-  CircleDot,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { Logo } from "@/components/brand/Brand";
+import { LampCord } from "@/components/theme/LampCord";
 import { Avatar, Kbd } from "@/components/ui/primitives";
+import {
+  BelajarIcon,
+  BellIcon,
+  CompassIcon,
+  CrewIcon,
+  HomeIcon,
+  JamIcon,
+  OrbitIcon,
+  PeluangIcon,
+  PlusIcon,
+  ProfilIcon,
+  RuangIcon,
+  TimerIcon,
+} from "./WorldIcons";
+import { DEMO_HANDLE } from "@/lib/data/creators";
 import { useSession } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { useJev } from "@/features/jev/store";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/beranda", label: "Beranda", icon: Home, jev: "nav-beranda" },
-  { href: "/jelajah", label: "Jelajah", icon: Compass, jev: "nav-jelajah" },
-  { href: "/galaksi", label: "Galaksi", icon: Orbit, jev: "nav-galaksi" },
-  { href: "/ruang", label: "Ruang", icon: CircleDot, jev: "nav-ruang" },
-  { href: "/jam", label: "Jam", icon: Sparkles, jev: "nav-jam" },
-  { href: "/crew", label: "Crew", icon: Flag, jev: "nav-crew" },
-  { href: "/belajar", label: "Belajar", icon: BookOpen, jev: "nav-belajar" },
-  { href: "/peluang", label: "Peluang", icon: Briefcase, jev: "nav-peluang" },
+  { href: "/beranda", label: "Beranda", icon: HomeIcon, jev: "nav-beranda" },
+  { href: "/jelajah", label: "Jelajah", icon: CompassIcon, jev: "nav-jelajah" },
+  { href: "/galaksi", label: "Galaksi", icon: OrbitIcon, jev: "nav-galaksi" },
+  { href: "/ruang", label: "Ruang", icon: RuangIcon, jev: "nav-ruang" },
+  { href: "/jam", label: "Jam", icon: JamIcon, jev: "nav-jam" },
+  { href: "/crew", label: "Crew", icon: CrewIcon, jev: "nav-crew" },
+  { href: "/belajar", label: "Belajar", icon: BelajarIcon, jev: "nav-belajar" },
+  { href: "/peluang", label: "Peluang", icon: PeluangIcon, jev: "nav-peluang" },
 ];
 
 /**
@@ -85,11 +85,12 @@ function Sidebar() {
                 onMouseEnter={() => setHover(href)}
                 className={cn(
                   "group relative flex h-11 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium transition-colors",
-                  active ? "bg-tint text-accent-soft-fg" : "text-muted hover:text-ink",
+                  active ? "text-accent-soft-fg" : "text-muted hover:text-ink",
                 )}
               >
+                {active && <motion.span layoutId="nav-active" className="nav-active absolute inset-0" transition={{ type: "spring", stiffness: 340, damping: 26 }} />}
                 {hover === href && !active && <motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-sunken" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-                <Icon className="relative h-[19px] w-[19px] shrink-0 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" strokeWidth={active ? 2.2 : 1.8} />
+                <Icon active={active} className="relative h-[20px] w-[20px] shrink-0" />
                 <span className="relative hidden xl:inline">{label}</span>
               </Link>
             </li>
@@ -99,9 +100,9 @@ function Sidebar() {
       <Link
         href="/studio-hours"
         data-jev="nav-studio-hours"
-        className="mt-4 flex h-11 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink"
+        className="group mt-4 flex h-11 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink"
       >
-        <Timer className="h-[19px] w-[19px]" strokeWidth={1.8} />
+        <TimerIcon className="h-[20px] w-[20px]" />
         <span className="hidden xl:inline">Studio Hours</span>
         <span className="tabular ml-auto hidden rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-semibold text-success xl:inline">214</span>
       </Link>
@@ -109,17 +110,17 @@ function Sidebar() {
         <Link
           href="/buat"
           data-jev="nav-buat"
-          className="flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+          className="group flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
         >
-          <Plus className="h-4 w-4" />
+          <PlusIcon className="h-4 w-4" />
           <span className="hidden xl:inline">Buat</span>
         </Link>
         {user ? (
-          <Link href="/@raka" className="flex items-center gap-3 rounded-full p-1.5 hover:bg-sunken">
-            <Avatar handle="kamu" size={32} />
+          <Link href={`/@${DEMO_HANDLE}`} className="flex items-center gap-3 rounded-full p-1.5 hover:bg-sunken">
+            <Avatar handle={DEMO_HANDLE} size={32} />
             <span className="hidden min-w-0 xl:block">
               <span className="block truncate text-sm font-semibold">{user.name}</span>
-              <span className="block truncate text-xs text-muted">Warga baru 🌱</span>
+              <span className="block truncate text-xs text-muted">Akun demo</span>
             </span>
           </Link>
         ) : (
@@ -133,8 +134,6 @@ function Sidebar() {
 }
 
 function TopBar() {
-  const theme = useUI((s) => s.theme);
-  const setTheme = useUI((s) => s.setTheme);
   const user = useSession((s) => s.user);
   const openGate = useUI((s) => s.openGate);
   return (
@@ -148,22 +147,15 @@ function TopBar() {
         className="ml-auto hidden h-10 w-full max-w-md items-center gap-2.5 rounded-full border border-line bg-surface px-4 text-left text-sm text-faint transition-colors hover:border-line-strong md:flex lg:ml-0"
       >
         <Search className="h-4 w-4" />
-        <span className="flex-1">Cari, atau minta Jev: &ldquo;aku mau lihat-lihat rumah&rdquo;</span>
+        <span className="flex-1">Cari, atau minta Zavai: &ldquo;aku mau lihat-lihat rumah&rdquo;</span>
         <Kbd>Ctrl</Kbd>
         <Kbd>K</Kbd>
       </button>
       <div className="ml-auto flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          aria-label={theme === "dark" ? "Mode terang" : "Mode malam"}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink"
-        >
-          {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-        </button>
+        <LampCord />
         {user ? (
-          <button type="button" aria-label="Notifikasi" className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink">
-            <Bell className="h-[18px] w-[18px]" />
+          <button type="button" aria-label="Notifikasi" className="group relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink">
+            <BellIcon className="h-[19px] w-[19px]" />
             <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent ring-2 ring-bg" />
           </button>
         ) : (
@@ -188,11 +180,11 @@ function TopBar() {
 function BottomBar() {
   const pathname = usePathname();
   const items = [
-    { href: "/beranda", label: "Beranda", icon: Home },
-    { href: "/jelajah", label: "Jelajah", icon: Compass },
-    { href: "/buat", label: "Buat", icon: Plus, primary: true },
-    { href: "/ruang", label: "Ruang", icon: Users },
-    { href: "/@raka", label: "Profil", icon: CircleDot },
+    { href: "/beranda", label: "Beranda", icon: HomeIcon },
+    { href: "/jelajah", label: "Jelajah", icon: CompassIcon },
+    { href: "/buat", label: "Buat", icon: PlusIcon, primary: true },
+    { href: "/ruang", label: "Ruang", icon: RuangIcon },
+    { href: `/@${DEMO_HANDLE}`, label: "Profil", icon: ProfilIcon },
   ];
   return (
     <nav aria-label="Navigasi bawah" className="glass fixed inset-x-0 bottom-0 z-50 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden">
@@ -205,7 +197,7 @@ function BottomBar() {
                 href={href}
                 aria-label={label}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 text-[10.5px] font-semibold",
+                  "group flex flex-col items-center gap-0.5 text-[10.5px] font-semibold",
                   primary ? "" : active ? "text-accent" : "text-muted",
                 )}
               >
@@ -215,7 +207,7 @@ function BottomBar() {
                   </span>
                 ) : (
                   <>
-                    <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.3 : 1.8} />
+                    <Icon active={active} className="h-[21px] w-[21px]" />
                     {label}
                   </>
                 )}

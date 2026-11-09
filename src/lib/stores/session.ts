@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { Craft } from "@/lib/core/types";
+import { DEMO_HANDLE, DEMO_NAME } from "@/lib/data/creators";
+import type { Craft, KaryaFormat, SocialLinks } from "@/lib/core/types";
 
 /**
  * Sesi showcase. Di produksi: Supabase Auth (Google + magic link) dengan
@@ -31,6 +32,22 @@ export interface User {
   joinedAt: number;
 }
 
+export interface MyComment {
+  body: string;
+  at: number;
+}
+
+export interface MyPost {
+  id: string;
+  title: string;
+  format: KaryaFormat;
+  craft: Craft;
+  /** gambar mini; karya non-gambar memakai palet */
+  thumb: string | null;
+  palette: string[];
+  at: number;
+}
+
 interface SessionState {
   user: User | null;
   pendingIntent: Intent | null;
@@ -43,7 +60,13 @@ interface SessionState {
   applications: { crew: string; role: string; at: number }[];
   firstSteps: Record<string, boolean>;
   guestCrafts: Craft[];
-  signIn: (provider: "google" | "email" | "apple" | "hp") => void;
+  socialLinks: SocialLinks;
+  setSocialLinks: (links: SocialLinks) => void;
+  comments: Record<string, MyComment[]>;
+  addComment: (karyaId: string, body: string) => void;
+  posts: MyPost[];
+  addPost: (post: MyPost) => void;
+  signIn: () => void;
   signOut: () => void;
   completeOnboarding: (u: Omit<User, "joinedAt" | "handle" | "name"> & { name?: string }) => void;
   setPendingIntent: (i: Intent | null) => void;
@@ -52,6 +75,9 @@ interface SessionState {
   completeStep: (id: string) => void;
   setGuestCrafts: (c: Craft[]) => void;
 }
+
+const MAX_POSTS = 6;
+const DEMO_ROOM = "ilustrasi-karakter";
 
 export const useSession = create<SessionState>()(
   persist(
@@ -67,29 +93,36 @@ export const useSession = create<SessionState>()(
       applications: [],
       firstSteps: {},
       guestCrafts: [],
+      socialLinks: {},
+      setSocialLinks: (socialLinks) => set({ socialLinks }),
+      comments: {},
+      addComment: (karyaId, body) => set((s) => ({ comments: { ...s.comments, [karyaId]: [...(s.comments[karyaId] ?? []), { body, at: Date.now() }] } })),
+      posts: [],
+      addPost: (post) => set((s) => ({ posts: [post, ...s.posts].slice(0, MAX_POSTS) })),
       signIn: () =>
         set((s) =>
           s.user
             ? s
             : {
                 user: {
-                  handle: "kamu",
-                  name: "Kamu",
+                  handle: DEMO_HANDLE,
+                  name: DEMO_NAME,
                   role: "keduanya",
                   crafts: s.guestCrafts.length ? s.guestCrafts : ["ilustrasi"],
-                  goals: [],
-                  rooms: [],
+                  goals: ["Pamer & dapat feedback"],
+                  rooms: [DEMO_ROOM],
                   joinedAt: Date.now(),
                 },
+                joinedRooms: Array.from(new Set([...s.joinedRooms, DEMO_ROOM])),
               },
         ),
       signOut: () =>
-        set({ user: null, appreciated: [], following: [], joinedRooms: [], rak: [], meToo: [], jams: [], applications: [], firstSteps: {} }),
+        set({ user: null, appreciated: [], following: [], joinedRooms: [], rak: [], meToo: [], jams: [], applications: [], firstSteps: {}, socialLinks: {}, comments: {}, posts: [] }),
       completeOnboarding: (u) =>
         set((s) => ({
           user: {
-            handle: "kamu",
-            name: u.name ?? s.user?.name ?? "Kamu",
+            handle: DEMO_HANDLE,
+            name: DEMO_NAME,
             role: u.role,
             crafts: u.crafts,
             goals: u.goals,
@@ -114,7 +147,12 @@ export const useSession = create<SessionState>()(
     {
       name: "zavora-session",
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: 2,
+      // Sesi lama dari sebelum akun demo ikut menjadi akun demo.
+      migrate: (old) => {
+        const s = old as SessionState;
+        return (s.user ? { ...s, user: { ...s.user, handle: DEMO_HANDLE, name: DEMO_NAME } } : s) as SessionState;
+      },
     },
   ),
 );

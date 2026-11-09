@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
+import { memo } from "react";
 import { Bookmark, MessageSquareText, Share2 } from "lucide-react";
 import { CrossIcon } from "@/components/brand/Brand";
 import { Avatar } from "@/components/ui/primitives";
@@ -19,7 +20,7 @@ import { useFeedItem } from "./FeedContext";
 const TITLE_IN_STAGE = new Set(["gelombang", "halaman", "buku"]);
 
 /** Kartu Karya = Kepala (sama) + Panggung (berbeda per format) + Kaki (sama). */
-export function KaryaCard({ karya: k, variant = "karya" }: { karya: Karya; variant?: "karya" | "tunas" }) {
+export const KaryaCard = memo(function KaryaCard({ karya: k, variant = "karya" }: { karya: Karya; variant?: "karya" | "tunas" }) {
   const { isActive, ref } = useFeedItem(k.id);
   const owner = findCreator(k.owner);
   const ruang = k.ruang ? findRuang(k.ruang) : undefined;
@@ -28,8 +29,9 @@ export function KaryaCard({ karya: k, variant = "karya" }: { karya: Karya; varia
     <article
       ref={ref}
       aria-labelledby={`t-${k.id}`}
+      data-lit={isActive}
       className={cn(
-        "rounded-[var(--radius-lg)] border bg-surface transition-[box-shadow,transform,border-color] duration-500 ease-[var(--ease-standard)]",
+        "world-card world-lit world-tilt rounded-[var(--radius-lg)] border bg-surface transition-[box-shadow,transform,border-color] duration-500 ease-[var(--ease-standard)]",
         variant === "tunas" ? "border-success/30 bg-[linear-gradient(180deg,rgb(31_157_107/0.06),transparent_40%)]" : "border-line",
         isActive && "-translate-y-0.5 shadow-md",
       )}
@@ -69,18 +71,19 @@ export function KaryaCard({ karya: k, variant = "karya" }: { karya: Karya; varia
         {CRAFT_LABEL[k.craft]} · {k.sub}
         {k.aiLabel === "assisted" && <span className="ml-1 rounded bg-sunken px-1.5 py-0.5 tracking-normal normal-case text-muted">dibantu AI</span>}
       </p>
-      <div className="px-3 sm:px-4">
+      <div className="world-art px-3 sm:px-4">
         <Stage karya={k} active={isActive} />
       </div>
       <Foot karya={k} />
     </article>
   );
-}
+});
 
 function Foot({ karya: k }: { karya: Karya }) {
   const owner = findCreator(k.owner);
   const appreciated = useSession((s) => s.appreciated.includes(k.id));
   const saved = useSession((s) => s.rak.includes(k.id));
+  const commentCount = useSession((s) => k.comments.length + (s.comments[k.id]?.length ?? 0));
   const toggle = useSession((s) => s.toggle);
   const run = useAuthAction();
   const toast = useUI((s) => s.toast);
@@ -108,12 +111,12 @@ function Foot({ karya: k }: { karya: Karya }) {
           {appreciated ? "Diapresiasi" : "Apresiasi"}
         </motion.button>
         <Link
-          href={`/k/${k.id}#kritik`}
-          className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold transition-colors hover:bg-sunken hover:text-ink", k.wantsCritique ? "text-accent" : "text-muted")}
+          href={`/k/${k.id}#komentar`}
+          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold text-muted transition-colors hover:bg-sunken hover:text-ink"
         >
           <MessageSquareText className="h-[18px] w-[18px]" />
-          {k.wantsCritique ? "Beri kritik" : "Kritik"}
-          {k.critiques.length > 0 && <span className="tabular text-faint">{k.critiques.length}</span>}
+          Komentar
+          {commentCount > 0 && <span className="tabular text-faint">{commentCount}</span>}
         </Link>
         <button
           type="button"

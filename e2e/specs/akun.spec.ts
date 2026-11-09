@@ -1,40 +1,29 @@
 import { expect, test } from "../fixtures";
 
-test.describe("soft-gate menyimpan niat → onboarding → niat dijalankan", () => {
-  test("apresiasi sebagai tamu terkirim otomatis setelah onboarding", async ({ page }) => {
-    await page.goto("/k/k-gadis-payung");
-    await page.getByRole("button", { name: "Apresiasi", exact: true }).first().click();
+test.describe("soft-gate: semua cara masuk menjadi akun demo", () => {
+  for (const cara of ["Lanjut dengan Google", "Lanjut dengan Apple", "Email", "Nomor HP"]) {
+    test(`${cara} langsung masuk sebagai Zavora Demo dan niatnya dijalankan`, async ({ page }) => {
+      await page.goto("/k/k-gadis-payung");
+      await page.getByRole("button", { name: "Apresiasi", exact: true }).first().click();
+      const gate = page.getByRole("dialog", { name: "Gabung ke Zavora" });
+      await expect(gate).toContainText("Apresiasimu untuk Raka akan tersampaikan.");
+      await gate.getByRole("button", { name: cara }).click();
 
-    const gate = page.getByRole("dialog", { name: "Gabung ke Zavora" });
-    await expect(gate).toContainText("Apresiasimu untuk Raka akan tersampaikan.");
-    await gate.getByRole("button", { name: "Lanjut dengan Google" }).click();
+      await expect(page).toHaveURL(/\/k\/k-gadis-payung/);
+      await expect(page.getByText("Masuk sebagai Zavora Demo", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Diapresiasi/ })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toContainText("Zavora Demo");
+    });
+  }
 
-    await expect(page).toHaveURL(/\/kenalan/);
-    await expect(page.getByText("Niatmu tersimpan")).toBeVisible();
-
-    const lanjut = page.getByRole("button", { name: "Lanjut" });
-    await expect(lanjut).toBeDisabled();
-    await page.getByLabel("Nama panggilan (opsional)").fill("Sari");
-    await page.getByRole("button", { name: /Aku menikmati karya/ }).click();
-    await lanjut.click();
-
-    await expect(page.getByRole("heading", { name: "Karya apa yang kamu suka?" })).toBeVisible();
-    await page.getByRole("button", { name: "Ilustrasi" }).first().click();
-    await lanjut.click();
-
-    await page.getByRole("button", { name: /Menikmati & mendukung kreator/ }).click();
-    await lanjut.click();
-
-    await expect(page.getByRole("heading", { name: "Pilih Ruang pertamamu" })).toBeVisible();
-    const selesai = page.getByRole("button", { name: "Selesai, masuk" });
-    await expect(selesai).toBeDisabled();
-    await page.getByRole("button", { name: /Ilustrasi Karakter/ }).click();
-    await selesai.click();
-
-    await expect(page.getByText("Selamat datang, Sari.")).toBeVisible();
-    await expect(page.getByText("Apresiasi terkirim ke Raka ✓").first()).toBeVisible();
-    await expect(page).toHaveURL(/\/k\/k-gadis-payung/, { timeout: 15_000 });
-    await expect(page.getByRole("button", { name: /Diapresiasi/ })).toBeVisible();
+  test("komentar akun demo tersimpan setelah muat ulang", async ({ page, loginAs }) => {
+    await loginAs();
+    await page.goto("/k/k-pagi-lembang");
+    await page.getByLabel("Tulis komentar").fill("Kabutnya halus sekali.");
+    await page.getByRole("button", { name: "Kirim", exact: true }).click();
+    await expect(page.getByText("Kabutnya halus sekali.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Kabutnya halus sekali.")).toBeVisible();
   });
 
   test("tombol Kembali di onboarding mempertahankan pilihan", async ({ page }) => {

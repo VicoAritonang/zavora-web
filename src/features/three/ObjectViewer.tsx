@@ -127,7 +127,7 @@ export default function ObjectViewer({
   dark?: boolean;
 }) {
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [2.4, 1.9, 3.2], fov: 32 }} gl={{ antialias: true, alpha: true }}>
+    <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [2.4, 1.9, 3.2], fov: 32 }} gl={{ antialias: true, alpha: true }}>
       <ambientLight intensity={0.35} />
       <directionalLight position={[3, 5, 2]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
       <Environment resolution={128}>

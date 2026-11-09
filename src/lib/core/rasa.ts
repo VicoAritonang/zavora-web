@@ -34,10 +34,18 @@ export function rasaLabel(d: RasaDim) {
   return LABEL[d];
 }
 
+const norms = new WeakMap<RasaVector, number>();
+
+/** Norma per vektor cukup dihitung sekali: vektor tidak pernah berubah. */
 function norm(v: RasaVector) {
-  let s = 0;
-  for (const d of RASA_DIMS) s += v[d] * v[d];
-  return Math.sqrt(s) || 1;
+  let n = norms.get(v);
+  if (n === undefined) {
+    let s = 0;
+    for (const d of RASA_DIMS) s += v[d] * v[d];
+    n = Math.sqrt(s) || 1;
+    norms.set(v, n);
+  }
+  return n;
 }
 
 export function cosine(a: RasaVector, b: RasaVector) {
@@ -78,15 +86,25 @@ export interface Crossing {
  * Fallback ke craft yang sama hanya bila tidak ada pasangan lintas disiplin.
  */
 export function titikSilang(source: Karya, pool: Karya[], limit = 4): Crossing[] {
-  const candidates = pool
-    .filter((k) => k.id !== source.id && k.owner !== source.owner)
-    .map((k) => ({ karya: k, score: cosine(source.rasa, k.rasa), reasons: sharedReasons(source, k) }));
-  const cross = candidates.filter((c) => c.karya.craft !== source.craft).sort((a, b) => b.score - a.score);
-  return cross.slice(0, limit);
+  const top = pool
+    .filter((k) => k.id !== source.id && k.owner !== source.owner && k.craft !== source.craft)
+    .map((k) => ({ karya: k, score: cosine(source.rasa, k.rasa) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+  // Alasan paling mahal, jadi hanya dihitung untuk yang benar-benar tampil.
+  return top.map((c) => ({ ...c, reasons: sharedReasons(source, c.karya) }));
 }
 
 /** Proyeksi Mood Pad: x = dingin(−1) ↔ hangat(+1), y = tenang(−1) ↔ bergairah(+1). */
+const moodPoints = new WeakMap<RasaVector, { x: number; y: number }>();
+
 export function moodPoint(v: RasaVector): { x: number; y: number } {
+  let p = moodPoints.get(v);
+  if (!p) moodPoints.set(v, (p = computeMoodPoint(v)));
+  return p;
+}
+
+function computeMoodPoint(v: RasaVector): { x: number; y: number } {
   const energy =
     v.riuh * 1 + v.tegang * 0.8 + v.ceria * 0.7 + v.urban * 0.3 - v.tenang * 0.9 - v.sunyi * 0.8 - v.lembut * 0.5;
   const warmth =
@@ -98,7 +116,7 @@ export function moodRank(pool: Karya[], x: number, y: number) {
   return pool
     .map((k) => {
       const p = moodPoint(k.rasa);
-      return { k, d: Math.hypot(p.x - x, p.y - y) };
+      return { k, d: (p.x - x) ** 2 + (p.y - y) ** 2 };
     })
     .sort((a, b) => a.d - b.d)
     .map((r) => r.k);

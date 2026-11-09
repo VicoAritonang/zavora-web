@@ -87,6 +87,7 @@ export function executeIntent(i: Intent) {
   const key = KEY[i.type];
   if (key) useSession.getState().toggle(key, idOf(i), true);
   if (i.type === "lamar-crew") useSession.getState().apply(i.crew, i.role);
+  if (i.type === "komentar") useSession.getState().addComment(i.karyaId, i.body);
   useUI.getState().toast({ title: intentDoneCopy(i), tone: "success" });
 }
 

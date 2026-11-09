@@ -17,7 +17,7 @@ export interface MockUser {
 }
 
 export const MOCK_USER: MockUser = {
-  handle: "kamu",
+  handle: "zavora.demo",
   name: "Uji Coba",
   role: "kreator",
   crafts: ["ilustrasi", "musik"],
@@ -55,7 +55,7 @@ export function mockSession(overrides: Partial<MockSessionState> = {}): string {
     guestCrafts: [],
     ...overrides,
   };
-  return JSON.stringify({ state, version: 1 });
+  return JSON.stringify({ state, version: 2 });
 }
 
 /**

@@ -4,7 +4,7 @@ export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
 }
 
-/** PRNG deterministik (mulberry32) — karya generatif harus identik di server & klien. */
+/** PRNG deterministik (mulberry32): karya generatif harus identik di server & klien. */
 export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {

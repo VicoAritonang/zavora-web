@@ -1,7 +1,7 @@
 /**
  * Anggaran JS (plan/06 §13: JS awal landing < 170 KB gzip).
  * "Awal" = JS yang diminta sebelum event load. "Enhancement" = dimuat saat idle
- * (Logo Hidup 3D, Jev), tidak memblok paint maupun interaksi pertama.
+ * (Logo Hidup 3D, Zavai), tidak memblok paint maupun interaksi pertama.
  */
 import { chromium } from "playwright";
 const BASE = process.env.BASE ?? "http://localhost:3200";

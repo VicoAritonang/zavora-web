@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Mail, Smartphone } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { ZavoraSymbol } from "@/components/brand/Brand";
-import { gateCopy } from "@/lib/stores/intent";
+import { DEMO_NAME } from "@/lib/data/creators";
+import { executeIntent, gateCopy } from "@/lib/stores/intent";
 import { useSession } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 
@@ -21,22 +21,28 @@ function GoogleMark() {
 
 /**
  * Soft-gate kontekstual (plan/04 M1.4, plan/05 §2).
- * Copy menyesuaikan niat; niat disimpan dan dijalankan setelah onboarding.
+ * Copy menyesuaikan niat. Di showcase semua pilihan langsung masuk sebagai
+ * akun demo, lalu niat yang tertunda dijalankan di tempat.
  */
 export function SoftGate() {
   const gate = useUI((s) => s.gate);
   const close = useUI((s) => s.closeGate);
   const signIn = useSession((s) => s.signIn);
-  const router = useRouter();
+  const toast = useUI((s) => s.toast);
   const copy = gate ? gateCopy(gate) : null;
 
-  const go = (p: "google" | "apple" | "email" | "hp") => {
-    try {
-      sessionStorage.setItem("zavora-return", window.location.pathname + window.location.search);
-    } catch {}
-    signIn(p);
+  const go = () => {
+    signIn();
     close();
-    router.push("/kenalan");
+    const { pendingIntent, setPendingIntent } = useSession.getState();
+    try {
+      sessionStorage.removeItem("zavora-intent");
+    } catch {}
+    if (pendingIntent) {
+      executeIntent(pendingIntent);
+      setPendingIntent(null);
+    }
+    toast({ title: `Masuk sebagai ${DEMO_NAME}`, tone: "success" });
   };
 
   return (
@@ -52,14 +58,14 @@ export function SoftGate() {
             <button
               type="button"
               data-autofocus
-              onClick={() => go("google")}
+              onClick={go}
               className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-surface text-[15px] font-semibold transition-colors hover:bg-sunken"
             >
               <GoogleMark /> Lanjut dengan Google
             </button>
             <button
               type="button"
-              onClick={() => go("apple")}
+              onClick={go}
               className="flex h-12 w-full items-center justify-center gap-3 rounded-full bg-ink text-[15px] font-semibold text-bg transition-opacity hover:opacity-90"
             >
               <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] fill-current" aria-hidden>
@@ -70,14 +76,14 @@ export function SoftGate() {
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => go("email")}
+                onClick={go}
                 className="flex h-12 items-center justify-center gap-2 rounded-full border border-line text-sm font-semibold transition-colors hover:bg-sunken"
               >
                 <Mail className="h-4 w-4" /> Email
               </button>
               <button
                 type="button"
-                onClick={() => go("hp")}
+                onClick={go}
                 className="flex h-12 items-center justify-center gap-2 rounded-full border border-line text-sm font-semibold transition-colors hover:bg-sunken"
               >
                 <Smartphone className="h-4 w-4" /> Nomor HP
@@ -87,12 +93,12 @@ export function SoftGate() {
 
           <p className="relative mt-5 text-center text-sm text-muted">
             Sudah punya akun?{" "}
-            <button type="button" onClick={() => go("email")} className="quiet-link font-semibold text-accent">
+            <button type="button" onClick={go} className="quiet-link font-semibold text-accent">
               Masuk
             </button>
           </p>
           <div className="relative mt-6 border-t border-line pt-4 text-center text-[12.5px] text-muted">
-            Gratis. Tanpa iklan yang mengganggu. Karyamu bukan data latih AI.
+            Mode demo: pilih cara apa saja, kamu langsung masuk sebagai {DEMO_NAME}.
           </div>
         </div>
       )}

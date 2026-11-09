@@ -17,7 +17,7 @@ test.describe("detail karya", () => {
     const nilai = page.getByRole("button", { name: "Peta nilai", exact: true });
     await nilai.click();
     await expect(nilai).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator('svg g[filter*="nilai"]').first()).toBeAttached();
+    await expect(page.locator('img[style*="zv-nilai"]').first()).toBeAttached();
     await page.getByRole("button", { name: "Asli", exact: true }).click();
     await expect(nilai).toHaveAttribute("aria-pressed", "false");
   });

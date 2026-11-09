@@ -1,10 +1,41 @@
-import type { Creator } from "@/lib/core/types";
+import type { Creator, SocialLinks, SocialPlatform } from "@/lib/core/types";
+
+/** Tautan contoh. Akun ini tidak dijamin ada; kreator asli mengisi sendiri dari profil. */
+function mockLinks(handle: string, platforms: SocialPlatform[]): SocialLinks {
+  const name = handle.replace(/\./g, "");
+  const out: SocialLinks = {};
+  for (const p of platforms) {
+    if (p === "spotify") out.spotify = `https://open.spotify.com/search/${name}`;
+    if (p === "youtube") out.youtube = `https://www.youtube.com/@${name}.zavora`;
+    if (p === "instagram") out.instagram = `https://www.instagram.com/${name}.zavora`;
+    if (p === "tiktok") out.tiktok = `https://www.tiktok.com/@${name}.zavora`;
+  }
+  return out;
+}
 
 /**
  * Seed kreator untuk showcase. Di produksi, data ini datang dari Founding
  * Creators yang mengunggah lewat composer asli (plan/14 §3).
  */
+/** Semua login showcase masuk sebagai akun ini. */
+export const DEMO_HANDLE = "zavora.demo";
+export const DEMO_NAME = "Zavora Demo";
+
 export const creators: Creator[] = [
+  {
+    handle: DEMO_HANDLE,
+    name: DEMO_NAME,
+    crafts: ["desain", "ilustrasi"],
+    city: "Jakarta",
+    bio: "Akun demo untuk mencoba semua hal di Zavora.",
+    statuses: ["mau-belajar"],
+    signal: { minggu: 1, kritikBerguna: 0, proyekRilis: 0 },
+    hue: 262,
+    joined: "November 2026",
+    tools: ["Zavora"],
+    followers: 12,
+    role: "Akun demo",
+  },
   {
     handle: "raka",
     name: "Raka Pratama",
@@ -18,6 +49,7 @@ export const creators: Creator[] = [
     tools: ["Procreate", "Clip Studio", "Krita"],
     followers: 1284,
     role: "Ilustrator",
+    links: mockLinks("raka", ["instagram", "tiktok"]),
   },
   {
     handle: "dita",
@@ -32,6 +64,7 @@ export const creators: Creator[] = [
     tools: ["Ableton Live", "OP-1", "Kontakt"],
     followers: 2210,
     role: "Produser musik",
+    links: mockLinks("dita", ["spotify", "youtube", "instagram"]),
   },
   {
     handle: "nadia",
@@ -46,6 +79,7 @@ export const creators: Creator[] = [
     tools: ["Photoshop", "Procreate", "Figma"],
     followers: 5120,
     role: "Art director",
+    links: mockLinks("nadia", ["instagram", "youtube"]),
   },
   {
     handle: "bima",
@@ -60,6 +94,7 @@ export const creators: Creator[] = [
     tools: ["Godot", "Aseprite", "Blender"],
     followers: 640,
     role: "Game developer",
+    links: mockLinks("bima", ["youtube", "tiktok"]),
   },
   {
     handle: "laras",
@@ -74,6 +109,7 @@ export const creators: Creator[] = [
     tools: ["iA Writer", "Scrivener"],
     followers: 980,
     role: "Penulis",
+    links: mockLinks("laras", ["instagram"]),
   },
   {
     handle: "arif.lensa",
@@ -88,6 +124,7 @@ export const creators: Creator[] = [
     tools: ["Fujifilm X100V", "Lightroom"],
     followers: 1730,
     role: "Fotografer",
+    links: mockLinks("arif.lensa", ["instagram", "youtube"]),
   },
   {
     handle: "nadia.arsitek",
@@ -102,6 +139,7 @@ export const creators: Creator[] = [
     tools: ["SketchUp", "Revit", "Enscape"],
     followers: 2890,
     role: "Arsitek",
+    links: mockLinks("nadia.arsitek", ["instagram", "youtube"]),
   },
   {
     handle: "yoga.dev",
@@ -116,6 +154,7 @@ export const creators: Creator[] = [
     tools: ["Next.js", "Go", "Postgres"],
     followers: 1450,
     role: "Web developer",
+    links: mockLinks("yoga.dev", ["youtube"]),
   },
   {
     handle: "sekar",
@@ -130,6 +169,7 @@ export const creators: Creator[] = [
     tools: ["Canting", "Malam tawon"],
     followers: 870,
     role: "Pembatik",
+    links: mockLinks("sekar", ["instagram", "tiktok"]),
   },
   {
     handle: "fajar.3d",
@@ -144,6 +184,7 @@ export const creators: Creator[] = [
     tools: ["Blender", "Substance Painter"],
     followers: 1120,
     role: "3D artist",
+    links: mockLinks("fajar.3d", ["youtube", "instagram"]),
   },
   {
     handle: "tara",
@@ -158,6 +199,7 @@ export const creators: Creator[] = [
     tools: ["Figma", "Framer"],
     followers: 2040,
     role: "Product designer",
+    links: mockLinks("tara", ["instagram"]),
   },
   {
     handle: "rendra",
@@ -172,6 +214,7 @@ export const creators: Creator[] = [
     tools: ["DaVinci Resolve", "Sony FX3"],
     followers: 760,
     role: "Sutradara",
+    links: mockLinks("rendra", ["youtube", "instagram"]),
   },
   {
     handle: "maya",
@@ -186,6 +229,7 @@ export const creators: Creator[] = [
     tools: ["Tubuh", "Gamelan"],
     followers: 540,
     role: "Penari",
+    links: mockLinks("maya", ["instagram", "tiktok", "youtube"]),
   },
   {
     handle: "sari",
@@ -215,6 +259,7 @@ export const creators: Creator[] = [
     tools: ["Clip Studio", "Wacom"],
     followers: 1980,
     role: "Komikus",
+    links: mockLinks("galih", ["instagram", "tiktok"]),
   },
   {
     handle: "intan",
@@ -229,6 +274,7 @@ export const creators: Creator[] = [
     tools: ["Logic Pro", "Gitar"],
     followers: 890,
     role: "Komposer",
+    links: mockLinks("intan", ["spotify", "youtube"]),
   },
   {
     handle: "dimas.px",
@@ -244,6 +290,187 @@ export const creators: Creator[] = [
     tools: ["Aseprite"],
     followers: 96,
     role: "Pixel artist",
+    links: mockLinks("dimas.px", ["tiktok"]),
+  },
+  {
+    handle: "wulan.foto",
+    name: "Wulan Permatasari",
+    crafts: ["foto"],
+    city: "Labuan Bajo",
+    bio: "Memotret laut timur dan orang yang hidup dari situ.",
+    statuses: ["buka-komisi"],
+    signal: { minggu: 33, kritikBerguna: 58, proyekRilis: 5 },
+    hue: 195,
+    joined: "Oktober 2025",
+    tools: ["Sony A7 IV", "Lightroom"],
+    followers: 3120,
+    role: "Fotografer lanskap",
+    links: mockLinks("wulan.foto", ["instagram", "youtube"]),
+  },
+  {
+    handle: "putu.agung",
+    name: "Putu Agung Wiratama",
+    crafts: ["foto", "performa"],
+    city: "Denpasar",
+    bio: "Merekam upacara dan panggung Bali dari dekat, tanpa flash.",
+    statuses: ["bisa-mengajar"],
+    signal: { minggu: 28, kritikBerguna: 41, proyekRilis: 3, mengajar: 6 },
+    hue: 32,
+    joined: "November 2025",
+    tools: ["Nikon Z6 II", "Capture One"],
+    followers: 2410,
+    role: "Fotografer dokumenter",
+    links: mockLinks("putu.agung", ["instagram", "youtube", "tiktok"]),
+  },
+  {
+    handle: "reza.drone",
+    name: "Reza Mahendra",
+    crafts: ["film", "foto"],
+    city: "Jakarta",
+    bio: "Pilot drone dan editor. Kota ini paling jujur dari atas.",
+    statuses: ["buka-komisi", "cari-crew"],
+    signal: { minggu: 18, kritikBerguna: 19, proyekRilis: 7 },
+    hue: 215,
+    joined: "Januari 2026",
+    tools: ["DJI Mavic 3", "DaVinci Resolve"],
+    followers: 4380,
+    role: "Videografer",
+    links: mockLinks("reza.drone", ["youtube", "instagram", "tiktok"]),
+  },
+  {
+    handle: "mira",
+    name: "Mira Kartika",
+    crafts: ["kriya"],
+    city: "Surakarta",
+    bio: "Mendokumentasikan pembatik dan penatah wayang sebelum mereka berhenti.",
+    statuses: ["bisa-mengajar"],
+    signal: { minggu: 24, kritikBerguna: 30, proyekRilis: 4, mengajar: 9 },
+    hue: 35,
+    joined: "Desember 2025",
+    tools: ["Canting", "Pahat tatah"],
+    followers: 1690,
+    role: "Perajin",
+    links: mockLinks("mira", ["instagram", "youtube"]),
+  },
+  {
+    handle: "ina.ndapa",
+    name: "Ina Ndapa",
+    crafts: ["kriya"],
+    city: "Waingapu",
+    bio: "Tenun Sumba dari benang yang kami pintal sendiri.",
+    statuses: ["buka-komisi"],
+    signal: { minggu: 16, kritikBerguna: 12, proyekRilis: 2 },
+    hue: 12,
+    joined: "Februari 2026",
+    tools: ["Gedogan", "Mengkudu", "Nila"],
+    followers: 980,
+    role: "Penenun",
+    links: mockLinks("ina.ndapa", ["instagram", "tiktok"]),
+  },
+  {
+    handle: "hafiz",
+    name: "Hafiz Rahman",
+    crafts: ["arsitektur", "foto"],
+    city: "Padang",
+    bio: "Mengarsipkan rumah gadang dan tongkonan yang masih ditinggali.",
+    statuses: ["cari-crew"],
+    signal: { minggu: 21, kritikBerguna: 27, proyekRilis: 3 },
+    hue: 165,
+    joined: "Januari 2026",
+    tools: ["Fujifilm X-T5", "SketchUp"],
+    followers: 1240,
+    role: "Peneliti arsitektur",
+    links: mockLinks("hafiz", ["instagram", "youtube"]),
+  },
+  {
+    handle: "citra.lukis",
+    name: "Citra Dewi",
+    crafts: ["ilustrasi"],
+    city: "Ubud",
+    bio: "Melukis ulang cara lama: Kamasan, oker, dan kuas bambu.",
+    statuses: ["buka-komisi", "bisa-mengajar"],
+    signal: { minggu: 37, kritikBerguna: 74, proyekRilis: 6, mengajar: 15 },
+    hue: 18,
+    joined: "November 2025",
+    tools: ["Cat minyak", "Oker alami"],
+    followers: 3560,
+    role: "Pelukis",
+    links: mockLinks("citra.lukis", ["instagram", "youtube"]),
+  },
+  {
+    handle: "kevin.gl",
+    name: "Kevin Wijaya",
+    crafts: ["game", "tech"],
+    city: "Tangerang",
+    bio: "Game 3D yang langsung jalan di browser. Three.js dan WebGPU.",
+    statuses: ["cari-crew", "bisa-mengajar"],
+    signal: { minggu: 26, kritikBerguna: 34, proyekRilis: 8, mengajar: 12, jam: 7 },
+    hue: 225,
+    joined: "Desember 2025",
+    tools: ["Three.js", "WebGPU", "Blender"],
+    followers: 5230,
+    role: "Creative developer",
+    links: mockLinks("kevin.gl", ["youtube", "tiktok", "instagram"]),
+  },
+  {
+    handle: "nara.dev",
+    name: "Nara Putri",
+    crafts: ["tech", "3d"],
+    city: "Yogyakarta",
+    bio: "Eksperimen shader dan visual data. Sering kurang tidur.",
+    statuses: ["mau-belajar"],
+    signal: { minggu: 15, kritikBerguna: 16, proyekRilis: 5 },
+    hue: 285,
+    joined: "Februari 2026",
+    tools: ["WebGL", "TSL", "Houdini"],
+    followers: 1870,
+    role: "Creative technologist",
+    links: mockLinks("nara.dev", ["youtube", "instagram"]),
+  },
+  {
+    handle: "aldo.audio",
+    name: "Aldo Siregar",
+    crafts: ["musik"],
+    city: "Medan",
+    bio: "Mengaransemen lagu daerah untuk telinga yang tumbuh dengan lo-fi.",
+    statuses: ["cari-crew", "buka-komisi"],
+    signal: { minggu: 19, kritikBerguna: 23, proyekRilis: 6 },
+    hue: 40,
+    joined: "Januari 2026",
+    tools: ["Logic Pro", "Taganing"],
+    followers: 2760,
+    role: "Komposer",
+    links: mockLinks("aldo.audio", ["spotify", "youtube", "tiktok"]),
+  },
+  {
+    handle: "ratih.gamelan",
+    name: "Ratih Prameswari",
+    crafts: ["musik", "performa"],
+    city: "Surakarta",
+    bio: "Pengrawit generasi keempat. Karawitan bukan musik lama.",
+    statuses: ["bisa-mengajar"],
+    signal: { minggu: 29, kritikBerguna: 36, proyekRilis: 4, mengajar: 21 },
+    hue: 340,
+    joined: "Desember 2025",
+    tools: ["Gender", "Rebab"],
+    followers: 1980,
+    role: "Pengrawit",
+    links: mockLinks("ratih.gamelan", ["spotify", "youtube", "instagram"]),
+  },
+  {
+    handle: "agus.reog",
+    name: "Agus Warsono",
+    crafts: ["performa"],
+    city: "Ponorogo",
+    bio: "Memimpin paguyuban reog dan mengajari anak-anak menahan beban dengan gigi.",
+    statuses: ["cari-crew"],
+    signal: { minggu: 13, kritikBerguna: 8, proyekRilis: 2 },
+    hue: 8,
+    joined: "Maret 2026",
+    tools: ["Dadak merak", "Kendang"],
+    followers: 1120,
+    role: "Seniman reog",
+    links: mockLinks("agus.reog", ["youtube", "tiktok"]),
   },
 ];
 

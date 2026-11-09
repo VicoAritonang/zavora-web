@@ -4,23 +4,45 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Coffee, MapPin, MessageCircle } from "lucide-react";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, AvatarStack, EmptyState, Pill, StatusChip } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { CountUp, Stagger, StaggerItem } from "@/components/ui/motion";
 import { crews, ruang } from "@/lib/data/community";
-import { getCreator } from "@/lib/data/creators";
+import { DEMO_HANDLE, getCreator } from "@/lib/data/creators";
 import { karyaBy } from "@/lib/data/karya";
 import { CRAFT_LABEL, formatCount } from "@/lib/core/labels";
 import { RASA_DIMS } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
-import { useSession } from "@/lib/stores/session";
+import { useSession, type MyPost } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { rng } from "@/lib/utils";
+import { SocialLinksRow } from "./SocialLinks";
 
 type Tab = "karya" | "jejak" | "crew" | "rak" | "tentang";
+
+const NO_POSTS: MyPost[] = [];
+
+function MyPostTile({ post }: { post: MyPost }) {
+  return (
+    <div>
+      <div className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface">
+        {post.thumb ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={post.thumb} alt={post.title} className="block h-auto w-full" />
+        ) : (
+          <div className="flex aspect-square" aria-hidden>
+            {post.palette.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
+          </div>
+        )}
+      </div>
+      <p className="mt-2 truncate text-[14px] font-semibold text-ink">{post.title}</p>
+      <p className="text-[12.5px] text-muted">{CRAFT_LABEL[post.craft]} · baru tayang</p>
+    </div>
+  );
+}
 
 /** Sidik Jari Kreatif (plan/12 §3.17): dua elips dari rata-rata Vektor Rasa karya. Bukan logo yang direkolor. */
 function SidikJari({ handle }: { handle: string }) {
@@ -92,6 +114,8 @@ export function ProfileView({ handle }: { handle: string }) {
   const myCrews = crews.filter((cr) => cr.roles.some((r) => r.filledBy === handle));
   const hosted = ruang.filter((r) => r.hosts.includes(handle));
   const jejak = list.filter((k) => k.jejak);
+  const myPosts = useSession((s) => s.posts);
+  const posts = handle === DEMO_HANDLE ? myPosts : NO_POSTS;
 
   return (
     <div className="mx-auto max-w-[1100px]">
@@ -115,6 +139,7 @@ export function ProfileView({ handle }: { handle: string }) {
           </p>
           <p className="mt-3 max-w-2xl font-display text-[1.25rem] leading-snug">&ldquo;{c.bio}&rdquo;</p>
           {c.statuses.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{c.statuses.map((s) => <StatusChip key={s} status={s} />)}</div>}
+          <SocialLinksRow handle={handle} links={c.links} name={c.name} />
           {c.isNew && <p className="mt-4 text-[13px] text-success">🌱 Perjalanan dimulai {c.joined}. Sapa dia!</p>}
 
           <button type="button" onClick={() => setSignalOpen((o) => !o)} aria-expanded={signalOpen} className="mt-6 flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-y border-line py-4 text-left">
@@ -156,7 +181,7 @@ export function ProfileView({ handle }: { handle: string }) {
           value={tab}
           onChange={setTab}
           options={[
-            { value: "karya", label: <>Karya <span className="tabular text-faint">{list.length}</span></> },
+            { value: "karya", label: <>Karya <span className="tabular text-faint">{list.length + posts.length}</span></> },
             { value: "jejak", label: "Jejak" },
             { value: "crew", label: "Crew" },
             { value: "rak", label: "Rak" },
@@ -168,8 +193,9 @@ export function ProfileView({ handle }: { handle: string }) {
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-6">
           {tab === "karya" &&
-            (list.length ? (
+            (list.length + posts.length ? (
               <Stagger className="columns-2 gap-4 md:columns-3 [&>*]:mb-6">
+                {posts.map((p) => <StaggerItem key={p.id} className="break-inside-avoid"><MyPostTile post={p} /></StaggerItem>)}
                 {list.map((k, i) => (
                   <StaggerItem key={k.id} className="break-inside-avoid">
                     {i === 0 && <p className="mb-1.5 text-[11.5px] font-semibold text-accent">📌 Disematkan</p>}
@@ -188,7 +214,7 @@ export function ProfileView({ handle }: { handle: string }) {
                     <div className="grid grid-cols-4 gap-1.5">
                       {k.jejak!.map((s) => (
                         <div key={s.label} className="overflow-hidden rounded-md bg-sunken">
-                          <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} stage={s.stage} fit="cover" className="aspect-square w-full" />
+                          <KaryaArt karya={k} ratio={1} stage={s.stage} fit="cover" className="aspect-square w-full" />
                           <p className="py-1 text-center text-[10.5px] font-semibold text-muted">{s.label}</p>
                         </div>
                       ))}

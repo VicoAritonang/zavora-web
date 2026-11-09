@@ -92,15 +92,10 @@ export function Kenalan() {
   if (done) {
     return (
       <motion.div initial={{ backgroundColor: "#fbfaf7" }} animate={{ backgroundColor: "#08060f" }} transition={{ duration: 0.8 }} className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 text-center text-paper">
-        <svg viewBox="0 0 120 120" className="h-32 w-32" aria-hidden>
-          <defs>
-            <linearGradient id="kg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#4a1fd6" /><stop offset=".5" stopColor="#8a5cff" /><stop offset="1" stopColor="#f4efff" /></linearGradient>
-          </defs>
-          <g transform="rotate(-27 60 60)">
-            <motion.ellipse cx="62" cy="46" rx="40" ry="18" fill="url(#kg)" initial={{ x: 70, y: -50, opacity: 0 }} animate={{ x: [70, -6, 0], y: [-50, 4, 0], opacity: 1 }} transition={{ duration: 1.3, ease: [0.3, 0, 0, 1], times: [0, 0.75, 1] }} />
-            <motion.ellipse cx="58" cy="74" rx="40" ry="18" fill="url(#kg)" opacity=".9" initial={{ x: -70, y: 50, opacity: 0 }} animate={{ x: [-70, 6, 0], y: [50, -4, 0], opacity: 0.92 }} transition={{ duration: 1.3, ease: [0.3, 0, 0, 1], times: [0, 0.75, 1] }} />
-          </g>
-        </svg>
+        <div data-theme="dark" className="relative h-40 w-40" aria-hidden>
+          <motion.img src="/brand/symbol-dark-bottom-960.webp" alt="" className="absolute inset-0 h-full w-full" initial={{ x: -70, y: 50, opacity: 0 }} animate={{ x: [-70, 6, 0], y: [50, -4, 0], opacity: 1 }} transition={{ duration: 1.3, ease: [0.3, 0, 0, 1], times: [0, 0.75, 1] }} />
+          <motion.img src="/brand/symbol-dark-top-960.webp" alt="" className="absolute inset-0 h-full w-full" initial={{ x: 70, y: -50, opacity: 0 }} animate={{ x: [70, -6, 0], y: [-50, 4, 0], opacity: 1 }} transition={{ duration: 1.3, ease: [0.3, 0, 0, 1], times: [0, 0.75, 1] }} />
+        </div>
         <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2, duration: 0.7 }} className="mt-10 font-display text-[clamp(2rem,5vw,3.2rem)] font-light leading-tight">
           Selamat datang, {name.trim() || "kamu"}.
         </motion.p>

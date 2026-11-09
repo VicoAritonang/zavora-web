@@ -4,7 +4,7 @@ import { clientKey, memo, rateLimit } from "@/lib/ai/guard";
 import { karya } from "@/lib/data/karya";
 
 /**
- * /api/jev — perencana LLM (plan/17 §4.4).
+ * /api/jev: perencana LLM (plan/17 §4.4).
  * Kunci API hanya di server. Bila OPENROUTER_API_KEY tidak diset, rute ini
  * menjawab 503 dan klien memakai fallback aman (pencarian biasa).
  */
@@ -15,7 +15,7 @@ const Body = z.object({
   context: z.unknown().optional(),
 });
 
-const SYSTEM = `Kamu adalah Jev, pemandu di Zavora (platform kreator Indonesia).
+const SYSTEM = `Kamu adalah Zavai, pemandu di Zavora (platform kreator Indonesia).
 Kamu TIDAK menjawab dengan paragraf. Kamu menjawab dengan rencana aksi UI yang tervalidasi.
 - "say": satu baris subtitle (maks 140 karakter), Bahasa Indonesia santai.
 - "steps": aksi berurutan dari schema. Hanya pakai aksi yang ada di schema.
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-title": "Zavora Jev" },
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-title": "Zavora Zavai" },
       body: JSON.stringify({
         model: attempt < 2 ? model : (process.env.JEV_MODEL_FALLBACK ?? model),
         temperature: 0.2,

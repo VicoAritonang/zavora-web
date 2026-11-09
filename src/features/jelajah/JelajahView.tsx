@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Orbit, Pause, Play, Search, SlidersHorizontal, X } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { useDiscover } from "@/components/audio/useDiscover";
 import { Chip, Eyebrow, EmptyState } from "@/components/ui/primitives";
@@ -21,7 +22,18 @@ import type { Craft, Karya, KaryaFormat } from "@/lib/core/types";
 import { usePlayer } from "@/lib/stores/player";
 import { cn } from "@/lib/utils";
 
-const FORMATS: KaryaFormat[] = ["kanvas", "gelombang", "halaman", "cetak", "buku", "dunia", "cartridge", "alas", "repo", "layar", "lookbook", "studi-kasus", "panggung"];
+const FORMATS: KaryaFormat[] = ["kanvas", "gelombang", "halaman", "cetak", "situs", "layar", "lookbook", "panggung", "buku", "dunia", "cartridge", "alas", "repo", "studi-kasus"];
+const PAGE = 24;
+
+const haystacks = new WeakMap<Karya, string>();
+function searchable(k: Karya) {
+  let h = haystacks.get(k);
+  if (!h) {
+    const c = findCreator(k.owner);
+    haystacks.set(k, (h = `${k.title} ${k.description} ${k.tags.join(" ")} ${c?.name} ${c?.city} ${CRAFT_LABEL[k.craft]}`.toLowerCase()));
+  }
+  return h;
+}
 
 const LAYOUT_LABEL: Record<Layout, string> = {
   aliran: "Aliran",
@@ -53,6 +65,8 @@ export function JelajahView() {
   });
   const [showMood, setShowMood] = useState(!!sp.get("mood") || layout === "aliran");
   const [query, setQuery] = useState(q);
+  // Titik Mood Pad tetap responsif; penyusunan ulang grid mengalah pada input.
+  const deferredMood = useDeferredValue(mood);
 
   const set = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(sp.toString());
@@ -69,17 +83,17 @@ export function JelajahView() {
       if (formats.length && !formats.includes(k.format)) return false;
       if (crafts.length && !crafts.includes(k.craft)) return false;
       if (q) {
-        const hay = `${k.title} ${k.description} ${k.tags.join(" ")} ${findCreator(k.owner)?.name} ${findCreator(k.owner)?.city} ${CRAFT_LABEL[k.craft]}`.toLowerCase();
+        const hay = searchable(k);
         if (!q.toLowerCase().split(/\s+/).every((w) => hay.includes(w) || (w === "lucu" && k.rasa.ceria > 0.5))) return false;
       }
       return true;
     });
-    if (mood) list = moodRank(list, mood.x, mood.y);
+    if (deferredMood) list = moodRank(list, deferredMood.x, deferredMood.y);
     else if (sort === "rasa") list = moodRank(list, 0.2, -0.8);
     else if (sort === "signal") list = [...list].sort((a, b) => b.critiques.length - a.critiques.length);
     else list = [...list].sort((a, b) => a.hoursAgo - b.hoursAgo);
     return list;
-  }, [formats, crafts, q, mood, sort]);
+  }, [formats, crafts, q, deferredMood, sort]);
 
   const activeChips = [...formats.map((f) => ({ k: "format" as const, v: f, label: FORMAT_LABEL[f] })), ...crafts.map((c) => ({ k: "craft" as const, v: c, label: CRAFT_LABEL[c] })), ...(q ? [{ k: "q" as const, v: q, label: `"${q}"` }] : [])];
 
@@ -157,10 +171,10 @@ export function JelajahView() {
         )}
         <div className="min-w-0">
           {results.length === 0 ? (
-            <EmptyState title="Belum ada karya yang cocok" body="Coba lepaskan satu filter, atau tanyakan ke Jev dengan kalimat biasa." />
+            <EmptyState title="Belum ada karya yang cocok" body="Coba lepaskan satu filter, atau tanyakan ke Zavai dengan kalimat biasa." />
           ) : (
             <LayoutGroup>
-              <Results list={results} layout={layout} />
+              <Results key={`${formatParam}|${craftParam}|${q}|${sort}|${layout}`} list={results} layout={layout} />
             </LayoutGroup>
           )}
         </div>
@@ -175,14 +189,32 @@ function Results({ list, layout }: { list: Karya[]; layout: Layout }) {
   if (layout === "contact-sheet") return <ContactSheet list={list} />;
   if (layout === "daftar-putar") return <DaftarPutar list={list} />;
   if (layout === "banding") return <Banding list={list} />;
-  const big = layout === "dinding-galeri";
+  return <Masonry list={list} big={layout === "dinding-galeri"} />;
+}
+
+/** Kartu dipasang bertahap saat mendekati layar, jadi ratusan karya tidak dimuat sekaligus. */
+function Masonry({ list, big }: { list: Karya[]; big: boolean }) {
+  const [count, setCount] = useState(PAGE);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const more = count < list.length;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setCount((c) => c + PAGE), { rootMargin: "900px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, count]);
+  const shown = list.slice(0, count);
+  // Animasi susun ulang hanya sepadan selama jumlah kartunya sedikit.
+  const animated = shown.length <= PAGE * 2;
   return (
+    <>
     <div className={cn("gap-4 [&>*]:mb-6", big ? "columns-1 sm:columns-2" : "columns-2 md:columns-3 xl:columns-4")}>
-      {list.map((k) => (
-        <motion.div layout layoutId={`tile-${k.id}`} key={k.id} className="break-inside-avoid" transition={{ type: "spring", stiffness: 260, damping: 32 }}>
+      {shown.map((k) => (
+        <motion.div layout={animated} layoutId={animated ? `tile-${k.id}` : undefined} key={k.id} className="break-inside-avoid" transition={{ type: "spring", stiffness: 260, damping: 32 }}>
           {big ? (
             <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="block bg-sunken p-5 sm:p-8">
-              <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} className="block h-auto w-full shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)]" />
+              <KaryaArt karya={k} className="block h-auto w-full shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)]" />
               <p className="mt-4 font-display text-lg">{k.title}</p>
               <p className="text-[13px] text-muted">{findCreator(k.owner)?.name}</p>
             </Link>
@@ -192,6 +224,8 @@ function Results({ list, layout }: { list: Karya[]; layout: Layout }) {
         </motion.div>
       ))}
     </div>
+    {more && <div ref={sentinel} aria-hidden className="h-px" />}
+    </>
   );
 }
 
@@ -208,7 +242,7 @@ function RakBuku({ list }: { list: Karya[] }) {
           return (
             <motion.div key={k.id} layoutId={`tile-${k.id}`} onPointerEnter={() => setHover(k.id)} animate={{ y: open ? -26 : 0, width: open ? 170 : w }} transition={{ type: "spring", stiffness: 260, damping: 26 }} className="relative shrink-0" style={{ height: 230 + (i % 3) * 18 }}>
               <Link href={k.format === "buku" ? `/imersif/buku/${k.id}` : `/k/${k.id}`} data-jev={`karya-${k.id}`} className="absolute inset-0 overflow-hidden rounded-[3px] shadow-[4px_0_10px_rgba(0,0,0,0.25)]">
-                <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.id === "b-kos-angker" ? ["#0b0817", "#2f2750", "#f2c46d", "#ef8354", "#c9b8ff"] : k.palette} ratio={0.6} fit="cover" className="h-full w-full" />
+                {k.id === "b-kos-angker" ? <Artwork scene={k.art.scene} seed={k.art.seed} palette={["#0b0817", "#2f2750", "#f2c46d", "#ef8354", "#c9b8ff"]} ratio={0.6} fit="cover" className="h-full w-full" /> : <KaryaArt karya={k} ratio={0.6} fit="cover" sizes="170px" className="h-full w-full" />}
                 <div className={cn("absolute inset-0 flex items-center justify-center bg-black/35 transition-opacity", open && "opacity-0")}>
                   <span className="whitespace-nowrap font-display text-[14px] font-bold text-white [writing-mode:vertical-rl]">{k.title}</span>
                 </div>
@@ -233,7 +267,7 @@ function Etalase({ list }: { list: Karya[] }) {
         <motion.div key={k.id} layoutId={`tile-${k.id}`} className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
           <div className="grid md:grid-cols-[1.4fr_1fr]">
             <Link href={`/imersif/dunia/${k.dunia?.manifestId}`} data-jev={`karya-${k.id}`} className="group relative block aspect-[16/10] overflow-hidden">
-              <Artwork scene="house" seed={k.art.seed} palette={k.palette} ratio={16 / 10} fit="cover" className="h-full w-full transition-transform duration-[2s] group-hover:scale-105" />
+              <KaryaArt karya={k} ratio={16 / 10} fit="cover" className="h-full w-full transition-transform duration-[2s] group-hover:scale-105" />
               <span className="absolute bottom-4 left-4 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent shadow-glow">Masuk ▸</span>
             </Link>
             <div className="flex flex-col p-6">
@@ -241,7 +275,7 @@ function Etalase({ list }: { list: Karya[] }) {
               <p className="mt-2 font-display text-2xl">{k.title}</p>
               <p className="mt-2 text-[14px] text-muted">{k.description}</p>
               <FloorplanMini className="mt-5 h-28 w-40 self-start rounded-lg border border-line bg-sunken p-2" />
-              <p className="tabular mt-auto pt-4 text-[13px] text-muted">3 kamar · {k.dunia?.area} m² · {k.dunia?.location} · {findCreator(k.owner)?.name}</p>
+              <p className="tabular mt-auto pt-4 text-[13px] text-muted">{k.dunia?.rooms} ruang · {k.dunia?.area} m² · {k.dunia?.location} · {findCreator(k.owner)?.name}</p>
             </div>
           </div>
         </motion.div>
@@ -261,9 +295,13 @@ function ContactSheet({ list }: { list: Karya[] }) {
   return (
     <div className="rounded-[var(--radius-lg)] bg-[#141018] p-4">
       <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-6">
-        {photos.flatMap((k) => [0, 1, 2].map((j) => ({ k, j }))).map(({ k, j }) => (
+        {photos.flatMap((k) => (k.media?.img ? [0] : [0, 1, 2]).map((j) => ({ k, j }))).map(({ k, j }) => (
           <Link key={`${k.id}-${j}`} href={`/k/${k.id}`} className="group relative aspect-[3/2] overflow-hidden border border-white/10">
-            <Artwork scene={k.art.scene} seed={k.art.seed + j * 31} palette={k.palette} ratio={3 / 2} fit="cover" className="h-full w-full grayscale-[0.2] transition-[filter] group-hover:grayscale-0" grain={false} />
+            {k.media?.img ? (
+              <KaryaArt karya={k} ratio={3 / 2} fit="cover" sizes="200px" className="h-full w-full grayscale-[0.2] transition-[filter] group-hover:grayscale-0" />
+            ) : (
+              <Artwork scene={k.art.scene} seed={k.art.seed + j * 31} palette={k.palette} ratio={3 / 2} fit="cover" className="h-full w-full grayscale-[0.2] transition-[filter] group-hover:grayscale-0" grain={false} />
+            )}
             <span className="tabular absolute bottom-0.5 left-1 font-mono text-[9px] text-[#f2c46d]">{String(j + 1).padStart(2, "0")}A</span>
           </Link>
         ))}
@@ -291,7 +329,7 @@ function DaftarPutar({ list }: { list: Karya[] }) {
             <Seen id={k.id} />
             <span className="tabular w-5 text-center text-[13px] text-muted">{i + 1}</span>
             <button type="button" data-jev={`play-${k.id}`} onClick={() => toggle(k)} aria-label={on ? "Jeda" : `Putar ${k.title}`} className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md">
-              <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+              <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
               <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white">{on ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}</span>
             </button>
             <div className="min-w-0 flex-1">
@@ -316,7 +354,7 @@ function Banding({ list }: { list: Karya[] }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {pair.map((k) => (
           <motion.div key={k.id} layoutId={`tile-${k.id}`} className="rounded-[var(--radius-lg)] bg-sunken p-4">
-            <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} lens={lens ? "nilai" : "none"} className="block h-auto w-full" />
+            <KaryaArt karya={k} lens={lens ? "nilai" : "none"} className="block h-auto w-full" />
             <p className="mt-3 font-semibold">{k.title}</p>
             <p className="text-[13px] text-muted">{findCreator(k.owner)?.name}</p>
           </motion.div>

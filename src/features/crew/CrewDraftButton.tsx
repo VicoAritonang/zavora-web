@@ -3,7 +3,7 @@
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
-/** Crew Blueprint (plan/12 §3.11) lewat Jev: satu kalimat niat → draf slot peran. */
+/** Crew Blueprint (plan/12 §3.11) lewat Zavai: satu kalimat niat → draf slot peran. */
 export function CrewDraftButton() {
   return (
     <Button

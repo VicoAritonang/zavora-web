@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { Countdown } from "@/components/feed/CommunityCards";
 import { AppShell } from "@/components/shell/AppShell";
 import { Eyebrow, Pill } from "@/components/ui/primitives";
@@ -44,7 +44,7 @@ export default function JamIndex() {
                 <div className="grid grid-cols-3 gap-1.5 self-center sm:w-64">
                   {(entries.length ? entries : karya.slice(0, 3)).slice(0, 6).map((k, i) => (
                     <div key={k.id} className="aspect-square overflow-hidden rounded-lg transition-transform duration-500 ease-[var(--ease-emphasized)] group-hover:-translate-y-1 group-hover:rotate-[-2deg]" style={{ transitionDelay: `${i * 45}ms` }}>
-                      <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full transition-transform duration-700 group-hover:scale-110" grain={false} />
+                      <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full transition-transform duration-700 group-hover:scale-110" grain={false} />
                     </div>
                   ))}
                 </div>

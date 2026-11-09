@@ -16,7 +16,7 @@ page.on("pageerror", (e) => errors.push(e.message));
 const seen = (text, timeout = 6000) => page.getByText(text).first().waitFor({ state: "visible", timeout }).then(() => true, () => false);
 
 async function jev(text) {
-  // tekan ulang sampai bilah Jev muncul (halaman mungkin belum selesai hidrasi)
+  // tekan ulang sampai bilah Zavai muncul (halaman mungkin belum selesai hidrasi)
   for (let i = 0; i < 20 && !(await page.locator("#jev-input").isVisible()); i++) {
     await page.keyboard.press("Control+k");
     await page.waitForTimeout(400);
@@ -25,24 +25,24 @@ async function jev(text) {
   await page.keyboard.press("Enter");
 }
 
-// 1. Jev menggerakkan web: "aku mau lihat-lihat rumah"
+// 1. Zavai menggerakkan web: "aku mau lihat-lihat rumah"
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await jev("aku mau lihat-lihat rumah");
 await page.waitForURL(/\/jelajah\?.*layout=etalase-maket/, { timeout: 15000 }).catch(() => {});
-check("Jev: rumah → Jelajah etalase maket", /layout=etalase-maket/.test(page.url()) && /format=dunia/.test(page.url()), page.url());
-check("Jev: subtitle satu baris tampil", await seen("Menampilkan rumah"));
+check("Zavai: rumah → Jelajah etalase maket", /layout=etalase-maket/.test(page.url()) && /format=dunia/.test(page.url()), page.url());
+check("Zavai: subtitle satu baris tampil", await seen("Menampilkan rumah"));
 
-// 2. Jev di dalam rumah: schema dinamis dari manifest
+// 2. Zavai di dalam rumah: schema dinamis dari manifest
 await page.goto(BASE + "/imersif/dunia/rumah-dago", { waitUntil: "networkidle" });
 await page.waitForTimeout(5000); // animasi masuk dari udara
 await jev("bawa aku ke dapur, jam 5 sore");
 await page.waitForTimeout(14000); // ±13 m lewat pintu depan, void, lalu dapur (renderer software ±3 fps)
 const sunText = await page.locator('[data-jev="dunia-setSun"] .tabular').first().textContent();
-check("Jev Dunia: matahari bergerak ke 17.00", sunText?.trim() === "17.00", sunText ?? "");
+check("Zavai Dunia: matahari bergerak ke 17.00", sunText?.trim() === "17.00", sunText ?? "");
 const kitchenActive = await page.locator('[data-jev="dunia-goToRoom"] button', { hasText: "Dapur & makan" }).getAttribute("class");
-check("Jev Dunia: berjalan sampai dapur", !!kitchenActive?.includes("border-lavender"), kitchenActive ?? "");
+check("Zavai Dunia: berjalan sampai dapur", !!kitchenActive?.includes("border-lavender"), kitchenActive ?? "");
 await jev("bawa aku ke kolam renang");
-check("Jev Dunia: tidak mengarang ruangan", await seen("Rumah ini tidak punya kolam"));
+check("Zavai Dunia: tidak mengarang ruangan", await seen("Rumah ini tidak punya kolam"));
 
 // 3. Soft-gate menyimpan niat → onboarding → apresiasi terkirim otomatis
 await page.goto(BASE + "/k/k-gadis-payung", { waitUntil: "networkidle" });

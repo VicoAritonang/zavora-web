@@ -4,22 +4,21 @@ import type { AudioMeta } from "@/lib/core/types";
 import { rng } from "@/lib/utils";
 
 /**
- * Mesin musik prosedural (WebAudio). Showcase tidak menyertakan file audio,
- * jadi setiap karya Gelombang "dimainkan" dari metadata-nya (BPM, kunci,
- * progresi, timbre). Di produksi, kelas ini diganti <audio> + HLS dari Mux;
- * antarmuka (play/pause/seek/stem) tetap sama.
+ * Mesin musik: karya dengan `audio.src` diputar dari rekaman aslinya, sisanya
+ * "dimainkan" prosedural dari metadata (BPM, kunci, progresi, timbre). Kalau
+ * rekaman gagal dimuat, lagu lanjut di mesin prosedural supaya tidak hening.
  */
 
 export type Stem = "Drum" | "Bass" | "Keys" | "Vokal";
 
 const PROGRESSIONS: number[][][] = [
-  // 0: A minor — Am7 Fmaj7 Cmaj7 G6
+  // 0: A minor, Am7 Fmaj7 Cmaj7 G6
   [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 64]],
-  // 1: D major — D Bm7 Gmaj7 A
+  // 1: D major, D Bm7 Gmaj7 A
   [[50, 54, 57, 62], [47, 50, 54, 57], [43, 47, 50, 54], [45, 49, 52, 57]],
-  // 2: F minor — Fm Db Ab Eb
+  // 2: F minor, Fm Db Ab Eb
   [[53, 56, 60, 65], [49, 53, 56, 61], [44, 48, 51, 56], [51, 55, 58, 63]],
-  // 3: G major — G Em C D
+  // 3: G major, G Em C D
   [[55, 59, 62, 67], [52, 55, 59, 64], [48, 52, 55, 60], [50, 54, 57, 62]],
 ];
 
@@ -47,6 +46,9 @@ export class Synth {
   private offset = 0;
   private nextTime = 0;
   private step = 0;
+  private audioEl: HTMLAudioElement | null = null;
+  private streamGain!: GainNode;
+  private streaming = false;
   playing = false;
 
   private ensure() {
@@ -66,6 +68,9 @@ export class Synth {
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 256;
     this.master.connect(this.filter).connect(comp).connect(this.analyser).connect(ctx.destination);
+    this.streamGain = ctx.createGain();
+    this.streamGain.gain.value = 0.9;
+    this.streamGain.connect(this.analyser);
     for (const s of ["Drum", "Bass", "Keys", "Vokal"] as Stem[]) {
       const g = ctx.createGain();
       g.connect(this.master);
@@ -79,14 +84,61 @@ export class Synth {
   }
 
   get position() {
+    if (this.streaming && this.audioEl) return this.audioEl.currentTime;
     if (!this.ctx || !this.playing) return this.offset;
     return this.offset + (this.ctx.currentTime - this.startedAt);
+  }
+
+  private element(ctx: AudioContext) {
+    if (this.audioEl) return this.audioEl;
+    const a = new Audio();
+    a.crossOrigin = "anonymous";
+    a.preload = "auto";
+    ctx.createMediaElementSource(a).connect(this.streamGain);
+    a.addEventListener("ended", () => {
+      this.playing = false;
+      this.streaming = false;
+      this.offset = this.meta?.durationSec ?? 0;
+      this.onEnd?.();
+    });
+    a.addEventListener("error", () => {
+      if (!this.streaming || !this.meta) return;
+      this.streaming = false;
+      this.play({ ...this.meta, src: undefined }, this.seed, this.offset);
+    });
+    this.audioEl = a;
+    return a;
+  }
+
+  private playStream(meta: AudioMeta, ctx: AudioContext, from: number) {
+    const a = this.element(ctx);
+    this.crackle?.stop();
+    this.crackle = null;
+    this.master.gain.cancelScheduledValues(ctx.currentTime);
+    this.master.gain.setValueAtTime(0.0001, ctx.currentTime);
+    if (a.src !== meta.src) a.src = meta.src!;
+    this.streaming = true;
+    this.playing = true;
+    this.offset = from;
+    const start = () => {
+      a.currentTime = from;
+      void a.play().catch(() => {});
+    };
+    if (a.readyState >= 1) start();
+    else a.addEventListener("loadedmetadata", start, { once: true });
   }
 
   play(meta: AudioMeta, seed: number, from = 0) {
     const ctx = this.ensure();
     void ctx.resume();
     this.stopScheduler();
+    this.seed = seed;
+    if (meta.src) {
+      this.meta = meta;
+      return this.playStream(meta, ctx, from);
+    }
+    if (this.streaming) this.audioEl?.pause();
+    this.streaming = false;
     this.meta = meta;
     this.seed = seed;
     this.offset = from;
@@ -107,6 +159,11 @@ export class Synth {
     if (!this.ctx) return;
     this.offset = this.position;
     this.playing = false;
+    if (this.streaming) {
+      this.audioEl?.pause();
+      this.streaming = false;
+      return;
+    }
     this.stopScheduler();
     const t = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(t);
@@ -117,7 +174,10 @@ export class Synth {
 
   seek(sec: number) {
     if (!this.meta) return;
-    if (this.playing) this.play(this.meta, this.seed, sec);
+    if (this.streaming && this.audioEl) {
+      this.audioEl.currentTime = sec;
+      this.offset = sec;
+    } else if (this.playing) this.play(this.meta, this.seed, sec);
     else this.offset = sec;
   }
 
@@ -209,7 +269,7 @@ export class Synth {
       if (section > 0 || meta.timbre === "keroncong") this.hat(t, inBar % 2 === 0 ? 0.05 : 0.025);
     }
 
-    // "Vokal" — lead sederhana dari pentatonik, hanya di bagian tengah
+    // "Vokal": lead sederhana dari pentatonik, hanya di bagian tengah
     if (section === 1 || section === 2) {
       const scale = PENTA[meta.progression % PENTA.length];
       if (r() > (section === 2 ? 0.45 : 0.62)) {

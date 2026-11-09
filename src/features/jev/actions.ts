@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 /**
- * Registry aksi Jev (plan/17 §4).
+ * Registry aksi Zavai (plan/17 §4).
  * Satu sumber kebenaran: schema Zod → JSON Schema untuk model, validasi di
  * server & klien, tipe TypeScript untuk executor (dicek kelengkapannya).
  */
 
 export const Format = z.enum([
   "kanvas", "panel", "cetak", "gelombang", "layar", "halaman", "repo",
-  "cartridge", "alas", "studi-kasus", "lookbook", "panggung", "buku", "dunia",
+  "cartridge", "alas", "studi-kasus", "lookbook", "panggung", "buku", "dunia", "situs",
 ]);
 
 export const Layout = z.enum([
@@ -87,7 +87,7 @@ export interface DuniaManifestLite {
 
 /**
  * Schema dibangun dari manifest rumah yang sedang dibuka. `roomId` adalah
- * enum ruangan yang BENAR-BENAR ada, jadi Jev tidak bisa mengarang "kolam".
+ * enum ruangan yang BENAR-BENAR ada, jadi Zavai tidak bisa mengarang "kolam".
  */
 export function duniaSteps(m: DuniaManifestLite) {
   const RoomId = z.enum(m.rooms.map((r) => r.id) as [string, ...string[]]);

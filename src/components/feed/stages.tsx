@@ -2,18 +2,22 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, BookOpen, Gamepad2, Maximize2, Pause, Play, RotateCcw, Sun } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, BookOpen, Gamepad2, Globe2, Maximize2, Pause, Play, RotateCcw, Sun } from "lucide-react";
 import { Artwork } from "@/components/art/Artwork";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { ComicPanel } from "@/components/art/Comic";
 import { Waveform } from "@/components/audio/Waveform";
 import { useDiscover } from "@/components/audio/useDiscover";
+import { findCreator } from "@/lib/data/creators";
+import { karyaBy } from "@/lib/data/karya";
 import { formatDuration } from "@/lib/core/labels";
 import type { Karya } from "@/lib/core/types";
 import { usePlayer } from "@/lib/stores/player";
 import { cn } from "@/lib/utils";
 import { WebGLGate } from "@/components/three/WebGLGate";
 import { readProgress } from "@/features/buku/progress";
+import { FLOORPLAN_VIEWBOX, manifest } from "@/features/dunia/manifest";
 import { CheckoutAfter, CheckoutBefore } from "./CaseMock";
 
 const ObjectViewer = dynamic(() => import("@/features/three/ObjectViewer"), { ssr: false, loading: () => <div className="skeleton h-full w-full rounded-xl" /> });
@@ -23,11 +27,27 @@ const MiniGame = dynamic(() => import("@/features/sandbox/MiniGame"), { ssr: fal
 export interface StageProps {
   karya: Karya;
   active: boolean;
+  /** halaman detail: boleh memuat aset berat seperti model 3D */
+  live?: boolean;
 }
 
-const art = (k: Karya, extra?: Partial<React.ComponentProps<typeof Artwork>>) => (
-  <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} title={k.title} className="block h-auto w-full" {...extra} />
+const art = (k: Karya, extra?: Partial<React.ComponentProps<typeof KaryaArt>>) => (
+  <KaryaArt karya={k} title={k.title} className="block h-auto w-full" {...extra} />
 );
+
+/** Benar bila kartu tetap aktif sebentar. Yang berat baru dipasang saat orang berhenti, bukan saat melintas. */
+function useDwell(active: boolean, ms = 800) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setTimeout(() => setOn(true), ms);
+    return () => {
+      window.clearTimeout(t);
+      setOn(false);
+    };
+  }, [active, ms]);
+  return on;
+}
 
 // ── 3.1 Kanvas ──────────────────────────────────────────────────────
 export function KanvasStage({ karya: k, active }: StageProps) {
@@ -74,7 +94,7 @@ export function GelombangStage({ karya: k }: StageProps) {
     <div ref={seen} className={cn("rounded-[14px] border border-line p-4 transition-[box-shadow,background-color] duration-700", isPlaying ? "bg-tint/60 shadow-[0_0_0_1px_var(--accent),0_18px_40px_-18px_rgba(107,53,255,0.5)]" : "bg-surface")}>
       <div className="flex items-center gap-4">
         <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="relative h-[88px] w-[88px] shrink-0 overflow-hidden rounded-lg shadow-md">
-          <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={1} fit="cover" className="h-full w-full" />
+          <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" />
           {isPlaying && <span className="absolute inset-0 rounded-lg ring-2 ring-inset ring-white/50" />}
         </Link>
         <div className="min-w-0 flex-1">
@@ -140,10 +160,10 @@ export function CetakStage({ karya: k }: StageProps) {
       </p>
       {p.series && (
         <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar" aria-label="Lembar kontak seri">
-          {Array.from({ length: p.series }, (_, i) => (
-            <div key={i} className={cn("h-10 w-14 shrink-0 overflow-hidden border border-white/20", i === 2 && "ring-2 ring-lavender")}>
-              <Artwork scene="street" seed={k.art.seed + i * 31} palette={k.palette} ratio={3 / 2} fit="cover" className="h-full w-full" grain={false} />
-            </div>
+          {karyaBy(k.owner).filter((x) => x.format === "cetak").slice(0, p.series).map((x) => (
+            <Link key={x.id} href={`/k/${x.id}`} className={cn("h-10 w-14 shrink-0 overflow-hidden border border-white/20", x.id === k.id && "ring-2 ring-lavender")}>
+              <KaryaArt karya={x} ratio={3 / 2} fit="cover" sizes="56px" className="h-full w-full" />
+            </Link>
           ))}
         </div>
       )}
@@ -152,6 +172,24 @@ export function CetakStage({ karya: k }: StageProps) {
 }
 
 // ── 3.5 Layar ───────────────────────────────────────────────────────
+/** Pratinjau bisu hanya untuk kartu aktif, setelah jeda singkat: scroll cepat tidak mengunduh apa pun. */
+function VideoPreview({ karya: k, active }: StageProps) {
+  const dwell = useDwell(active);
+  const [failed, setFailed] = useState(false);
+  const url = k.media?.video;
+  if (!dwell || !url || failed) return null;
+  return <video src={url.replace(".720p.", ".480p.")} muted loop autoPlay playsInline preload="none" disablePictureInPicture aria-hidden onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />;
+}
+
+/** Pemutar penuh di halaman detail. */
+export function VideoViewer({ karya: k }: { karya: Karya }) {
+  return (
+    <div className="overflow-hidden rounded-[var(--radius-lg)] bg-black">
+      <video src={k.media!.video} poster={`/mock/${k.id}-1280.webp`} controls playsInline preload="metadata" className="block max-h-[78vh] w-full" aria-label={k.title} />
+    </div>
+  );
+}
+
 export function LayarStage({ karya: k, active }: StageProps) {
   const v = k.video!;
   return (
@@ -159,7 +197,8 @@ export function LayarStage({ karya: k, active }: StageProps) {
       <div className="relative py-[6%]">
         <div className="relative overflow-hidden" style={{ aspectRatio: "2.39" }}>
           <div className={cn("absolute inset-0 transition-transform duration-[6000ms] ease-linear", active ? "scale-[1.12] translate-x-[-3%]" : "scale-100")}>
-            <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={2.39} fit="cover" className="h-full w-full" />
+            <KaryaArt karya={k} ratio={2.39} fit="cover" className="h-full w-full" />
+            <VideoPreview karya={k} active={active} />
           </div>
           {active && <span className="absolute left-3 top-3 rounded bg-black/60 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-white">Pratinjau · tanpa suara</span>}
           <span className="absolute inset-0 flex items-center justify-center">
@@ -326,10 +365,11 @@ export function AlasStage({ karya: k, active }: StageProps) {
   const m = k.model!;
   const [wire, setWire] = useState(false);
   const [touched, setTouched] = useState(false);
+  const dwell = useDwell(active);
   return (
     <div className="relative overflow-hidden rounded-[14px] bg-[radial-gradient(120%_90%_at_50%_10%,var(--surface),var(--surface-sunken))]">
       <div className="relative h-[300px]" onPointerDown={() => setTouched(true)}>
-        {active || touched ? (
+        {dwell || touched ? (
           <WebGLGate fallback={<AlasFallback karya={k} />}>
             <ObjectViewer shape={m.shape} wire={wire} />
           </WebGLGate>
@@ -387,27 +427,33 @@ export function StudiKasusStage({ karya: k }: StageProps) {
 
 // ── 3.11 Lookbook ───────────────────────────────────────────────────
 export function LookbookStage({ karya: k }: StageProps) {
-  const [loupe, setLoupe] = useState<{ x: number; y: number } | null>(null);
+  const [loupe, setLoupe] = useState(false);
+  const lens = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
   const kr = k.kriya!;
   return (
     <div className="grid gap-4 rounded-[14px] bg-sunken p-3 sm:grid-cols-[1.1fr_1fr] sm:p-4">
       <div
         className="relative cursor-zoom-in overflow-hidden rounded-[8px]"
+        onPointerEnter={() => setLoupe(true)}
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          setLoupe({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+          const x = (e.clientX - r.left) / r.width;
+          const y = (e.clientY - r.top) / r.height;
+          if (lens.current) lens.current.style.cssText = `left:${x * 100}%;top:${y * 100}%`;
+          if (inner.current) inner.current.style.transform = `translate(${-x * 100}%, ${-y * 100}%) translate(64px, 64px)`;
         }}
-        onPointerLeave={() => setLoupe(null)}
+        onPointerLeave={() => setLoupe(false)}
         data-jev={`karya-${k.id}`}
       >
         {art(k)}
         {loupe && (
           <div
+            ref={lens}
             className="pointer-events-none absolute h-32 w-32 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border-[3px] border-white shadow-[0_10px_30px_rgba(0,0,0,0.4)]"
-            style={{ left: `${loupe.x * 100}%`, top: `${loupe.y * 100}%` }}
           >
-            <div className="absolute" style={{ width: "360%", left: `${-loupe.x * 360 + 50}%`, top: `calc(${-loupe.y * 100 * 3.6}% * ${1 / k.art.ratio} + 50%)` }}>
-              <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={k.art.ratio} className="h-auto w-full" />
+            <div ref={inner} className="absolute left-0 top-0 w-[480px] will-change-transform">
+              <KaryaArt karya={k} sizes="480px" className="block h-auto w-full" />
             </div>
           </div>
         )}
@@ -433,7 +479,8 @@ export function PanggungStage({ karya: k, active }: StageProps) {
     <div className="flex gap-4 rounded-[14px] bg-night p-4 text-paper">
       <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="relative w-[44%] shrink-0 overflow-hidden rounded-lg" style={{ aspectRatio: "9/16" }}>
         <div className={cn("absolute inset-0 transition-transform duration-[5000ms]", active && "scale-110")}>
-          <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={9 / 16} fit="cover" className="h-full w-full" />
+          <KaryaArt karya={k} ratio={9 / 16} fit="cover" className="h-full w-full" />
+          <VideoPreview karya={k} active={active} />
         </div>
         <div className="absolute inset-0 bg-[radial-gradient(60%_45%_at_50%_55%,transparent,rgba(0,0,0,0.85))]" />
         <span className="tabular absolute bottom-2 right-2 rounded bg-black/60 px-1.5 font-mono text-[11px]">{k.video?.duration}</span>
@@ -441,9 +488,13 @@ export function PanggungStage({ karya: k, active }: StageProps) {
       <div className="flex min-w-0 flex-col py-1">
         <p className="eyebrow text-lavender">Daftar pemeran</p>
         <dl className="mt-3 space-y-2.5 text-[13px]">
-          <div><dt className="text-white/50">Koreografer & penari</dt><dd className="font-semibold">Maya Lestari</dd></div>
-          <div><dt className="text-white/50">Gamelan</dt><dd className="font-semibold">Sanggar Semara Ratih</dd></div>
-          <div><dt className="text-white/50">Tata cahaya</dt><dd className="font-semibold">Komang Arya</dd></div>
+          <div><dt className="text-white/50">Koreografer & penari</dt><dd className="font-semibold">{findCreator(k.owner)?.name}</dd></div>
+          {k.id === "p-tari-sunyi" && (
+            <>
+              <div><dt className="text-white/50">Gamelan</dt><dd className="font-semibold">Sanggar Semara Ratih</dd></div>
+              <div><dt className="text-white/50">Tata cahaya</dt><dd className="font-semibold">Komang Arya</dd></div>
+            </>
+          )}
         </dl>
         <p className="mt-auto pt-4 text-[13px] leading-relaxed text-white/70">{k.description}</p>
       </div>
@@ -483,7 +534,7 @@ export function BukuStage({ karya: k }: StageProps) {
           </div>
           {/* sampul */}
           <div className="absolute inset-0 origin-left overflow-hidden rounded-r-[3px] shadow-[6px_10px_30px_-8px_rgba(0,0,0,0.45)] transition-transform duration-700 ease-[var(--ease-emphasized)] [backface-visibility:hidden] group-hover:[transform:rotateY(-32deg)]">
-            <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.id === "b-kos-angker" ? ["#0b0817", "#2f2750", "#f2c46d", "#ef8354", "#c9b8ff"] : k.palette} ratio={150 / 220} fit="cover" className="h-full w-full" />
+            {k.id === "b-kos-angker" ? <Artwork scene={k.art.scene} seed={k.art.seed} palette={["#0b0817", "#2f2750", "#f2c46d", "#ef8354", "#c9b8ff"]} ratio={150 / 220} fit="cover" className="h-full w-full" /> : <KaryaArt karya={k} ratio={150 / 220} fit="cover" sizes="150px" className="h-full w-full" />}
             <div className="absolute inset-x-0 top-4 text-center">
               <p className="font-display text-[22px] font-black uppercase leading-none text-[#f2c46d] drop-shadow-[0_2px_0_#000]">{k.title}</p>
             </div>
@@ -516,16 +567,14 @@ export function BukuStage({ karya: k }: StageProps) {
 }
 
 // ── 3.14 Dunia ──────────────────────────────────────────────────────
-export function DuniaStage({ karya: k, active }: StageProps) {
+export function DuniaStage({ karya: k, active, live }: StageProps) {
   const d = k.dunia!;
+  const dwell = useDwell(active);
+  const poster = <KaryaArt karya={k} ratio={16 / 10} fit="cover" sizes="(max-width: 768px) 100vw, 860px" className="h-full w-full" title={k.title} />;
   return (
     <div className="overflow-hidden rounded-[14px] border border-line">
       <div className="relative h-[280px] bg-[#e6eef0] sm:h-[320px]">
-        {active ? (
-          <WebGLGate fallback={<Artwork scene="house" seed={k.art.seed} palette={k.palette} ratio={16 / 10} fit="cover" className="h-full w-full" />}>
-            <DuniaMini />
-          </WebGLGate>
-        ) : <Artwork scene="house" seed={k.art.seed} palette={k.palette} ratio={16 / 10} fit="cover" className="h-full w-full" />}
+        {live && dwell ? <WebGLGate fallback={poster}><DuniaMini /></WebGLGate> : poster}
         <FloorplanMini className="absolute bottom-3 right-3 h-[74px] w-[104px] rounded-lg border border-line bg-surface/90 p-1.5 shadow-md backdrop-blur" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-surface/85 px-2.5 py-1 text-[11.5px] font-semibold backdrop-blur">
           <Sun className="h-3.5 w-3.5 text-warning" /> Matahari nyata · {d.location}
@@ -533,7 +582,7 @@ export function DuniaStage({ karya: k, active }: StageProps) {
       </div>
       <div className="flex flex-wrap items-center gap-3 bg-surface px-4 py-3">
         <span className="tabular text-[13px] text-muted">
-          3 kamar · {d.area} m² · {d.location}
+          {d.rooms} ruang · {d.area} m² · {d.location}
         </span>
         <Link href={`/imersif/dunia/${d.manifestId}`} data-jev={`karya-${k.id}`} className="ml-auto inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent shadow-glow">
           <Maximize2 className="h-4 w-4" /> Masuk ▸
@@ -544,25 +593,95 @@ export function DuniaStage({ karya: k, active }: StageProps) {
 }
 
 export function FloorplanMini({ className, highlight }: { className?: string; highlight?: string }) {
-  // denah dari manifest yang sama (x: −7..7, z: −5..7)
-  const rooms = useMemo(
-    () => [
-      { id: "ruang-tamu", r: [-7, 0, -1, 5] },
-      { id: "void", r: [-1, 1, 2, 5] },
-      { id: "dapur", r: [2, 0, 7, 5] },
-      { id: "lorong", r: [-1, -2, 3, 1] },
-      { id: "kamar-utama", r: [-7, -5, -1, 0] },
-      { id: "kamar-anak", r: [3, -5, 7, 0] },
-      { id: "kamar-mandi", r: [-1, -5, 3, -2] },
-    ],
-    [],
-  );
   return (
-    <svg viewBox="-7.5 -5.5 15 11" className={className} aria-label="Denah mini">
-      {rooms.map(({ id, r }) => (
-        <rect key={id} x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]} fill={highlight === id ? "var(--accent)" : "var(--surface-tint)"} fillOpacity={highlight === id ? 0.5 : 1} stroke="var(--text)" strokeWidth={0.12} />
+    <svg viewBox={FLOORPLAN_VIEWBOX} className={className} aria-label="Denah mini">
+      {manifest.rooms.map(({ id, rect: r }) => (
+        <rect key={id} x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]} fill={highlight === id ? "var(--accent)" : "var(--surface-tint)"} fillOpacity={highlight === id ? 0.5 : 1} stroke="var(--text)" strokeWidth={0.07} />
       ))}
     </svg>
+  );
+}
+
+// ── Karya web ───────────────────────────────────────────────────────
+function SiteBar({ site }: { site: NonNullable<Karya["site"]> }) {
+  return (
+    <div className="flex items-center gap-2 border-b border-white/10 bg-[#141022] px-3 py-2 font-mono text-[11.5px] text-white/70">
+      <span className="flex gap-1.5" aria-hidden>
+        <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+        <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+        <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+      </span>
+      <Globe2 className="ml-2 h-3.5 w-3.5 text-white/40" />
+      <span className="truncate">{site.host}</span>
+      <a href={site.url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex shrink-0 items-center gap-1 font-sans text-[12px] font-semibold text-lavender hover:text-white">
+        Buka situs <ArrowUpRight className="h-3.5 w-3.5" />
+      </a>
+    </div>
+  );
+}
+
+export function SitusStage({ karya: k }: StageProps) {
+  const s = k.site!;
+  const playable = k.craft === "game";
+  return (
+    <div className="overflow-hidden rounded-[14px] border border-[#221c38] bg-[#0b0817] text-paper">
+      <SiteBar site={s} />
+      <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="group relative block aspect-[16/10] overflow-hidden" aria-label={`Pratinjau ${k.title}`}>
+        <KaryaArt karya={k} ratio={16 / 10} fit="cover" sizes="(max-width: 768px) 100vw, 640px" className="h-full w-full transition-transform duration-700 ease-[var(--ease-standard)] group-hover:scale-[1.03]" />
+        <span className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/70 to-transparent" />
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12.5px] font-semibold text-night">
+          {playable ? <Gamepad2 className="h-4 w-4" /> : <Globe2 className="h-4 w-4" />} {playable ? "Main langsung di browser" : "Karya web interaktif"}
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+/** Di halaman detail: pratinjau dulu, situsnya baru dimuat setelah diminta. */
+export function SitusViewer({ karya: k }: { karya: Karya }) {
+  const s = k.site!;
+  const [live, setLive] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  return (
+    <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[#221c38] bg-[#0b0817] text-paper">
+      <SiteBar site={s} />
+      <div ref={frame} className="relative aspect-video bg-black">
+        {live ? (
+          <iframe
+            src={s.url}
+            title={k.title}
+            allow="autoplay; fullscreen; gamepad; xr-spatial-tracking; accelerometer; gyroscope"
+            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-forms"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 h-full w-full border-0"
+          />
+        ) : (
+          <>
+            <KaryaArt karya={k} ratio={16 / 9} fit="cover" priority sizes="(max-width: 1024px) 100vw, 860px" className="h-full w-full" title={k.title} />
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/35">
+              {s.embed ? (
+                <button type="button" onClick={() => setLive(true)} className="inline-flex h-12 items-center gap-2 rounded-full bg-lavender px-6 text-[15px] font-semibold text-night shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-transform hover:scale-[1.03]">
+                  <Play className="h-4 w-4 fill-current" /> {k.craft === "game" ? "Main di sini" : "Coba di sini"}
+                </button>
+              ) : (
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full bg-lavender px-6 text-[15px] font-semibold text-night">
+                  Buka di situs aslinya <ArrowUpRight className="h-4 w-4" />
+                </a>
+              )}
+              <span className="text-[12.5px] text-white/75">Berjalan di situs pembuatnya. Beberapa karya butuh WebGPU.</span>
+            </div>
+          </>
+        )}
+      </div>
+      {live && (
+        <div className="flex justify-end gap-2 border-t border-white/10 px-3 py-2">
+          <button type="button" onClick={() => void frame.current?.requestFullscreen?.()} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-[12.5px] font-semibold hover:bg-white/15">
+            <Maximize2 className="h-3.5 w-3.5" /> Layar penuh
+          </button>
+          <button type="button" onClick={() => setLive(false)} className="h-8 rounded-full px-3 text-[12.5px] font-semibold text-white/70 hover:text-white">Tutup</button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -600,4 +719,5 @@ export const STAGES: Record<Karya["format"], (p: StageProps) => React.ReactNode>
   panggung: PanggungStage,
   buku: BukuStage,
   dunia: DuniaStage,
+  situs: SitusStage,
 };

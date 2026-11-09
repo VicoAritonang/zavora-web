@@ -7,7 +7,7 @@ import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Columns2, Keyboard, Lay
 import { Artwork } from "@/components/art/Artwork";
 import { ComicPage } from "@/components/art/Comic";
 import { Avatar } from "@/components/ui/primitives";
-import { findCreator } from "@/lib/data/creators";
+import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
 import type { Karya } from "@/lib/core/types";
 import { useJevContext, type BukuHandlers } from "@/features/jev/store";
 import { useAuthAction } from "@/lib/stores/intent";
@@ -145,7 +145,7 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
     return () => window.removeEventListener("resize", fit);
   }, []);
 
-  // pembukaan: buku terbang ke kamera lalu sampul terbuka — kecuali pembaca
+  // pembukaan: buku terbang ke kamera lalu sampul terbuka, kecuali pembaca
   // sudah membalik sendiri lebih dulu (jangan sampai satu spread terlewat).
   const latest = useRef({ goForward: () => {}, atStart: true });
   useEffect(() => {
@@ -358,7 +358,7 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
     [N],
   );
 
-  // Konteks Jev: bab & halaman yang benar-benar ada
+  // Konteks Zavai: bab & halaman yang benar-benar ada
   const handlersRef = useRef<BukuHandlers>(null!);
   handlersRef.current = {
     "buku.goToChapter": (s) => jumpToPage(book.chapters[s.chapter - 1]?.start ?? 1),
@@ -830,11 +830,11 @@ function CommentDrawer({ page, comments, onClose, karya: k }: { page: number; co
       </div>
       <ul className="flex-1 space-y-4 overflow-y-auto px-5">
         {comments.length === 0 && mine.length === 0 && <li className="text-[14px] text-white/50">Belum ada komentar di halaman ini. Jadilah yang pertama, {findCreator(k.owner)?.name.split(" ")[0]} akan melihat persis halaman mana yang kamu maksud.</li>}
-        {[...comments, ...mine.map((b) => ({ author: "kamu", body: b }))].map((c, i) => (
+        {[...comments, ...mine.map((b) => ({ author: DEMO_HANDLE, body: b }))].map((c, i) => (
           <li key={i} className="flex gap-3">
             <Avatar handle={c.author} size={30} />
             <div>
-              <p className="text-[13px] font-semibold">{c.author === "kamu" ? (user?.name ?? "Kamu") : findCreator(c.author)?.name}</p>
+              <p className="text-[13px] font-semibold">{findCreator(c.author)?.name}</p>
               <p className="text-[14px] text-white/80">{c.body}</p>
             </div>
           </li>
