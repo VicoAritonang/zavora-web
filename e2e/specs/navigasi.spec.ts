@@ -48,9 +48,9 @@ test.describe("navigasi shell", () => {
   test("sidebar membawa ke halaman yang tepat dan menandai halaman aktif", async ({ page }) => {
     await page.goto("/beranda");
     const nav = page.getByRole("navigation", { name: "Navigasi utama" });
-    await nav.getByRole("link", { name: "Jam" }).click();
+    await nav.getByRole("link", { name: "Trends" }).click();
     await expect(page).toHaveURL(/\/jam$/);
-    await expect(nav.getByRole("link", { name: "Jam" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Trends" })).toHaveAttribute("aria-current", "page");
   });
 
   test("tautan lompat ke konten tersedia untuk keyboard", async ({ page }) => {

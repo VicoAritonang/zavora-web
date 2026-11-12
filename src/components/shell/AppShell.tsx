@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
-import { Search } from "lucide-react";
-import { Logo } from "@/components/brand/Brand";
+import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { Logo, Wordmark, ZavoraSymbol } from "@/components/brand/Brand";
 import { LampCord } from "@/components/theme/LampCord";
 import { Avatar, Kbd } from "@/components/ui/primitives";
 import {
@@ -33,7 +33,7 @@ const NAV = [
   { href: "/jelajah", label: "Jelajah", icon: CompassIcon, jev: "nav-jelajah" },
   { href: "/galaksi", label: "Galaksi", icon: OrbitIcon, jev: "nav-galaksi" },
   { href: "/ruang", label: "Ruang", icon: RuangIcon, jev: "nav-ruang" },
-  { href: "/jam", label: "Jam", icon: JamIcon, jev: "nav-jam" },
+  { href: "/jam", label: "Trends", icon: JamIcon, jev: "nav-jam" },
   { href: "/crew", label: "Crew", icon: CrewIcon, jev: "nav-crew" },
   { href: "/belajar", label: "Belajar", icon: BelajarIcon, jev: "nav-belajar" },
   { href: "/peluang", label: "Peluang", icon: PeluangIcon, jev: "nav-peluang" },
@@ -54,7 +54,13 @@ export function AppShell({ children, rail }: { children: ReactNode; rail?: React
           <main id="konten" className="min-w-0 flex-1">
             {children}
           </main>
-          {rail && <aside className="sticky top-20 hidden h-fit w-[320px] shrink-0 space-y-4 xl:block">{rail}</aside>}
+          {rail && (
+            // Rail ambien: tanpa kartu; satu benang cahaya tipis di kiri menyatukannya dengan halaman.
+            <aside className="sticky top-24 hidden h-fit w-[300px] shrink-0 space-y-10 pl-7 pt-2 xl:block">
+              <span aria-hidden className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-accent/25 to-transparent" />
+              {rail}
+            </aside>
+          )}
         </div>
       </div>
       <BottomBar />
@@ -63,16 +69,46 @@ export function AppShell({ children, rail }: { children: ReactNode; rail?: React
   );
 }
 
+/** Perkecil/perlebar sidebar. Disimpan, dan diterapkan sebelum paint di layout.tsx. */
+function toggleSidebar() {
+  const root = document.documentElement;
+  const mini = root.dataset.sidebar !== "mini";
+  if (mini) root.dataset.sidebar = "mini";
+  else delete root.dataset.sidebar;
+  try {
+    localStorage.setItem("zavora-sidebar", mini ? "mini" : "full");
+  } catch {}
+}
+
+/**
+ * Sidebar: ikon saja (76px) atau lebar (240px). Saat ikon, hover membukanya
+ * sebagai lapisan di atas konten (seperti Instagram desktop). Lihat .side-* di globals.css.
+ */
 function Sidebar() {
   const pathname = usePathname();
   const user = useSession((s) => s.user);
   const [hover, setHover] = useState<string | null>(null);
   return (
-    <nav aria-label="Navigasi utama" className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-r border-line px-3 py-5 lg:flex xl:w-[240px] xl:px-4">
-      <Link href={user ? "/beranda" : "/"} className="mb-7 flex h-10 items-center px-2" aria-label="Zavora, beranda">
-        <Logo className="hidden xl:inline-flex" />
-        <Logo compact className="xl:hidden" />
-      </Link>
+    <div className="side-slot sticky top-0 z-[45] hidden h-dvh shrink-0 lg:block">
+    <nav aria-label="Navigasi utama" className="side-panel absolute inset-y-0 left-0 flex flex-col overflow-hidden border-r border-line bg-bg px-3 py-5">
+      <div className="mb-7 flex h-10 w-[216px] items-center">
+        <Link href={user ? "/beranda" : "/"} className="flex h-10 shrink-0 items-center gap-2.5 px-2 text-ink" aria-label="Zavora, beranda">
+          <span className="world-logo relative h-8 w-8 shrink-0">
+            <ZavoraSymbol className="h-full w-full" sizes="64px" />
+          </span>
+          <Wordmark className="side-label h-[13px] w-auto shrink-0" />
+        </Link>
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label="Perkecil atau perlebar sidebar"
+          title="Perkecil / perlebar sidebar"
+          className="side-label ml-auto hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink xl:inline-flex"
+        >
+          <PanelLeftClose className="mini-hide h-4 w-4" />
+          <PanelLeftOpen className="mini-show h-4 w-4" />
+        </button>
+      </div>
       <ul className="space-y-0.5" onMouseLeave={() => setHover(null)}>
         {NAV.map(({ href, label, icon: Icon, jev }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
@@ -91,7 +127,7 @@ function Sidebar() {
                 {active && <motion.span layoutId="nav-active" className="nav-active absolute inset-0" transition={{ type: "spring", stiffness: 340, damping: 26 }} />}
                 {hover === href && !active && <motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-sunken" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
                 <Icon active={active} className="relative h-[20px] w-[20px] shrink-0" />
-                <span className="relative hidden xl:inline">{label}</span>
+                <span className="side-label relative">{label}</span>
               </Link>
             </li>
           );
@@ -102,9 +138,9 @@ function Sidebar() {
         data-jev="nav-studio-hours"
         className="group mt-4 flex h-11 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink"
       >
-        <TimerIcon className="h-[20px] w-[20px]" />
-        <span className="hidden xl:inline">Studio Hours</span>
-        <span className="tabular ml-auto hidden rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-semibold text-success xl:inline">214</span>
+        <TimerIcon className="h-[20px] w-[20px] shrink-0" />
+        <span className="side-label">Studio Hours</span>
+        <span className="side-label tabular ml-auto rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-semibold text-success">214</span>
       </Link>
       <div className="mt-auto space-y-3">
         <Link
@@ -112,24 +148,25 @@ function Sidebar() {
           data-jev="nav-buat"
           className="group flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
         >
-          <PlusIcon className="h-4 w-4" />
-          <span className="hidden xl:inline">Buat</span>
+          <PlusIcon className="h-4 w-4 shrink-0" />
+          <span className="side-only">Buat</span>
         </Link>
         {user ? (
           <Link href={`/@${DEMO_HANDLE}`} className="flex items-center gap-3 rounded-full p-1.5 hover:bg-sunken">
             <Avatar handle={DEMO_HANDLE} size={32} />
-            <span className="hidden min-w-0 xl:block">
+            <span className="side-label min-w-0">
               <span className="block truncate text-sm font-semibold">{user.name}</span>
               <span className="block truncate text-xs text-muted">Akun demo</span>
             </span>
           </Link>
         ) : (
-          <Link href="/" className="hidden rounded-2xl border border-line p-3 text-[13px] text-muted xl:block">
+          <Link href="/" className="side-only w-[214px] rounded-2xl border border-line p-3 text-[13px] text-muted">
             Kamu menjelajah sebagai tamu. <span className="font-semibold text-accent">Gabung kapan saja.</span>
           </Link>
         )}
       </div>
     </nav>
+    </div>
   );
 }
 
@@ -146,8 +183,8 @@ function TopBar() {
         onClick={() => useJev.getState().setOpen(true)}
         className="ml-auto hidden h-10 w-full max-w-md items-center gap-2.5 rounded-full border border-line bg-surface px-4 text-left text-sm text-faint transition-colors hover:border-line-strong md:flex lg:ml-0"
       >
-        <Search className="h-4 w-4" />
-        <span className="flex-1">Cari, atau minta Zavai: &ldquo;aku mau lihat-lihat rumah&rdquo;</span>
+        <Search className="h-4 w-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate">Cari atau tanya Zavai…</span>
         <Kbd>Ctrl</Kbd>
         <Kbd>K</Kbd>
       </button>

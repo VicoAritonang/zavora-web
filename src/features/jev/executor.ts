@@ -201,10 +201,10 @@ const globalExecutors: GlobalExecutors = {
     }
     const stops: [string, string][] = [
       ["landing-hero", "Zavora: rumah kreator Indonesia. Bukan algoritma, tapi titik silang."],
-      ["landing-karya", "Karya: setiap format tampil dengan wajahnya sendiri."],
+      ["landing-pintu", "Semua fitur adalah pintu. Pilih satu, langsung masuk."],
       ["landing-ruang", "Ruang: komunitas kecil dengan host, bukan satu obrolan raksasa."],
       ["landing-crew", "Crew: tim lintas disiplin dengan slot peran terbuka."],
-      ["landing-signal", "Signal: reputasi dari bukti, bukan jumlah followers."],
+      ["landing-karya", "Karya: setiap format tampil dengan wajahnya sendiri."],
       ["cta-gabung", "Siap? Gabung tanpa kehilangan apa yang sedang kamu lihat."],
     ];
     for (const [id, caption] of stops) {

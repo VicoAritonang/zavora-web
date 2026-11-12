@@ -969,3 +969,67 @@ html.world-fade * {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Sidebar yang bisa diperkecil (plan: seperti Instagram desktop) ──────
+   Lebar: 76px (ikon) atau 240px. Di bawah xl selalu ikon; di xl lebar penuh
+   kecuali pengguna memperkecilnya (html[data-sidebar="mini"], diterapkan
+   sebelum paint pertama di layout.tsx). Saat ikon, hover/focus melebarkan
+   panel sebagai lapisan di atas konten, tanpa menggeser layout. */
+.side-slot,
+.side-panel {
+  width: 76px;
+}
+.side-panel {
+  transition: width 0.28s var(--ease-emphasized), box-shadow 0.28s var(--ease-standard);
+}
+.side-panel:hover,
+.side-panel:has(:focus-visible) {
+  width: 240px;
+  transition-delay: 0.08s;
+}
+.side-label {
+  opacity: 0;
+  white-space: nowrap;
+  transition: opacity 0.18s var(--ease-standard);
+}
+.side-panel:hover .side-label,
+.side-panel:has(:focus-visible) .side-label {
+  opacity: 1;
+  transition-delay: 0.12s;
+}
+.side-only {
+  display: none;
+}
+.side-panel:hover .side-only,
+.side-panel:has(:focus-visible) .side-only {
+  display: block;
+}
+.mini-show {
+  display: none;
+}
+:root[data-sidebar="mini"] .mini-show {
+  display: block;
+}
+:root[data-sidebar="mini"] .mini-hide {
+  display: none;
+}
+.side-panel:hover,
+.side-panel:has(:focus-visible) {
+  box-shadow: var(--shadow-lg);
+}
+@media (min-width: 1280px) {
+  :root:not([data-sidebar="mini"]) .side-slot,
+  :root:not([data-sidebar="mini"]) .side-panel {
+    width: 240px;
+  }
+  :root:not([data-sidebar="mini"]) .side-label {
+    opacity: 1;
+  }
+  :root:not([data-sidebar="mini"]) .side-only {
+    display: block;
+  }
+  :root:not([data-sidebar="mini"]) .side-panel:hover,
+  :root:not([data-sidebar="mini"]) .side-panel:has(:focus-visible) {
+    box-shadow: none;
+  }
+}

@@ -30,8 +30,11 @@ export const viewport: Viewport = {
   ],
 };
 
-/** Terapkan tema tersimpan, atau setelan OS bila belum memilih, sebelum paint pertama (tanpa kedip). */
-const themeScript = `try{var t=localStorage.getItem('zavora-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}`;
+/**
+ * Sebelum paint pertama (tanpa kedip): terapkan tema tersimpan, atau setelan OS
+ * bila belum memilih, dan sidebar yang diperkecil (lihat .side-* di globals.css).
+ */
+const themeScript = `try{var t=localStorage.getItem('zavora-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(localStorage.getItem('zavora-sidebar')==='mini')document.documentElement.dataset.sidebar='mini'}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

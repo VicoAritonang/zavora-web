@@ -1,24 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
-import { Check } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowRight, Check } from "lucide-react";
 import { Countdown } from "@/components/feed/CommunityCards";
-import { Card, Progress } from "@/components/ui/primitives";
+import { KaryaArt } from "@/components/art/KaryaArt";
 import { jams, ruang } from "@/lib/data/community";
 import { DEMO_HANDLE } from "@/lib/data/creators";
+import { karya } from "@/lib/data/karya";
 import { useSession } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
+
+/*
+ * Rail ambien: tidak ada kartu, tidak ada bingkai. Isinya duduk langsung di
+ * latar halaman, dipisah oleh ruang kosong dan satu benang cahaya tipis di
+ * kiri (lihat AppShell), jadi kolom kanan terasa seperti bagian dari
+ * halaman, bukan deretan widget.
+ */
 
 const STEPS = [
   { id: "kenalan", label: "Kenalan di Ruang", href: "/ruang/ilustrasi-karakter" },
   { id: "karya", label: "Posting karya atau Jejak pertama", href: "/buat" },
   { id: "kritik", label: "Beri 1 kritik ke pendatang baru", href: "/k/k-kucing-jendela#kritik" },
-  { id: "jam", label: "Ikut Jam #47", href: "/jam/jam-47-hujan" },
+  { id: "jam", label: "Ikut Trend #47", href: "/jam/jam-47-hujan" },
   { id: "profil", label: "Lengkapi profil", href: `/@${DEMO_HANDLE}` },
 ];
 
-/** Checklist Langkah Pertama (plan/05 §4): gaya "Build the visitor page · 72%". */
+function Label({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn("text-[11px] font-semibold uppercase tracking-[0.14em] text-faint", className)}>{children}</p>;
+}
+
+/** Langkah pertama (plan/05 §4): satu garis progres dan satu langkah berikutnya, bukan checklist penuh. */
 export function FirstSteps() {
   const user = useSession((s) => s.user);
   const steps = useSession((s) => s.firstSteps);
@@ -27,52 +39,77 @@ export function FirstSteps() {
   const done = (id: string) =>
     steps[id] || (id === "kenalan" && joinedRooms.length > 0) || (id === "jam" && jamsJoined.includes("jam-47-hujan"));
   const count = STEPS.filter((s) => done(s.id)).length;
+  const next = STEPS.find((s) => !done(s.id));
+  const pct = Math.round((count / STEPS.length) * 100);
   if (!user) return null;
   return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between">
-        <p className="eyebrow text-muted">Zavora · Langkah pertama</p>
-        <span className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-semibold text-accent-soft-fg">● {count === STEPS.length ? "Selesai" : "Berjalan"}</span>
+    <section aria-label="Langkah pertama">
+      <div className="flex items-baseline justify-between">
+        <Label>Jadi warga Zavora</Label>
+        <span className="tabular font-display text-[1.6rem] font-light leading-none tracking-tight">
+          {pct}
+          <span className="text-[0.9rem] text-muted">%</span>
+        </span>
       </div>
-      <p className="mt-3 text-[17px] font-medium tracking-[-0.01em]">Jadi warga Zavora</p>
-      <div className="mt-3 flex items-center gap-3">
-        <Progress value={count / STEPS.length} label="Progres langkah pertama" />
-        <span className="tabular text-[13px] font-semibold">{Math.round((count / STEPS.length) * 100)}%</span>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        aria-label="Progres langkah pertama"
+        className="mt-3 flex gap-1"
+      >
+        {STEPS.map((s) => (
+          <span key={s.id} title={s.label} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", done(s.id) ? "bg-accent" : "bg-line-strong/70")} />
+        ))}
       </div>
-      <ul className="mt-3 divide-y divide-line">
-        {STEPS.map((s) => {
-          const d = done(s.id);
-          return (
-            <li key={s.id} className={cn("flex items-center gap-3 py-2.5 text-[13.5px]", d && "flash-row")}>
-              <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", d ? "border-accent bg-accent text-on-accent" : "border-line-strong")}>
-                <AnimatePresence>{d && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}><Check className="h-3 w-3" strokeWidth={3} /></motion.span>}</AnimatePresence>
-              </span>
-              <Link href={s.href} className={cn("flex-1", d ? "text-muted line-through decoration-line-strong" : "text-ink hover:text-accent")}>
-                {s.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
+      {next ? (
+        <Link href={next.href} className="group mt-3 flex items-center gap-2 text-[13.5px] text-muted hover:text-ink">
+          <span className="text-faint">Berikutnya</span>
+          <span className="truncate font-semibold text-ink">{next.label}</span>
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      ) : (
+        <p className="mt-3 flex items-center gap-1.5 text-[13.5px] font-semibold text-success">
+          <Check className="h-4 w-4" /> Semua langkah selesai
+        </p>
+      )}
+    </section>
   );
 }
 
+/** Trends (dulu Jam): hitung mundur besar yang mengambang di latar, bukan kartu. */
 export function JamRail() {
   const jam = jams[0];
+  const entries = karya.filter((k) => k.jam === jam.slug).slice(0, 4);
   return (
-    <Card className="world-tilt relative overflow-hidden p-5">
-      <div aria-hidden className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[radial-gradient(circle,var(--orb-b),transparent_70%)]" />
-      <p className="eyebrow relative text-muted">Jam #{jam.number} · &ldquo;{jam.theme}&rdquo;</p>
-      <p className="relative mt-2 flex items-center gap-2 text-[13px] font-semibold text-success">
-        <span className="h-1.5 w-1.5 rounded-full bg-success motion-safe:animate-[pulse-dot_2s_infinite]" /> Berlangsung
-      </p>
-      <Countdown hours={jam.endsInHours} className="relative mt-2 text-[1.75rem] font-light tracking-tight" />
-      <p className="tabular relative mt-1 text-[12.5px] text-muted">{jam.entries} entri · {jam.crafts} craft</p>
-      <Link href={`/jam/${jam.slug}`} className="relative mt-4 flex h-10 items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">
-        Ikut Jam
+    <section aria-label="Trends minggu ini" className="relative">
+      <div aria-hidden className="pointer-events-none absolute -left-16 -top-12 h-48 w-48 rounded-full bg-[radial-gradient(circle,var(--orb-b),transparent_70%)] opacity-70 blur-2xl" />
+      <div className="relative flex items-center justify-between">
+        <Label>
+          Trends · #{jam.number} &ldquo;{jam.theme}&rdquo;
+        </Label>
+        <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-success">
+          <span className="h-1.5 w-1.5 rounded-full bg-success motion-safe:animate-[pulse-dot_2s_infinite]" /> Live
+        </span>
+      </div>
+      <Countdown hours={jam.endsInHours} className="relative mt-2 block font-display text-[2.4rem] font-light leading-none tracking-[-0.03em]" />
+      <div className="relative mt-4 flex items-center gap-3">
+        <span className="flex -space-x-2.5">
+          {entries.map((k, i) => (
+            <Link key={k.id} href={`/k/${k.id}`} className="h-9 w-9 overflow-hidden rounded-lg ring-2 ring-bg transition-transform duration-300 hover:z-10 hover:-translate-y-1" style={{ rotate: `${(i - 1.5) * 4}deg` }}>
+              <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
+            </Link>
+          ))}
+        </span>
+        <span className="tabular text-[12.5px] text-muted">
+          {jam.entries} entri · {jam.crafts} craft
+        </span>
+      </div>
+      <Link href={`/jam/${jam.slug}`} className="group relative mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-accent">
+        Ikut trend ini <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
       </Link>
-    </Card>
+    </section>
   );
 }
 
@@ -80,30 +117,26 @@ export function RuangRail() {
   const joined = useSession((s) => s.joinedRooms);
   const list = (joined.length ? ruang.filter((r) => joined.includes(r.slug)) : ruang.slice(0, 3)).slice(0, 4);
   return (
-    <Card className="world-tilt p-5">
-      <p className="eyebrow text-muted">{joined.length ? "Ruang-mu" : "Ruang yang sedang ramai"}</p>
-      <ul className="mt-3 space-y-1">
-        {list.map((r) => (
-          <li key={r.slug}>
-            <Link href={`/ruang/${r.slug}`} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-sunken">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: `hsl(${r.hue} 70% 92%)`, color: `hsl(${r.hue} 55% 38%)` }}>
-                ◯
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-[14px] font-semibold">{r.name}</span>
-                <span className="tabular text-[12px] text-muted">{r.threads.length + 3} thread baru · {r.activeThisWeek} aktif</span>
-              </span>
+    <section aria-label="Ruang">
+      <Label>{joined.length ? "Ruang-mu" : "Ruang yang sedang ramai"}</Label>
+      <ul className="mt-2">
+        {list.map((r, i) => (
+          <motion.li key={r.slug} initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }}>
+            <Link href={`/ruang/${r.slug}`} className="group -mx-2 flex items-center gap-3 rounded-full px-2 py-1.5 transition-colors hover:bg-sunken/70">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full transition-transform group-hover:scale-125" style={{ background: `hsl(${r.hue} 65% 62%)`, boxShadow: `0 0 12px hsl(${r.hue} 80% 70% / 0.6)` }} />
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{r.name}</span>
+              <span className="tabular shrink-0 text-[12px] text-faint">{r.threads.length + 3} baru</span>
             </Link>
-          </li>
+          </motion.li>
         ))}
       </ul>
-    </Card>
+    </section>
   );
 }
 
 export function RailFooter() {
   return (
-    <p className="px-2 text-[12px] leading-relaxed text-faint">
+    <p className="text-[12px] leading-relaxed text-faint">
       <Link href="/piagam-ai" className="hover:text-ink">Piagam AI</Link> · <Link href="/tentang" className="hover:text-ink">Tentang</Link> · Dibuat untuk kreator Indonesia. Feed ini punya akhir.
     </p>
   );

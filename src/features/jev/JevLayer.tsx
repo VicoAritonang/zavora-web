@@ -13,11 +13,12 @@ import { karya } from "@/lib/data/karya";
 import { findCreator } from "@/lib/data/creators";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useUI } from "@/lib/stores/ui";
-import { cn, prefersReducedMotion } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { validatePlan, type Plan } from "./actions";
 import { exploreHref, runPlan } from "./executor";
 import { fastPath } from "./parser";
 import { useJev } from "./store";
+import { Companion, type CompanionApi } from "./Companion";
 
 const EXAMPLES = [
   "aku mau lihat-lihat rumah",
@@ -40,7 +41,7 @@ type SpeechRec = {
 
 /**
  * Zavai: pemandu yang menjawab dengan menggerakkan web (plan/17).
- * Tidak ada balon chat. Titik cahaya meluncur ke elemen yang ia tekan,
+ * Tidak ada balon chat. Sprite Zavai terbang ke elemen yang ia tekan,
  * subtitle satu baris, chip saran, dan Jejak Zavai yang bisa di-undo.
  */
 export function JevLayer() {
@@ -49,8 +50,8 @@ export function JevLayer() {
   const { open, status, say, suggestions, trail, setOpen, spotlight, walk, draft } = useJev();
   const [value, setValue] = useState("");
   const [example, setExample] = useState(0);
-  const [cursor, setCursor] = useState<{ x: number; y: number; visible: boolean; ripple: number }>({ x: 0, y: 0, visible: false, ripple: 0 });
-  const dotRef = useRef<HTMLButtonElement>(null);
+  const companion = useRef<CompanionApi | null>(null);
+  const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recRef = useRef<SpeechRec | null>(null);
@@ -87,7 +88,6 @@ export function JevLayer() {
       if (target.closest("[data-jev-ui]")) return;
       abortRef.current?.abort();
       useJev.setState({ status: "done", say: "Dihentikan. Kamu yang pegang kemudi.", spotlight: null });
-      setCursor((c) => ({ ...c, visible: false }));
     };
     window.addEventListener("pointerdown", cancel, true);
     window.addEventListener("wheel", cancel, { passive: true, capture: true });
@@ -102,33 +102,8 @@ export function JevLayer() {
     if (!el || signal.aborted) return false;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.bottom < 0 || r.top > window.innerHeight) return false;
-    const to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    const d = dotRef.current?.getBoundingClientRect();
-    const from = d ? { x: d.left + d.width / 2, y: d.top + d.height / 2 } : { x: window.innerWidth - 40, y: window.innerHeight - 40 };
-    if (prefersReducedMotion()) {
-      setCursor({ x: to.x, y: to.y, visible: true, ripple: Date.now() });
-      await new Promise((res) => setTimeout(res, 200));
-      return true;
-    }
-    const ctrl = { x: (from.x + to.x) / 2 + (to.y - from.y) * 0.25, y: Math.min(from.y, to.y) - 120 };
-    const dur = Math.min(900, 420 + Math.hypot(to.x - from.x, to.y - from.y) * 0.5);
-    const start = performance.now();
-    await new Promise<void>((res) => {
-      const tick = (now: number) => {
-        if (signal.aborted) return res();
-        const t = Math.min(1, (now - start) / dur);
-        const e = 1 - Math.pow(1 - t, 3);
-        const x = (1 - e) * (1 - e) * from.x + 2 * (1 - e) * e * ctrl.x + e * e * to.x;
-        const y = (1 - e) * (1 - e) * from.y + 2 * (1 - e) * e * ctrl.y + e * e * to.y;
-        setCursor((c) => ({ ...c, x, y, visible: true }));
-        if (t < 1) requestAnimationFrame(tick);
-        else res();
-      };
-      requestAnimationFrame(tick);
-    });
-    setCursor((c) => ({ ...c, ripple: Date.now() }));
-    el.animate?.([{ filter: "brightness(1)" }, { filter: "brightness(1.12)" }, { filter: "brightness(1)" }], { duration: 420 });
-    await new Promise((res) => setTimeout(res, 260));
+    // Sprite Zavai sendiri yang terbang ke elemen lalu "menekannya".
+    await companion.current?.flyTo(el, signal);
     return true;
   }, []);
 
@@ -178,7 +153,6 @@ export function JevLayer() {
         cursor: { flyTo },
         signal: ac.signal,
       });
-      setTimeout(() => setCursor((c) => ({ ...c, visible: false })), 500);
       const live = document.getElementById("jev-live");
       if (live) live.textContent = v.plan.say;
     },
@@ -234,28 +208,13 @@ export function JevLayer() {
     <div data-jev-ui>
       <div id="jev-live" className="sr-only" aria-live="polite" />
 
-      {/* Kursor cahaya Zavai */}
-      <AnimatePresence>
-        {cursor.visible && (
-          <motion.div
-            className="pointer-events-none fixed left-0 top-0 z-[95]"
-            style={{ x: cursor.x - 9, y: cursor.y - 9 }}
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.4 }}
-          >
-            <span className="block h-[18px] w-[18px] rounded-full bg-lavender shadow-[0_0_24px_8px_rgba(201,184,255,0.7),0_0_2px_1px_#fff_inset]" />
-            <span key={cursor.ripple} className="absolute inset-0 rounded-full border-2 border-lavender motion-safe:animate-[ripple_0.7s_ease-out_forwards]" />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <SpotlightRing spotlight={spotlight} />
 
       {/* Bilah Zavai */}
       <AnimatePresence>
         {(open || showSubtitle || trail.length > 0) && (
           <motion.div
+            ref={setBarEl}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
@@ -346,35 +305,18 @@ export function JevLayer() {
         )}
       </AnimatePresence>
 
-      {/* Titik cahaya Zavai */}
-      <button
-        ref={dotRef}
-        type="button"
-        onClick={() => setOpen(!open)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          startVoice();
-        }}
-        aria-label={open ? "Tutup Zavai" : "Buka Zavai (Ctrl+K)"}
-        title="Zavai · Ctrl+K · klik kanan untuk bicara"
-        className={cn(
-          "group fixed bottom-[84px] right-4 z-[71] flex h-12 w-12 items-center justify-center rounded-full lg:bottom-6 lg:right-6",
-          immersive && "bottom-6",
-        )}
-      >
-        <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(201,184,255,0.5),transparent_70%)] motion-safe:animate-[breathe_6s_ease-in-out_infinite]" />
-        <motion.span
-          className="relative block rounded-full bg-gradient-to-br from-white via-lavender to-purple shadow-[0_0_20px_4px_rgba(160,130,255,0.55)]"
-          animate={
-            status === "thinking"
-              ? { width: 26, height: 12, rotate: [0, 180, 360] }
-              : status === "acting"
-                ? { width: 10, height: 10, opacity: 0.5 }
-                : { width: 16, height: 16, rotate: 0, opacity: 1 }
-          }
-          transition={status === "thinking" ? { rotate: { repeat: Infinity, duration: 1.6, ease: "linear" } } : { type: "spring", stiffness: 300, damping: 20 }}
-        />
-      </button>
+      {/* Sprite Zavai: companion yang menatap kursor dan bisa digeser */}
+      <Companion
+        apiRef={companion}
+        open={open}
+        status={status}
+        immersive={immersive}
+        bar={barEl}
+        hidden={!!walk}
+        voiceLevel={voiceLevel}
+        onToggle={() => setOpen(!useJev.getState().open)}
+        onVoice={startVoice}
+      />
 
       {walk && <WalkOverlay ids={walk.ids} secondsEach={walk.secondsEach} onClose={() => useJev.setState({ walk: null })} />}
       <DraftCrewSheet draft={draft} />

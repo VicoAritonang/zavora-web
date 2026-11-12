@@ -8,13 +8,13 @@ import { CountUp, Spotlight, Stagger, StaggerItem } from "@/components/ui/motion
 import { jams } from "@/lib/data/community";
 import { karya } from "@/lib/data/karya";
 
-export const metadata: Metadata = { title: "Jam", description: "Tantangan bertema mingguan untuk semua craft." };
+export const metadata: Metadata = { title: "Trends", description: "Tren dan tantangan bertema mingguan untuk semua craft." };
 
 export default function JamIndex() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px]">
-        <Eyebrow>Jam</Eyebrow>
+        <Eyebrow>Trends</Eyebrow>
         <h1 className="mt-3 heading-1">Apa yang bisa kamu buat minggu ini?</h1>
         <p className="mt-2 max-w-2xl text-[15px] text-muted">Satu tema tiap minggu, rilis Senin, tutup Minggu. Ilustrator, musisi, penulis, developer, semua boleh ikut, sendiri atau bareng Crew.</p>
         <Stagger className="mt-8 space-y-4">

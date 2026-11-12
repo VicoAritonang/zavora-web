@@ -24,12 +24,10 @@ test.describe("landing (visitor tanpa login)", () => {
     await expect(page.locator('[data-jev="landing-karya"]')).toContainText("Pilih craft di atas");
   });
 
-  test("grid Signal membuka detail saat disentuh (reveal on demand)", async ({ page }) => {
-    const card = page.getByRole("button", { name: /Identitas/ });
-    await expect(card).toHaveAttribute("aria-expanded", "false");
-    await card.click();
-    await expect(card).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText("Tanpa angka followers di header.")).toBeVisible();
+  test("pintu 'Mau ke mana dulu?' langsung membawa ke fiturnya", async ({ page }) => {
+    const doors = page.locator('[data-jev="landing-pintu"]');
+    await doors.getByRole("link", { name: /Trends/ }).click();
+    await expect(page).toHaveURL(/\/jam$/);
   });
 
   test("slider Jejak bisa digeser dengan keyboard", async ({ page }) => {
@@ -39,11 +37,10 @@ test.describe("landing (visitor tanpa login)", () => {
     await expect(slider).toHaveValue("2");
   });
 
-  test("Gabung di kartu Ruang membuka soft-gate, bukan halaman login", async ({ page }) => {
-    await page.locator('[data-jev="landing-ruang"]').getByRole("button", { name: "Gabung" }).first().click();
+  test("Gabung gratis membuka soft-gate, bukan halaman login", async ({ page }) => {
+    await page.getByRole("button", { name: "Gabung gratis" }).click();
     const gate = page.getByRole("dialog", { name: "Gabung ke Zavora" });
     await expect(gate).toBeVisible();
-    await expect(gate).toContainText("Kamu akan bergabung ke Ruang Ilustrasi Karakter.");
     await page.keyboard.press("Escape");
     await expect(gate).toBeHidden();
     await expect(page).toHaveURL(/\/$/);
