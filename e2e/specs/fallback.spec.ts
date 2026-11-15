@@ -2,10 +2,10 @@ import { expect, test } from "../fixtures";
 
 /** Project desktop & mobile berjalan tanpa WebGL: semua pengalaman 3D harus punya padanan 2D. */
 test.describe("tanpa WebGL: padanan 2D (plan/13 §4–5)", () => {
-  test("Galaksi tampil sebagai kelompok rasi", async ({ page }) => {
+  test("Galaksi tampil sebagai kelompok planet rasa", async ({ page }) => {
     await page.goto("/galaksi");
     await expect(page.getByText("Perangkatmu belum mendukung 3D")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Rasi .* karya/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Planet .* karya/ }).first()).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   });
 

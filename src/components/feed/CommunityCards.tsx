@@ -9,7 +9,7 @@ import { SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { Avatar, AvatarStack, Pill } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { findCreator } from "@/lib/data/creators";
-import { CRAFT_LABEL, formatCount } from "@/lib/core/labels";
+import { CRAFT_LABEL, MONTHS, formatCount } from "@/lib/core/labels";
 import type { Crew, Jam, Karya, LearnRequest, Peluang, Sesi } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession } from "@/lib/stores/session";
@@ -144,7 +144,7 @@ export function PosterCard({ jam, karyaList }: { jam: Jam; karyaList: Karya[] })
     <Shell id={`jam-${jam.slug}`} tone="dark" className="relative overflow-hidden p-6">
       <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(107,53,255,0.55),transparent_65%)] blur-2xl" />
       <div className="relative flex items-start justify-between">
-        <p className="eyebrow text-lavender">Jam {jam.kind} · {jam.crafts} craft</p>
+        <p className="eyebrow text-lavender">Trend {MONTHS[jam.month]} · {jam.crafts} craft</p>
         <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#5fd3a2]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#5fd3a2] motion-safe:animate-[pulse-dot_2s_infinite]" /> Berlangsung
         </span>
@@ -170,10 +170,10 @@ export function PosterCard({ jam, karyaList }: { jam: Jam; karyaList: Karya[] })
         <Button
           className="ml-auto"
           variant={joined ? "outline" : "primary"}
-          onClick={() => run({ type: "ikut-jam", slug: jam.slug, label: `Jam #${jam.number}` })}
+          onClick={() => run({ type: "ikut-jam", slug: jam.slug, label: `Trend #${jam.number}` })}
           icon={joined ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
         >
-          {joined ? "Kamu ikut" : "Ikut Jam"}
+          {joined ? "Kamu ikut" : "Ikut Trend"}
         </Button>
       </div>
     </Shell>

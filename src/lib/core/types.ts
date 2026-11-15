@@ -337,18 +337,26 @@ export interface Crew {
   followers: number;
 }
 
+/** Suasana Trend bulanan: menentukan efek, palet, dan piala. */
+export type TrendVibe = "merdeka" | "gugur" | "seram" | "hujan" | "salju" | "kembang-api";
+
+/** Trend (dulu Jam): satu tema tiap bulan. */
 export interface Jam {
   slug: string;
   number: number;
   theme: string;
+  /** 0 = Januari */
+  month: number;
+  year: number;
+  vibe: TrendVibe;
   brief: string;
+  /** sisa jam sampai fase berikutnya: tutup (berlangsung) atau buka (segera) */
   endsInHours: number;
   entries: number;
   crafts: number;
-  status: "berlangsung" | "voting" | "selesai";
+  status: "segera" | "berlangsung" | "voting" | "selesai";
   sponsor?: string;
   prize?: string;
-  kind: "Mingguan" | "Crew 48 jam" | "Pemula";
 }
 
 export interface LearnRequest {

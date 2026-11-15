@@ -83,7 +83,7 @@ export function JamRail() {
   const jam = jams[0];
   const entries = karya.filter((k) => k.jam === jam.slug).slice(0, 4);
   return (
-    <section aria-label="Trends minggu ini" className="relative">
+    <section aria-label="Trends bulan ini" className="relative">
       <div aria-hidden className="pointer-events-none absolute -left-16 -top-12 h-48 w-48 rounded-full bg-[radial-gradient(circle,var(--orb-b),transparent_70%)] opacity-70 blur-2xl" />
       <div className="relative flex items-center justify-between">
         <Label>

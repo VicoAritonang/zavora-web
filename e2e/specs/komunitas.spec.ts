@@ -57,17 +57,17 @@ test.describe("Jam, Belajar, Peluang", () => {
     await loginAs();
   });
 
-  test("ikut Jam dan buka tab Aturan & hadiah", async ({ page }) => {
+  test("ikut Trend dan buka tab Aturan & hadiah", async ({ page }) => {
     await page.goto("/jam/jam-47-hujan");
     await expect(page.getByRole("timer")).toBeVisible();
-    await page.getByRole("button", { name: "Ikut Jam" }).click();
+    await page.getByRole("button", { name: "Ikut Trend" }).click();
     await expect(page.getByRole("button", { name: /Kamu ikut/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Kirim entri" })).toHaveAttribute("href", "/buat?jam=jam-47-hujan");
     await page.getByRole("tab", { name: "Aturan & hadiah" }).click();
     await expect(page.getByText("Pameran di Galeri Jam + cetak zine")).toBeVisible();
   });
 
-  test("countdown Jam berjalan mundur", async ({ page }) => {
+  test("countdown Trend berjalan mundur", async ({ page }) => {
     await page.goto("/jam/jam-47-hujan");
     const timer = page.getByRole("timer");
     const a = await timer.textContent();

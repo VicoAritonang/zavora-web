@@ -15,7 +15,7 @@ test.describe("beranda (pengguna login, mock session)", () => {
     await expect(feed.getByText("Pendatang baru").first()).toBeVisible();
     await expect(feed.getByRole("button", { name: /^Putar / }).first()).toBeVisible(); // Gelombang
     await expect(feed.getByText("Lanjut baca").first()).toBeVisible(); // Halaman
-    await expect(feed.getByText("Ikut Jam").first()).toBeVisible(); // Poster Jam
+    await expect(feed.getByText("Ikut Trend").first()).toBeVisible(); // Poster Trend
   });
 
   test("tombol di kartu bertuliskan Komentar dan menuju obrolan", async ({ page }) => {

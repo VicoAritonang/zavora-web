@@ -7,7 +7,7 @@ import { Bookmark, MessageSquareText, Share2 } from "lucide-react";
 import { CrossIcon } from "@/components/brand/Brand";
 import { Avatar } from "@/components/ui/primitives";
 import { findCreator } from "@/lib/data/creators";
-import { findRuang } from "@/lib/data/community";
+import { findJam, findRuang } from "@/lib/data/community";
 import { CRAFT_LABEL, timeAgo } from "@/lib/core/labels";
 import type { Karya } from "@/lib/core/types";
 import { useSession } from "@/lib/stores/session";
@@ -16,6 +16,11 @@ import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
 import { STAGES } from "./stages";
 import { useFeedItem } from "./FeedContext";
+
+const trendLabel = (slug: string) => {
+  const j = findJam(slug);
+  return j ? `Trend #${j.number} · ${j.theme}` : "Trend";
+};
 
 const TITLE_IN_STAGE = new Set(["gelombang", "halaman", "buku"]);
 
@@ -62,7 +67,7 @@ export const KaryaCard = memo(function KaryaCard({ karya: k, variant = "karya" }
         </div>
         {k.jam && (
           <Link href={`/jam/${k.jam}`} className="shrink-0 rounded-full bg-tint px-2.5 py-1 text-[11.5px] font-semibold text-accent-soft-fg">
-            {k.jam === "jam-47-hujan" ? "Jam #47 · Hujan" : "Jam #46"}
+            {trendLabel(k.jam)}
           </Link>
         )}
       </header>

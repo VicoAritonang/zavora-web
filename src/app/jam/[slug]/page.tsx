@@ -11,7 +11,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/jam/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const j = findJam(slug);
-  return j ? { title: `Jam #${j.number} · ${j.theme}`, description: j.brief } : {};
+  return j ? { title: `Trend #${j.number} · ${j.theme}`, description: j.brief } : {};
 }
 
 export default async function JamPage({ params }: PageProps<"/jam/[slug]">) {

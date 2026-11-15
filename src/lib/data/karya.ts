@@ -469,7 +469,7 @@ const seed: Karya[] = [
     owner: "bima",
     hoursAgo: 18,
     ruang: "game-dev-nusantara",
-    jam: "jam-46-48jam",
+    jam: "jam-46-malam-seram",
     description: "Dibuat dalam 48 jam. Kamu penghuni baru yang harus bayar kos ke hantu.",
     tools: ["Godot", "Aseprite"],
     tags: ["horor", "jenaka", "game-jam"],

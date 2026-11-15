@@ -15,7 +15,7 @@ const NYATA = [
   ["Zavai", "Registry aksi Zod, schema dinamis dari manifest (tidak bisa mengarang ruangan), executor lengkap secara compile-time, kursor cahaya, Jejak Zavai + undo, input suara (Web Speech), /api/jev ke OpenRouter bila kunci tersedia."],
   ["Audio", "Rekaman nyata lewat WebAudio dengan analyser yang sama; mesin prosedural tetap ada untuk demo solo/mute stem dan sebagai cadangan bila rekaman gagal dimuat."],
   ["Studio Hours", "Timer bersama dari jam dinding, kehadiran dan sapaan lintas perangkat (Durable Object per ruang), obrolan yang hanya terbuka saat istirahat, mode monitor kedua yang sinkron antar jendela."],
-  ["Soft-gate & onboarding", "Niat visitor disimpan dan dijalankan otomatis setelah onboarding 4 langkah."],
+  ["Soft-gate & akun demo", "Niat visitor disimpan, lalu dijalankan otomatis begitu masuk sebagai Zavora Demo."],
 ];
 
 const SIMULASI = [
@@ -57,7 +57,7 @@ export default function TentangPage() {
         <ol className="mt-4 space-y-2 text-[15px]">
           <li>1. <Link href="/" className="font-semibold text-accent">Landing</Link>: geser Mood Pad, pilih craft.</li>
           <li>2. <Link href="/k/k-gadis-payung" className="font-semibold text-accent">Gadis Payung</Link>: Titik Silang, Lensa, kritik.</li>
-          <li>3. Tekan Apresiasi sebagai tamu → onboarding → apresiasi terkirim otomatis.</li>
+          <li>3. Tekan Apresiasi sebagai tamu → pilih cara masuk → apresiasi terkirim otomatis.</li>
           <li>4. <Link href="/galaksi" className="font-semibold text-accent">Galaksi</Link>, <Link href="/imersif/buku/b-kos-angker" className="font-semibold text-accent">Buku</Link>, <Link href="/imersif/dunia/rumah-dago" className="font-semibold text-accent">Rumah Kompak Dago</Link>.</li>
           <li>5. Ctrl+K → &ldquo;aku mau lihat-lihat rumah&rdquo;, lalu di dalam rumah: &ldquo;bawa aku ke dapur, jam 5 sore&rdquo;.</li>
         </ol>
