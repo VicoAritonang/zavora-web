@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/primitives";
 import { DEMO_HANDLE } from "@/lib/data/creators";
 import { formatCount } from "@/lib/core/labels";
-import { STUDIO_ROOMS, type Peer, type RoomId } from "@/lib/studio/protocol";
+import { STUDIO_ROOMS, type Peer, type RoomId, type ZoneId } from "@/lib/studio/protocol";
 import { cn } from "@/lib/utils";
 import { residentsAt, type Resident } from "./residents";
 import { useStudio } from "./store";
@@ -36,12 +36,13 @@ export interface Seat {
   focus: boolean;
   live: boolean;
   me: boolean;
+  zone: ZoneId;
 }
 
 function fromPeer(p: Peer, mine: string): Seat {
-  return { id: p.id, name: p.id === mine ? "Kamu" : p.name, handle: p.id === mine ? DEMO_HANDLE : p.name, task: p.task, focus: p.status === "fokus", live: true, me: p.id === mine };
+  return { id: p.id, name: p.id === mine ? "Kamu" : p.name, handle: p.id === mine ? DEMO_HANDLE : p.name, task: p.task, focus: p.status === "fokus", live: true, me: p.id === mine, zone: p.zone ?? "kerja" };
 }
-const fromResident = (r: Resident): Seat => ({ id: r.id, name: r.name, handle: r.handle, task: r.task, focus: r.status === "fokus", live: false, me: false });
+const fromResident = (r: Resident): Seat => ({ id: r.id, name: r.name, handle: r.handle, task: r.task, focus: r.status === "fokus", live: false, me: false, zone: r.zone });
 
 /** Semua yang duduk di ruang: orang sungguhan lebih dulu, lalu penghuni contoh. */
 export function useSeats(room: RoomId, now: number | null) {
@@ -82,7 +83,8 @@ export const WaveFlash = memo(function WaveFlash({ seatId }: { seatId: string })
   return <span key={flash} aria-hidden className="studio-wave absolute -top-4 left-1/2 text-[20px]">👋</span>;
 });
 
-export const Desk = memo(function Desk({ seat }: { seat: Seat }) {
+/** quiet: di perpustakaan sapaan menjadi anggukan tanpa suara. */
+export const Desk = memo(function Desk({ seat, quiet }: { seat: Seat; quiet?: boolean }) {
   const [sent, setSent] = useState(false);
   const canWave = seat.live && !seat.me;
   useEffect(() => {
@@ -111,10 +113,10 @@ export const Desk = memo(function Desk({ seat }: { seat: Seat }) {
             sendWave(seat.id);
             setSent(true);
           }}
-          aria-label={`Sapa ${seat.name}`}
+          aria-label={quiet ? `Angguk ke ${seat.name}` : `Sapa ${seat.name}`}
           className="h-8 shrink-0 rounded-full bg-white/10 px-2.5 text-[12px] font-semibold text-white/80 transition-colors hover:bg-white/20"
         >
-          {sent ? "Tersapa" : "Sapa 👋"}
+          {quiet ? (sent ? "Terangguk" : "Angguk 🙂") : sent ? "Tersapa" : "Sapa 👋"}
         </button>
       )}
     </li>

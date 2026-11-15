@@ -33,8 +33,13 @@ export const viewport: Viewport = {
 /**
  * Sebelum paint pertama (tanpa kedip): terapkan tema tersimpan, atau setelan OS
  * bila belum memilih, dan sidebar yang diperkecil (lihat .side-* di globals.css).
+ *
+ * Sesi tersimpan: orang yang sudah masuk dan membuka zavora.id langsung dibawa
+ * ke /beranda. Ini hanya berlaku saat dokumen dimuat (masuk dari luar, ketik
+ * URL, muat ulang); klik logo di dalam aplikasi adalah navigasi klien, jadi
+ * landing tetap bisa dibuka dengan sengaja.
  */
-const themeScript = `try{var t=localStorage.getItem('zavora-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(localStorage.getItem('zavora-sidebar')==='mini')document.documentElement.dataset.sidebar='mini'}catch(e){}`;
+const themeScript = `try{var d=document.documentElement;if(location.pathname==='/'){var s=JSON.parse(localStorage.getItem('zavora-session')||'null');if(s&&s.state&&s.state.user){d.style.visibility='hidden';location.replace('/beranda');}}var t=localStorage.getItem('zavora-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;if(localStorage.getItem('zavora-sidebar')==='mini')d.dataset.sidebar='mini'}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

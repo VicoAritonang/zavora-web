@@ -12,9 +12,12 @@ import { LogoHidup } from "@/components/brand/LogoHidup";
 import { LampCord } from "@/components/theme/LampCord";
 import { Countdown } from "@/components/feed/CommunityCards";
 import { KaryaTile } from "@/components/karya/KaryaTile";
-import { AvatarStack, Chip, Eyebrow } from "@/components/ui/primitives";
+import { AvatarStack, Chip } from "@/components/ui/primitives";
+import { Reveal } from "@/components/ui/motion";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { MoodPad } from "@/features/mood/MoodPad";
+import { FloatingKarya, Greeting, ROLL, RollingWord, usePointerField, useRolling, useStageTilt } from "./HeroExtras";
+import { SatuHari } from "./SatuHari";
 import { useJev } from "@/features/jev/store";
 import { crews, jams, learnRequests, peluang, ruang } from "@/lib/data/community";
 import { getKarya, karya } from "@/lib/data/karya";
@@ -69,6 +72,7 @@ export function Landing() {
       <MarketingNav />
       <main id="konten">
         <Hero craft={craft} onPick={pick} />
+        <SatuHari />
         <Doors />
         <MoodSection />
         <Showcase craft={craft} />
@@ -126,14 +130,19 @@ function MarketingNav() {
 
 // ── 1. Hero ─────────────────────────────────────────────────────────
 function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => void }) {
-  const glow = craft ? (CRAFT_GLOW[craft] ?? "#c9b8ff") : "#c9b8ff";
+  const roll = ROLL[useRolling(ROLL.length)];
+  // Chip yang dipilih menang; bila belum memilih, cahaya mengikuti kata yang sedang bergulir.
+  const shown = craft ? (ROLL.find((r) => r.craft === craft) ?? { craft, word: CRAFT_LABEL[craft].toLowerCase() }) : roll;
+  const glow = CRAFT_GLOW[shown.craft] ?? "#c9b8ff";
+  const field = usePointerField();
   return (
-    <section data-jev="landing-hero" className="relative">
+    <section data-jev="landing-hero" className="relative" onPointerMove={field.onPointerMove} onPointerLeave={field.onPointerLeave}>
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-70 transition-[background] duration-700" style={{ background: `radial-gradient(520px circle at var(--hx, 70%) var(--hy, 30%), ${glow}33, transparent 70%)` }} />
       <LightOrb className="-right-40 -top-40 h-[720px] w-[720px]" />
       <LightOrb tone="b" className="-left-60 top-60 h-[520px] w-[520px] opacity-60" />
       <div className="relative mx-auto grid max-w-[1280px] items-center gap-6 px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-12 lg:gap-6 lg:px-8 lg:pb-20 lg:pt-12">
         <div className="min-w-0 lg:col-span-6">
-          <Eyebrow>Untuk kreator Indonesia</Eyebrow>
+          <Greeting />
           <h1 className="mt-6 font-display text-[clamp(3.1rem,8vw,6.2rem)] font-light leading-[0.94] tracking-[-0.035em]">
             {["Berkarya.", "Bertemu.", "Tumbuh."].map((w, i) => (
               <motion.span
@@ -147,7 +156,8 @@ function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => vo
               </motion.span>
             ))}
           </h1>
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-muted sm:text-[18px]">Buka, lalu jelajahi. Karya, teman, dan peluang ada di dalam.</p>
+          <RollingWord word={shown.word} color={glow} />
+          <p className="mt-3 max-w-md text-[16px] leading-relaxed text-muted sm:text-[17px]">Pamerkan karya dan prosesnya, temukan Crew, ikut Trends, lalu berkarya bareng di Studio sampai larut.</p>
           <div className="mt-8">
             <p className="mb-3 text-[13px] font-semibold text-ink">Aku suka:</p>
             <div className="flex max-w-[560px] flex-wrap gap-2" role="group" aria-label="Pilih craft yang kamu suka">
@@ -178,7 +188,7 @@ function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => vo
         </div>
 
         <div className="relative order-first lg:order-none lg:col-span-6">
-          <KeyStage glow={glow} />
+          <KeyStage glow={glow} field={field} />
         </div>
       </div>
     </section>
@@ -190,10 +200,12 @@ function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => vo
  * gelap ia melayang langsung di atas halaman; di tema terang ia berdiri di
  * panggung malam supaya cahaya studionya tetap terbaca.
  */
-function KeyStage({ glow }: { glow: string }) {
+function KeyStage({ glow, field }: { glow: string; field: ReturnType<typeof usePointerField> }) {
   const [failed, setFailed] = useState(false);
+  const tilt = useStageTilt(field.sx, field.sy);
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[300px] sm:max-w-[420px] lg:max-w-[540px]">
+    <motion.div className="relative mx-auto aspect-square w-full max-w-[300px] sm:max-w-[420px] lg:max-w-[540px]" style={{ ...tilt, transformPerspective: 1200 }}>
+      <FloatingKarya sx={field.sx} sy={field.sy} />
       <div aria-hidden className="absolute inset-[14%] rounded-full blur-3xl transition-[background] duration-1000" style={{ background: `radial-gradient(circle, ${glow}88, transparent 70%)` }} />
       {failed ? (
         <LogoHidup glow={glow} />
@@ -206,10 +218,9 @@ function KeyStage({ glow }: { glow: string }) {
         >
           <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_58%,rgba(107,53,255,0.28),transparent_70%)] dark:bg-none" />
           <GlassKey size={420} onFail={() => setFailed(true)} />
-          <p className="pointer-events-none absolute inset-x-0 bottom-5 hidden text-center sm:block text-[11.5px] font-medium tracking-wide text-white/40 dark:text-muted">Sentuh tutsnya</p>
         </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -294,10 +305,10 @@ function Doors() {
   const openRoles = crews.reduce((n, c) => n + c.roles.filter((r) => !r.filledBy).length, 0);
   return (
     <section data-jev="landing-pintu" className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <Reveal className="flex flex-wrap items-end justify-between gap-4">
         <h2 className="display-lg">Mau ke mana dulu?</h2>
         <p className="text-[15px] text-muted">Pilih satu pintu. Tidak perlu daftar.</p>
-      </div>
+      </Reveal>
       <div className="mt-10 grid auto-rows-[minmax(180px,auto)] grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Door href="/jelajah" title="Jelajah" line="Semua karya, semua format" className="col-span-2 row-span-2 min-h-[380px]">
           <div className="absolute inset-0 grid grid-cols-3 gap-1 p-1 transition-transform duration-[1.2s] ease-[var(--ease-emphasized)] group-hover:scale-[1.04]">

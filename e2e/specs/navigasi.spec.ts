@@ -53,6 +53,30 @@ test.describe("navigasi shell", () => {
     await expect(nav.getByRole("link", { name: "Trends" })).toHaveAttribute("aria-current", "page");
   });
 
+  test("sesi tersimpan: membuka / langsung dibawa ke /beranda, logo tetap membuka landing", async ({ page, loginAs }) => {
+    await loginAs();
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/beranda$/);
+    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Zavora, halaman utama" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Berkarya.", { exact: true })).toBeVisible();
+  });
+
+  test("tamu yang membuka / tetap melihat landing", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Sentuh tutsnya")).toHaveCount(0);
+  });
+
+  test("sidebar menempel di tepi kiri pada layar lebar", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await page.goto("/beranda");
+    const box = await page.getByRole("navigation", { name: "Navigasi utama" }).boundingBox();
+    expect(box?.x).toBe(0);
+    await page.mouse.wheel(0, 1500);
+    expect((await page.getByRole("navigation", { name: "Navigasi utama" }).boundingBox())?.y).toBe(0);
+  });
+
   test("tautan lompat ke konten tersedia untuk keyboard", async ({ page }) => {
     await page.goto("/beranda");
     await page.keyboard.press("Tab");

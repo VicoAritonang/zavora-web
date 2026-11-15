@@ -60,7 +60,7 @@ export function useStudioRoom() {
 
     const peer = () => {
       const s = useStudio.getState();
-      return { id, name: name.current || `Tamu ${id.slice(-3).toUpperCase()}`, task: s.task, status: peerStatusOf(s), sesi: s.sesi };
+      return { id, name: name.current || `Tamu ${id.slice(-3).toUpperCase()}`, task: s.task, status: peerStatusOf(s), sesi: s.sesi, zone: s.zone };
     };
 
     const send = async () => {
@@ -111,7 +111,7 @@ export function useStudioRoom() {
 
     // Berubah status harus terlihat orang lain sekarang, bukan di detak berikutnya.
     const unsub = useStudio.subscribe((s, p) => {
-      if (leadership.isLeader && (s.task !== p.task || s.room !== p.room || peerStatusOf(s) !== peerStatusOf(p))) {
+      if (leadership.isLeader && (s.task !== p.task || s.room !== p.room || s.zone !== p.zone || peerStatusOf(s) !== peerStatusOf(p))) {
         window.clearTimeout(timer);
         timer = window.setTimeout(send, 250);
       }

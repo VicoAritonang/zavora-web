@@ -40,6 +40,29 @@ test.describe("Studio Hours bersama", () => {
     await expect(page.getByText("Obrolan dibuka saat istirahat.")).toBeVisible();
   });
 
+  test("zona: perpustakaan hening, meja diskusi tetap bisa ngobrol saat fokus", async ({ page }) => {
+    await page.goto("/studio-hours");
+    await page.getByRole("button", { name: "Mulai" }).click();
+    const zones = page.getByRole("group", { name: "Pilih zona" });
+
+    await zones.getByRole("button", { name: /Perpustakaan/ }).click();
+    await expect(page.getByText("Rak bersama")).toBeVisible();
+    await expect(page.getByLabel("Tulis pesan untuk ruang")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Duduk di meja diskusi: Kritik cepat/ }).click();
+    await expect(zones.getByRole("button", { name: /Meja Diskusi/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Tulis pesan untuk ruang")).toBeVisible();
+    await expect(page.getByText("Fokus sudah dimulai.")).toBeVisible();
+  });
+
+  test("tautan undangan ?zona=meeting membuka Ruang Meeting", async ({ page }) => {
+    await page.goto("/studio-hours?zona=meeting");
+    await expect(page.getByText("Papan tempel")).toBeVisible();
+    await page.getByLabel("Catatan baru").fill("Rilis teaser Senin");
+    await page.getByRole("button", { name: "Tempel" }).click();
+    await expect(page.getByText("Rilis teaser Senin")).toBeVisible();
+  });
+
   test("bergabung sesi bersama mengikuti jam dinding", async ({ page }) => {
     await page.goto("/studio-hours");
     await page.getByRole("button", { name: "Gabung sesi bersama" }).click();

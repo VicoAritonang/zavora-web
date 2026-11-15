@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Mail, Smartphone } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { ZavoraSymbol } from "@/components/brand/Brand";
@@ -30,6 +31,7 @@ export function SoftGate() {
   const signIn = useSession((s) => s.signIn);
   const toast = useUI((s) => s.toast);
   const copy = gate ? gateCopy(gate) : null;
+  const router = useRouter();
 
   const go = () => {
     signIn();
@@ -43,6 +45,8 @@ export function SoftGate() {
       setPendingIntent(null);
     }
     toast({ title: `Masuk sebagai ${DEMO_NAME}`, tone: "success" });
+    // Masuk dari landing: langsung ke rumahmu. Dari halaman lain: tetap di tempat.
+    if (window.location.pathname === "/") router.push("/beranda");
   };
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { sharedCycle, type BeatReply, type Peer, type PeerStatus, type RoomEvent, type RoomId } from "@/lib/studio/protocol";
+import { sharedCycle, type BeatReply, type Peer, type PeerStatus, type RoomEvent, type RoomId, type ZoneId } from "@/lib/studio/protocol";
 
 /**
  * State Studio Hours. Timer memakai waktu berakhir absolut, bukan hitung mundur
@@ -29,6 +29,9 @@ interface Shared {
   sesi: number;
   task: string;
   room: RoomId;
+  /** Zona tempat avatar-mu berada, dan meja/kursi spesifik di zona itu (mis. meja diskusi). */
+  zone: ZoneId;
+  spot: string | null;
   ended: boolean;
 }
 
@@ -45,6 +48,7 @@ interface StudioState extends Shared {
   setPreset: (p: PresetId) => void;
   setTask: (t: string) => void;
   setRoom: (r: RoomId) => void;
+  setZone: (z: ZoneId, spot?: string | null) => void;
   joinShared: () => void;
   leaveShared: () => void;
   tick: () => void;
@@ -75,8 +79,8 @@ export function onStudioMessage(fn: (m: StudioMessage) => void) {
 }
 
 function pick(s: StudioState): Shared {
-  const { mode, preset, phase, status, endsAt, left, total, sesi, task, room, ended } = s;
-  return { mode, preset, phase, status, endsAt, left, total, sesi, task, room, ended };
+  const { mode, preset, phase, status, endsAt, left, total, sesi, task, room, zone, spot, ended } = s;
+  return { mode, preset, phase, status, endsAt, left, total, sesi, task, room, zone, spot, ended };
 }
 
 const dayKey = () => new Date().toISOString().slice(0, 10);
@@ -150,6 +154,8 @@ export const useStudio = create<StudioState>()((set, get) => {
     sesi: 0,
     task: "",
     room: "meja-bersama",
+    zone: "kerja",
+    spot: null,
     ended: false,
     serverOffset: 0,
     peers: [],
@@ -177,6 +183,11 @@ export const useStudio = create<StudioState>()((set, get) => {
       if (room === get().room) return;
       apply({ room });
       set({ peers: [], events: [] });
+    },
+    setZone: (zone, spot = null) => {
+      const s = get();
+      if (zone === s.zone && spot === s.spot) return;
+      apply({ zone, spot });
     },
     joinShared: () => {
       const c = sharedCycle(Date.now() + get().serverOffset);

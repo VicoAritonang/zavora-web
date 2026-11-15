@@ -13,12 +13,32 @@ export const STUDIO_ROOMS = [
 export type RoomId = (typeof STUDIO_ROOMS)[number]["id"];
 export type PeerStatus = "fokus" | "istirahat" | "siap" | "jeda";
 
+/**
+ * Zona di dalam satu studio. Tiap zona punya aturan suaranya sendiri, dan
+ * aturan itu ditegakkan di server juga (lihat RoomState.beat):
+ * - kerja: obrolan terbuka hanya di luar fokus
+ * - perpustakaan: hening total, tidak ada obrolan sama sekali
+ * - diskusi, meeting, pantry: boleh ngobrol kapan saja
+ */
+export const STUDIO_ZONES = ["kerja", "perpustakaan", "diskusi", "meeting", "pantry"] as const;
+export type ZoneId = (typeof STUDIO_ZONES)[number];
+export const TALK_ZONES: readonly ZoneId[] = ["diskusi", "meeting", "pantry"];
+export const isZoneId = (v: unknown): v is ZoneId => STUDIO_ZONES.includes(v as ZoneId);
+
+/** Satu aturan untuk klien dan server: bolehkah orang ini mengirim obrolan sekarang? */
+export function canChat(zone: ZoneId, status: PeerStatus) {
+  if (zone === "perpustakaan") return false;
+  if (TALK_ZONES.includes(zone)) return true;
+  return status !== "fokus";
+}
+
 export interface Peer {
   id: string;
   name: string;
   task: string;
   status: PeerStatus;
   sesi: number;
+  zone: ZoneId;
 }
 
 export interface RoomEvent {
@@ -29,6 +49,8 @@ export interface RoomEvent {
   fromName: string;
   to?: string;
   text?: string;
+  /** Obrolan hanya terlihat di zona tempat ia diucapkan. */
+  zone?: ZoneId;
 }
 
 export interface Beat {
@@ -78,6 +100,7 @@ export function parseBeat(raw: string): Beat | null {
       task: text(p?.task, 80),
       status: STATUSES.includes(p?.status as PeerStatus) ? (p?.status as PeerStatus) : "siap",
       sesi: Math.max(0, Math.min(99, Number(p?.sesi) || 0)),
+      zone: isZoneId(p?.zone) ? p.zone : "kerja",
     },
     since: Math.max(0, Number(v.since) || 0),
     wave: text(v.wave, 40) || undefined,
@@ -118,8 +141,8 @@ export class RoomState {
       if ((b.wave || b.say) && now - seat.lastAction >= MIN_ACTION_GAP_MS) {
         seat.lastAction = now;
         if (b.wave && b.wave !== b.peer.id) this.push(now, { kind: "sapa", from: b.peer.id, fromName: b.peer.name, to: b.wave });
-        // Obrolan hanya terbuka di luar fokus; aturan ini juga berlaku di server.
-        if (b.say && b.peer.status !== "fokus") this.push(now, { kind: "obrol", from: b.peer.id, fromName: b.peer.name, text: b.say });
+        // Aturan suara zona berlaku di server juga, bukan hanya di tampilan.
+        if (b.say && canChat(b.peer.zone, b.peer.status)) this.push(now, { kind: "obrol", from: b.peer.id, fromName: b.peer.name, text: b.say, zone: b.peer.zone });
       }
     }
     return this.reply(b, now);
@@ -129,7 +152,7 @@ export class RoomState {
     return {
       now,
       seq: this.seq,
-      peers: [...this.seats.values()].map(({ id, name, task, status, sesi }) => ({ id, name, task, status, sesi })),
+      peers: [...this.seats.values()].map(({ id, name, task, status, sesi, zone }) => ({ id, name, task, status, sesi, zone })),
       events: this.events.filter((e) => e.seq > b.since),
     };
   }

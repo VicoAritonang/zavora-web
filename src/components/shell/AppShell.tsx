@@ -41,16 +41,19 @@ const NAV = [
 
 /**
  * App shell (plan/06 §5): sidebar 240px · konten · kolom kanan 320px.
+ * Sidebar menempel di tepi kiri jendela (fixed) seperti Instagram desktop;
+ * konten dipusatkan di sisa lebar, jadi tidak ada ruang kosong di kiri
+ * sidebar berapa pun lebar jendelanya.
  * Mobile: bottom tab bar 5 item dengan tombol Buat di tengah.
  */
 export function AppShell({ children, rail }: { children: ReactNode; rail?: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
-    <div className="mx-auto flex min-h-dvh w-full max-w-[1440px]">
+    <div className="flex min-h-dvh w-full">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <div className="flex flex-1 gap-8 px-4 pb-32 pt-4 sm:px-6 lg:pb-16 xl:px-8">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-1 gap-8 px-4 pb-32 pt-4 sm:px-6 lg:pb-16 xl:px-8">
           <main id="konten" className="min-w-0 flex-1">
             {children}
           </main>
@@ -89,10 +92,11 @@ function Sidebar() {
   const user = useSession((s) => s.user);
   const [hover, setHover] = useState<string | null>(null);
   return (
-    <div className="side-slot sticky top-0 z-[45] hidden h-dvh shrink-0 lg:block">
-    <nav aria-label="Navigasi utama" className="side-panel absolute inset-y-0 left-0 flex flex-col overflow-hidden border-r border-line bg-bg px-3 py-5">
+    // side-slot hanya penyangga lebar di alur flex; panelnya sendiri fixed di kiri layar.
+    <div className="side-slot hidden shrink-0 lg:block">
+    <nav aria-label="Navigasi utama" className="side-panel no-scrollbar fixed inset-y-0 left-0 z-[45] flex flex-col overflow-y-auto overflow-x-hidden border-r border-line bg-bg px-3 py-5">
       <div className="mb-7 flex h-10 w-[216px] items-center">
-        <Link href={user ? "/beranda" : "/"} className="flex h-10 shrink-0 items-center gap-2.5 px-2 text-ink" aria-label="Zavora, beranda">
+        <Link href="/" className="flex h-10 shrink-0 items-center gap-2.5 px-2 text-ink" aria-label="Zavora, halaman utama">
           <span className="world-logo relative h-8 w-8 shrink-0">
             <ZavoraSymbol className="h-full w-full" sizes="64px" />
           </span>

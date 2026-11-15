@@ -1,5 +1,5 @@
 import { findCreator } from "@/lib/data/creators";
-import type { RoomId } from "@/lib/studio/protocol";
+import type { RoomId, ZoneId } from "@/lib/studio/protocol";
 import { hashString } from "@/lib/utils";
 
 /**
@@ -48,6 +48,19 @@ export interface Resident {
   name: string;
   task: string;
   status: "fokus" | "istirahat";
+  zone: ZoneId;
+}
+
+/**
+ * Penghuni berpindah zona seperti orang sungguhan: yang fokus duduk di meja
+ * kerja atau perpustakaan (kadang rapat), yang istirahat ke dapur atau meja
+ * diskusi. Dihitung dari slot waktu, jadi semua klien melihat denah yang sama.
+ */
+function zoneFor(h: number, slot: number, status: Resident["status"]): ZoneId {
+  const r = (h + slot * 7) % 12;
+  if (status === "istirahat") return r < 6 ? "pantry" : "diskusi";
+  if (r === 0 || r === 1) return "meeting";
+  return r < 5 ? "perpustakaan" : "kerja";
 }
 
 const SLOT_MS = 6 * 60_000;
@@ -58,12 +71,15 @@ function residentAt(handle: string, tasks: string[], now: number): Resident | nu
   const roll = (slot * 31 + h) % 100;
   if (roll >= 92) return null;
   const c = findCreator(handle);
+  const status = roll < 76 ? "fokus" : "istirahat";
+  const zone = zoneFor(h, slot, status);
   return {
     id: `r-${handle}`,
     handle,
     name: c?.name.split(" ")[0] ?? handle,
-    task: tasks[Math.floor(slot / 7 + h) % tasks.length],
-    status: roll < 76 ? "fokus" : "istirahat",
+    task: zone === "meeting" ? "rapat Crew" : tasks[Math.floor(slot / 7 + h) % tasks.length],
+    status,
+    zone,
   };
 }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseBeat, RoomState, sharedCycle, SHARED_FOCUS_MS, SHARED_BREAK_MS, type Beat } from "./protocol";
+import { canChat, parseBeat, RoomState, sharedCycle, SHARED_FOCUS_MS, SHARED_BREAK_MS, type Beat, type ZoneId } from "./protocol";
 
-const peer = (id: string, status: Beat["peer"]["status"] = "fokus") => ({ id: `peer-${id}0000`, name: id, task: "", status, sesi: 0 });
-const beat = (id: string, extra: Partial<Beat> = {}, status?: Beat["peer"]["status"]): Beat => ({ peer: peer(id, status), since: 0, ...extra });
+const peer = (id: string, status: Beat["peer"]["status"] = "fokus", zone: ZoneId = "kerja") => ({ id: `peer-${id}0000`, name: id, task: "", status, sesi: 0, zone });
+const beat = (id: string, extra: Partial<Beat> = {}, status?: Beat["peer"]["status"], zone?: ZoneId): Beat => ({ peer: peer(id, status, zone), since: 0, ...extra });
 
 describe("ruang Studio Hours", () => {
   it("dua orang saling melihat, dan yang pergi hilang", () => {
@@ -35,6 +35,24 @@ describe("ruang Studio Hours", () => {
     const room = new RoomState();
     expect(room.beat(beat("a", { say: "halo" }, "fokus"), 1000).events).toHaveLength(0);
     expect(room.beat(beat("a", { say: "halo" }, "istirahat"), 5000).events).toHaveLength(1);
+  });
+
+  it("zona menentukan aturan obrolan: diskusi bebas, perpustakaan hening", () => {
+    const room = new RoomState();
+    const diskusi = room.beat(beat("a", { say: "ada yang mau kritik?" }, "fokus", "diskusi"), 1000);
+    expect(diskusi.events).toHaveLength(1);
+    expect(diskusi.events[0]).toMatchObject({ kind: "obrol", zone: "diskusi" });
+    const library = room.beat(beat("b", { say: "psst" }, "istirahat", "perpustakaan"), 2000);
+    expect(library.events.filter((e) => e.from === peer("b").id)).toHaveLength(0);
+    expect(canChat("perpustakaan", "istirahat")).toBe(false);
+    expect(canChat("pantry", "fokus")).toBe(true);
+    expect(canChat("kerja", "fokus")).toBe(false);
+  });
+
+  it("zona yang tidak dikenal kembali ke Ruang Kerja", () => {
+    const p = parseBeat(JSON.stringify({ peer: { id: "abcdefgh12", zone: "atap" } }))!;
+    expect(p.peer.zone).toBe("kerja");
+    expect(parseBeat(JSON.stringify({ peer: { id: "abcdefgh12", zone: "meeting" } }))!.peer.zone).toBe("meeting");
   });
 
   it("aksi beruntun dari satu orang dibatasi", () => {

@@ -348,6 +348,10 @@ button,
   0%, 100% { opacity: 0.55; }
   12% { opacity: 1; }
 }
+@keyframes float-bob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
 @keyframes twinkle {
   0%, 100% { opacity: 0.25; }
   50% { opacity: 1; }
@@ -629,9 +633,52 @@ html[data-theme="light"] .world-dim {
   54% { transform: translateY(-10px) rotate(12deg); opacity: 1; }
   100% { transform: translateY(-22px) rotate(0); opacity: 0; }
 }
+/* Denah studio */
+.studio-rain line {
+  animation: studio-rain 0.9s linear infinite;
+}
+.studio-steam path {
+  animation: studio-steam 2.6s ease-in-out infinite;
+}
+.studio-lamp {
+  animation: studio-lamp 5s ease-in-out infinite;
+}
+@keyframes studio-rain {
+  from { transform: translate3d(0, -10px, 0); }
+  to { transform: translate3d(-3px, 14px, 0); }
+}
+@keyframes studio-steam {
+  0% { transform: translateY(2px); opacity: 0; }
+  40% { opacity: 0.9; }
+  100% { transform: translateY(-8px); opacity: 0; }
+}
+@keyframes studio-lamp {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.78; }
+}
+@keyframes walk-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-3px) rotate(3deg); }
+}
+@keyframes stamp-in {
+  0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
+  60% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-10deg); opacity: 1; }
+}
+@keyframes breathe-guide {
+  0%, 100% { transform: scale(0.62); }
+  40%, 55% { transform: scale(1); }
+}
+@keyframes cup-fill {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   .studio-drift,
-  .studio-wave {
+  .studio-wave,
+  .studio-rain line,
+  .studio-steam path,
+  .studio-lamp {
     animation: none;
   }
 }
