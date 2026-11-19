@@ -20,7 +20,10 @@ export type Intent =
   | { type: "ikut-jam"; slug: string; label: string }
   | { type: "simpan-rak"; karyaId: string; title: string }
   | { type: "aku-juga-mau"; id: string; title: string }
-  | { type: "kritik"; karyaId: string; to: string };
+  | { type: "kritik"; karyaId: string; to: string }
+  | { type: "buku-tamu"; handle: string; to: string; body: string }
+  | { type: "kirim-kartu"; crew: string; crewTitle: string; role: string }
+  | { type: "buka-crew"; title: string };
 
 export interface User {
   handle: string;

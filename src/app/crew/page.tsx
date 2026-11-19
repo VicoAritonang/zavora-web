@@ -6,6 +6,7 @@ import { Spotlight, Stagger, StaggerItem } from "@/components/ui/motion";
 import { crews } from "@/lib/data/community";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { CrewDraftButton } from "@/features/crew/CrewDraftButton";
+import { ButtonLink } from "@/components/ui/Button";
 
 export const metadata: Metadata = { title: "Crew", description: "Tim proyek lintas disiplin dengan slot peran terbuka." };
 
@@ -17,9 +18,13 @@ export default function CrewIndex() {
           <div>
             <Eyebrow>Crew</Eyebrow>
             <h1 className="mt-3 heading-1">Dengan siapa kamu membuat sesuatu yang lebih besar?</h1>
-            <p className="mt-2 max-w-2xl text-[15px] text-muted">Lamar dengan karya sebagai bukti. Slot bertanda Ramah Pemula terbuka untuk yang baru mulai.</p>
+            <p className="mt-2 max-w-2xl text-[15px] text-muted">Kirim kartu kreator ke meja ketua: karya sebagai bukti, alamat di baliknya. Kursi bertanda Ramah Pemula terbuka untuk yang baru mulai.</p>
           </div>
-          <CrewDraftButton />
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/crew/buka">⚑ Kumpulkan Crew</ButtonLink>
+            <ButtonLink href="/crew/markas" variant="outline">Markas Ketua</ButtonLink>
+            <CrewDraftButton />
+          </div>
         </div>
         <Stagger className="mt-8 grid gap-4 md:grid-cols-2">
           {crews.map((c) => {

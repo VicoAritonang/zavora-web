@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
-import { CalendarDays, Pin, Sparkles } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { CalendarDays, Flag, Pin, Sparkles } from "lucide-react";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, CreatorLink, EmptyState, Pill } from "@/components/ui/primitives";
 import { DEMO_HANDLE } from "@/lib/data/creators";
@@ -17,7 +17,11 @@ import type { Thread } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
+import { Bendera } from "./Bendera";
 import { JoinRuangButton } from "./JoinRuangButton";
+import { Blok, Sambutan, Sampul } from "./Sampul";
+import { StudioIdentitas } from "./StudioIdentitas";
+import { useHydrateIdentitas, useIdentitas } from "./store";
 
 type Tab = "obrolan" | "karya" | "event" | "tentang";
 
@@ -30,7 +34,16 @@ const TYPE_TONE: Record<Thread["type"], "tint" | "success" | "warning" | "muted"
 };
 
 export function RuangView({ slug }: { slug: string }) {
+  useHydrateIdentitas();
   const r = findRuang(slug)!;
+  const id = useIdentitas(slug);
+  const [studio, setStudio] = useState(false);
+  const [cheer, setCheer] = useState(false);
+  useEffect(() => {
+    if (!cheer) return;
+    const t = window.setTimeout(() => setCheer(false), 2800);
+    return () => window.clearTimeout(t);
+  }, [cheer]);
   const [tab, setTab] = useState<Tab>("obrolan");
   const [open, setOpen] = useState<string | null>(null);
   const [intro, setIntro] = useState("");
@@ -41,24 +54,41 @@ export function RuangView({ slug }: { slug: string }) {
   const works = karya.filter((k) => k.ruang === slug || r.crafts.includes(k.craft)).slice(0, 8);
 
   return (
-    <div className="mx-auto max-w-[980px]">
+    <div
+      className={cn("ruang-theme mx-auto max-w-[1000px] rounded-[var(--radius-xl)] px-2 pb-8 pt-2 sm:px-3", `ruang-huruf-${id.huruf}`, id.latar !== "polos" && `ruang-latar-${id.latar}`)}
+      style={{ "--ruang-h": id.hue } as CSSProperties}
+    >
       <ScrollProgress />
-      <header className="relative overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-6 sm:p-8">
-        <div aria-hidden className="absolute -right-20 -top-24 h-72 w-72 rounded-full blur-3xl [animation:orb-drift_24s_ease-in-out_infinite]" style={{ background: `radial-gradient(circle, hsl(${r.hue} 85% 80% / 0.55), transparent 70%)` }} />
-        <div className="relative flex flex-wrap items-start gap-5">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full text-2xl" style={{ background: `hsl(${r.hue} 75% 92%)`, color: `hsl(${r.hue} 55% 40%)` }}>◯</span>
-          <div className="min-w-0 flex-1">
-            <p className="eyebrow text-muted">Ruang{r.city && ` · ${r.city}`}</p>
-            <h1 className="mt-1 heading-1">{r.name}</h1>
-            <p className="mt-2 max-w-xl text-[15px] text-muted">{r.description}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-muted">
-              <span className="flex items-center gap-2">Host: {r.hosts.map((h) => <span key={h} className="flex items-center gap-1.5"><Avatar handle={h} size={22} /><CreatorLink handle={h} /></span>)}</span>
-              <span className="tabular flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success [animation:pulse-dot_2.4s_ease-in-out_infinite]" /><b className="text-ink"><CountUp value={r.activeThisWeek} /></b> aktif minggu ini · <CountUp value={r.members} /> anggota</span>
-            </div>
+      <header>
+        <Sampul id={id} flag={<Bendera spec={id.bendera} pole className="h-auto w-full" title={`Bendera ${r.name}`} />}>
+          <p className="eyebrow text-muted">Ruang{r.city && ` · ${r.city}`} · {id.emoji}</p>
+          <h1 className="ruang-judul mt-2 text-[clamp(2rem,4.4vw,2.9rem)] leading-[1.08]">{r.name}</h1>
+          <p className="mt-3 max-w-xl text-[15px] text-muted">{r.description}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-muted">
+            <span className="flex flex-wrap items-center gap-2">{id.host}: {r.hosts.map((h) => <span key={h} className="flex items-center gap-1.5"><Avatar handle={h} size={22} /><CreatorLink handle={h} /></span>)}</span>
+            <span className="tabular flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success [animation:pulse-dot_2.4s_ease-in-out_infinite]" /><b className="text-ink"><CountUp value={r.activeThisWeek} /></b> aktif minggu ini · <CountUp value={r.members} /> {id.anggota}</span>
           </div>
-          <JoinRuangButton slug={slug} name={r.name} size="md" />
-        </div>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <JoinRuangButton slug={slug} name={r.name} size="md" onJoined={() => setCheer(true)} />
+            {user && (
+              <Button size="md" variant={studio ? "secondary" : "outline"} icon={<Flag className="h-4 w-4" />} onClick={() => setStudio((v) => !v)} aria-expanded={studio}>
+                {studio ? "Selesai menata" : "Atur identitas"}
+              </Button>
+            )}
+          </div>
+        </Sampul>
       </header>
+      <AnimatePresence initial={false}>
+        {user && studio && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="pt-4">
+              <StudioIdentitas ruang={r} id={id} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <Blok r={r} id={id} />
+      <Sambutan show={cheer} id={id} name={r.name} n={r.members + 1} />
 
       <div className="mt-5 rounded-[var(--radius-lg)] border border-accent/20 bg-tint/50 p-4">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-accent-soft-fg"><Sparkles className="h-4 w-4" /> Yang kamu lewatkan minggu ini</p>

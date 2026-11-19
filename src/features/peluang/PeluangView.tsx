@@ -10,13 +10,17 @@ import { findPeluang } from "@/lib/data/community";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { useAuthAction } from "@/lib/stores/intent";
 import { cn } from "@/lib/utils";
+import { KirimKartu, type Target } from "@/features/rekrut/KirimKartu";
+import { useHydrateRekrut } from "@/features/rekrut/store";
 
 /**
  * Alur kandidat (plan/06 §7.7, Quiet Precision §02 "Pindah tab, bingkainya diam"):
  * hanya isi yang berganti; saat maju satu tahap, hanya baris itu yang berkedip.
  */
 export function PeluangView({ id }: { id: string }) {
+  useHydrateRekrut();
   const p = findPeluang(id)!;
+  const [card, setCard] = useState<Target | null>(null);
   const [stage, setStage] = useState(0); // indeks tahap yang sedang dikerjakan
   const [view, setView] = useState<string>(p.stages[0]);
   const [answer, setAnswer] = useState("");
@@ -117,12 +121,17 @@ export function PeluangView({ id }: { id: string }) {
         <Button
           className="mt-4 w-full"
           disabled={view === "Challenge" && stage === p.stages.indexOf("Challenge") && !answer.trim()}
-          onClick={() => run({ type: "lamar-crew", crew: p.id, crewTitle: p.org, role: p.title }, advance)}
+          onClick={() =>
+            stage === 0
+              ? run({ type: "kirim-kartu", crew: p.id, crewTitle: p.org, role: p.title }, () => setCard({ crew: p.id, crewTitle: p.org, role: p.title, captain: p.org }))
+              : run({ type: "lamar-crew", crew: p.id, crewTitle: p.org, role: p.title }, advance)
+          }
         >
-          {stage === 0 ? "Lamar dengan karya" : stage === p.stages.length - 1 ? "Selamat bekerja bareng" : `Lanjut ke ${p.stages[stage + 1]}`}
+          {stage === 0 ? "Kirim kartu kreator" : stage === p.stages.length - 1 ? "Selamat bekerja bareng" : `Lanjut ke ${p.stages[stage + 1]}`}
         </Button>
         <p className="mt-2 text-center text-[11.5px] text-faint">Sample, bukan data nyata.</p>
       </aside>
+      <KirimKartu target={card} onClose={() => setCard(null)} onSent={advance} />
     </div>
   );
 }

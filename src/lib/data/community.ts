@@ -1,4 +1,5 @@
 import type { Crew, Jam, LearnRequest, Peluang, Ruang, Sesi } from "@/lib/core/types";
+import { DEMO_HANDLE } from "./creators";
 
 export const ruang: Ruang[] = [
   {
@@ -211,6 +212,35 @@ export const crews: Crew[] = [
       { id: "r3", title: "Fotografer still", crafts: ["foto"], skills: ["Dokumenter"], commitment: "1 akhir pekan", beginnerFriendly: true },
     ],
     log: [{ when: "3 hari lalu", text: "Izin kepala desa sudah didapat." }],
+  },
+  {
+    slug: "zine-hujan-kota",
+    title: "Zine Hujan Kota",
+    goal: "Zine 24 halaman untuk Trend #47: hujan di lima kota, digambar, ditulis, dan dipotret bareng.",
+    owner: DEMO_HANDLE,
+    status: "Merekrut",
+    nature: "Jam",
+    deadline: "30 Nov 2026",
+    crafts: ["ilustrasi", "tulisan", "foto"],
+    followers: 37,
+    roles: [
+      { id: "r1", title: "Kurator & tata letak", crafts: ["desain"], skills: ["Tata letak"], commitment: "Sudah terisi", beginnerFriendly: false, filledBy: DEMO_HANDLE },
+      { id: "r2", title: "Ilustrator sampul", crafts: ["ilustrasi"], skills: ["Ilustrasi", "Palet dingin"], commitment: "3 jam/minggu", beginnerFriendly: false },
+      { id: "r3", title: "Penulis cerpen kilat", crafts: ["tulisan"], skills: ["Flash fiction"], commitment: "2 jam/minggu", beginnerFriendly: true },
+      { id: "r4", title: "Fotografer hujan", crafts: ["foto"], skills: ["Street", "Cahaya malam"], commitment: "1 akhir pekan", beginnerFriendly: true },
+    ],
+    log: [
+      { when: "hari ini", text: "Enam kartu kreator sampai di meja. Saatnya memilih." },
+      { when: "3 hari lalu", text: "Crew dibuka untuk Trend #47 Hujan." },
+    ],
+    applicants: [
+      { handle: "sari", role: "r2", pitch: "Baru dua bulan menggambar, tapi hujan itu tema favoritku. Aku siap revisi berkali-kali.", kanal: "DM Zavora", jam: "4 jam/minggu", when: "12 menit lalu" },
+      { handle: "galih", role: "r2", pitch: "Sampul komik bab 4-ku pakai hujan juga. Bisa kirim tiga thumbnail besok pagi.", kanal: "Email", jam: "3 jam/minggu", when: "1 jam lalu" },
+      { handle: "citra.lukis", role: "r2", pitch: "Mau coba hujan gaya Kamasan: datar, rapat, penuh tokoh kecil.", kanal: "DM Zavora", jam: "2 jam/minggu", when: "3 jam lalu" },
+      { handle: "laras", role: "r3", pitch: "Punya draf 300 kata tentang ojek yang menunggu hujan reda di depan Stasiun Tugu.", kanal: "DM Zavora", jam: "2 jam/minggu", when: "kemarin" },
+      { handle: "wulan.foto", role: "r4", pitch: "Seri Flores-ku banyak gerimis sore. Bisa hunting tambahan Sabtu ini.", kanal: "Instagram", jam: "1 akhir pekan", when: "kemarin" },
+      { handle: "arif.lensa", role: "r4", pitch: "Aku hunting tiap Minggu pagi di Semarang, hujan atau tidak. Negatif siap dipindai.", kanal: "WhatsApp lewat Zavora", jam: "1 akhir pekan", when: "2 hari lalu" },
+    ],
   },
   {
     slug: "zine-kampung",

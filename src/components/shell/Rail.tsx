@@ -1,13 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
-import { Countdown } from "@/components/feed/CommunityCards";
-import { KaryaArt } from "@/components/art/KaryaArt";
-import { jams, ruang } from "@/lib/data/community";
 import { DEMO_HANDLE } from "@/lib/data/creators";
-import { karya } from "@/lib/data/karya";
 import { useSession } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
 
@@ -74,62 +69,6 @@ export function FirstSteps() {
           <Check className="h-4 w-4" /> Semua langkah selesai
         </p>
       )}
-    </section>
-  );
-}
-
-/** Trends (dulu Jam): hitung mundur besar yang mengambang di latar, bukan kartu. */
-export function JamRail() {
-  const jam = jams[0];
-  const entries = karya.filter((k) => k.jam === jam.slug).slice(0, 4);
-  return (
-    <section aria-label="Trends bulan ini" className="relative">
-      <div aria-hidden className="pointer-events-none absolute -left-16 -top-12 h-48 w-48 rounded-full bg-[radial-gradient(circle,var(--orb-b),transparent_70%)] opacity-70 blur-2xl" />
-      <div className="relative flex items-center justify-between">
-        <Label>
-          Trends · #{jam.number} &ldquo;{jam.theme}&rdquo;
-        </Label>
-        <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-success">
-          <span className="h-1.5 w-1.5 rounded-full bg-success motion-safe:animate-[pulse-dot_2s_infinite]" /> Live
-        </span>
-      </div>
-      <Countdown hours={jam.endsInHours} className="relative mt-2 block font-display text-[2.4rem] font-light leading-none tracking-[-0.03em]" />
-      <div className="relative mt-4 flex items-center gap-3">
-        <span className="flex -space-x-2.5">
-          {entries.map((k, i) => (
-            <Link key={k.id} href={`/k/${k.id}`} className="h-9 w-9 overflow-hidden rounded-lg ring-2 ring-bg transition-transform duration-300 hover:z-10 hover:-translate-y-1" style={{ rotate: `${(i - 1.5) * 4}deg` }}>
-              <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" grain={false} />
-            </Link>
-          ))}
-        </span>
-        <span className="tabular text-[12.5px] text-muted">
-          {jam.entries} entri · {jam.crafts} craft
-        </span>
-      </div>
-      <Link href={`/jam/${jam.slug}`} className="group relative mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-accent">
-        Ikut trend ini <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-      </Link>
-    </section>
-  );
-}
-
-export function RuangRail() {
-  const joined = useSession((s) => s.joinedRooms);
-  const list = (joined.length ? ruang.filter((r) => joined.includes(r.slug)) : ruang.slice(0, 3)).slice(0, 4);
-  return (
-    <section aria-label="Ruang">
-      <Label>{joined.length ? "Ruang-mu" : "Ruang yang sedang ramai"}</Label>
-      <ul className="mt-2">
-        {list.map((r, i) => (
-          <motion.li key={r.slug} initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }}>
-            <Link href={`/ruang/${r.slug}`} className="group -mx-2 flex items-center gap-3 rounded-full px-2 py-1.5 transition-colors hover:bg-sunken/70">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full transition-transform group-hover:scale-125" style={{ background: `hsl(${r.hue} 65% 62%)`, boxShadow: `0 0 12px hsl(${r.hue} 80% 70% / 0.6)` }} />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{r.name}</span>
-              <span className="tabular shrink-0 text-[12px] text-faint">{r.threads.length + 3} baru</span>
-            </Link>
-          </motion.li>
-        ))}
-      </ul>
     </section>
   );
 }

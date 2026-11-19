@@ -45,8 +45,13 @@ Tanpa kunci API pun aplikasi tetap jalan. Untuk AI penuh, isi `OPENROUTER_API_KE
 - **Buat karya:** gambar atau audio dianalisis di browser untuk mendapat Vektor Rasa, lalu Sambutan Pintar memilih 3 orang untuk menyapa.
 - **Komentar & kritik:** kritik punya tiga bagian terstruktur. Asisten hanya menilai kejelasan dan nada, tidak menuliskan kritiknya.
 - **Lensa:** alat bantu kritik visual berupa peta nilai, siluet, flip, dan komposisi.
+- **Daftar Sesi:** to-do di samping timer Studio Hours. Tiap tugas punya perkiraan jumlah sesi (`~3` saat mengetik), satu tugas aktif menjadi "sedang mengerjakan" yang terlihat orang lain, sesi fokus yang tuntas otomatis menambah titik ke tugas itu, ada perkiraan jam selesai, dan tugas yang belum beres terbawa ke besok.
+- **Saku (rail beranda):** dompet kartu berisi semua yang kamu ikuti (Ruang, Crew yang kamu pimpin/ikuti/lamar, Trend, Studio Hours). Satu kartu terbuka, sisanya strip ringkas dengan status hidup; timer yang berjalan (termasuk dari tab lain) ikut tampil. Di layar sempit tampil sebagai deret kartu di atas feed.
 - **Studio Hours:** timer fokus bersama yang dihitung dari jam dinding. Kehadiran dan sapaan disinkronkan per ruang lewat server, dan mode monitor kedua mengikuti jendela utama lewat BroadcastChannel.
 - **Komunitas:** Ruang (komunitas kecil), Crew (tim proyek), Jam (tantangan mingguan), Belajar, dan Peluang.
+- **Identitas Ruang:** tiap Ruang punya bendera (bentuk, pola, warna, lambang), warna halaman, tekstur latar, huruf judul, gaya sampul, motto, salam penyambut, sebutan anggota & host, lagu tema, dan urutan blok sendiri. Diatur lewat Studio Identitas; bendera ikut tampil di daftar Ruang dan rail.
+- **Peluang sebagai Crew:** ketua mengibarkan panji dan membuka kursi di meja bundar (`/crew/buka`). Kreator mengirim kartu kreator (karya di depan, alamat di belakang) yang disegel dalam amplop dan terbang ke meja ketua. Di Markas Ketua (`/crew/markas`) kartu digeser kanan untuk diterima ke kursi, kiri untuk disimpan.
+- **Rumah Kreator (profil):** profil berupa rumah dengan empat ruangan yang digeser seperti lobi game: Studio (pemilik terlihat bekerja di meja saat online, mengikuti Studio Hours), Galeri, Rak Prestasi (piala Trend + medali Signal), dan Ruang Tamu (buku tamu, benda yang membuka Spotify/YouTube/Instagram/TikTok). Pemilik menata dinding, lantai, jendela, cahaya, perabot, bingkai, penghuni, dan urutan ruangan.
 - **Profil:** kreator bisa menautkan Spotify, YouTube, Instagram, dan TikTok.
 
 **Sistem**

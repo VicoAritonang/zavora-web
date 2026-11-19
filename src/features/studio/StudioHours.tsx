@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ArrowLeft, BookOpen, CloudRain, Coffee, MonitorUp, Pause, Play, RotateCcw, Users, Wind } from "lucide-react";
 import { isZoneId, STUDIO_ROOMS, sharedCycle } from "@/lib/studio/protocol";
 import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
+import { DaftarSesi } from "./DaftarSesi";
 import { Floorplan } from "./Floorplan";
 import { formatLeft, phaseLabel, TimerRing, usePresenceCount, useSlowNow } from "./parts";
 import { PRESETS, useStudio, type PresetId } from "./store";
+import { useTodo } from "./todo";
 import { useAmbient, useAmbientEngine, type AmbientKind } from "./useAmbient";
 import { useStudioRoom } from "./useStudioRoom";
 import { ZONE } from "./zones";
@@ -229,6 +231,8 @@ export function StudioHours() {
   const task = useStudio((s) => s.task);
   const sesi = useStudio((s) => s.sesi);
   const restart = useStudio((s) => s.restart);
+  const todos = useTodo((s) => s.items);
+  const finished = useMemo(() => todos.filter((t) => t.finished), [todos]);
 
   return (
     <div data-theme="dark" className="relative min-h-dvh overflow-x-hidden bg-night text-paper">
@@ -246,7 +250,18 @@ export function StudioHours() {
           <motion.div key="end" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative mx-auto flex max-w-lg flex-col items-center px-6 pt-20 text-center">
             <p className="font-display text-5xl font-light">Sesi bagus.</p>
             <p className="mt-3 text-lg text-white/60">{sesi > 0 ? `${sesi} sesi hari ini. Sampai besok.` : "Sampai besok."}</p>
-            {task && <p className="mt-8 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-[15px]">Catatanmu &ldquo;{task}&rdquo; bisa jadi entri Jejak.</p>}
+            {finished.length > 0 && (
+              <ul className="mt-8 w-full space-y-1.5 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-left text-[14px]">
+                <li className="eyebrow text-[#5fd3a2]">Beres hari ini</li>
+                {finished.map((t) => (
+                  <li key={t.id} className="flex items-center justify-between gap-3">
+                    <span className="truncate">✓ {t.text}</span>
+                    <span className="tabular shrink-0 text-[12px] text-white/45">{t.spent} sesi</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {task && <p className="mt-4 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-[15px]">Catatanmu &ldquo;{task}&rdquo; bisa jadi entri Jejak.</p>}
             <div className="mt-8 flex gap-2">
               <Link href="/buat" className="inline-flex h-11 items-center rounded-full bg-lavender px-5 text-sm font-semibold text-night">
                 Jadikan Jejak
@@ -267,6 +282,7 @@ export function StudioHours() {
               </div>
               <div className="order-1 space-y-4 lg:order-2">
                 <TimerCard />
+                <DaftarSesi />
                 <SharedSession />
               </div>
             </div>

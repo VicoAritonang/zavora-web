@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { useTodo } from "./todo";
 import { sharedCycle, type BeatReply, type Peer, type PeerStatus, type RoomEvent, type RoomId, type ZoneId } from "@/lib/studio/protocol";
 
 /**
@@ -139,6 +140,8 @@ export const useStudio = create<StudioState>()((set, get) => {
       const sesi = s.sesi + 1;
       saveSesi(sesi);
       set({ sesi });
+      // satu jendela saja yang mencatat sesi ke Daftar Sesi
+      if (leadership.isLeader) useTodo.getState().credit();
       beginPhase("istirahat", preset().rest);
     } else apply({ phase: "fokus", total: preset().focus, left: preset().focus, status: "siap", endsAt: null });
   };
@@ -205,6 +208,7 @@ export const useStudio = create<StudioState>()((set, get) => {
             const sesi = s.sesi + 1;
             saveSesi(sesi);
             set({ sesi });
+            if (leadership.isLeader) useTodo.getState().credit();
           }
           set({ phase: c.phase, total: c.total, left: c.left });
         } else if (c.left !== s.left) set({ left: c.left });

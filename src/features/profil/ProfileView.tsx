@@ -19,6 +19,7 @@ import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, type MyPost } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { rng } from "@/lib/utils";
+import { Rumah } from "@/features/rumah/Rumah";
 import { SocialLinksRow } from "./SocialLinks";
 
 type Tab = "karya" | "jejak" | "crew" | "rak" | "tentang";
@@ -119,8 +120,9 @@ export function ProfileView({ handle }: { handle: string }) {
 
   return (
     <div className="mx-auto max-w-[1100px]">
-      <header className="relative overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface">
-        <div className="relative h-40 sm:h-48">
+      <Rumah handle={handle} />
+      <header className="relative mt-5 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface">
+        <div className="relative h-28 sm:h-32">
           <SidikJari handle={handle} />
           <span className="absolute bottom-3 right-4 rounded-full bg-surface/70 px-2.5 py-1 text-[11px] font-semibold text-muted backdrop-blur">Sidik Jari Kreatif · dari rasa karyanya</span>
         </div>

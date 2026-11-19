@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/shell/AppShell";
-import { FirstSteps, JamRail, RailFooter, RuangRail } from "@/components/shell/Rail";
+import { FirstSteps, RailFooter } from "@/components/shell/Rail";
+import { Saku } from "@/features/saku/Saku";
 import { BerandaView } from "./BerandaView";
 
 export const metadata: Metadata = { title: "Beranda" };
@@ -11,8 +12,7 @@ export default function BerandaPage() {
       rail={
         <>
           <FirstSteps />
-          <JamRail />
-          <RuangRail />
+          <Saku />
           <RailFooter />
         </>
       }

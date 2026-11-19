@@ -10,6 +10,7 @@ import { composeFeed } from "@/lib/core/feed";
 import type { FeedItem } from "@/lib/core/types";
 import { useSession } from "@/lib/stores/session";
 import { findRuang } from "@/lib/data/community";
+import { SakuStrip } from "@/features/saku/Saku";
 
 type Tab = "untukmu" | "mengikuti" | "ruangku";
 
@@ -49,6 +50,8 @@ export function BerandaView() {
           ]}
         />
       </div>
+
+      <SakuStrip className="mb-4 xl:hidden" />
 
       {user ? (
         <Link href={`/ruang/${firstRoom?.slug}`} className="group mb-5 flex items-center gap-4 rounded-[var(--radius-lg)] border border-accent/25 bg-tint/60 p-4">

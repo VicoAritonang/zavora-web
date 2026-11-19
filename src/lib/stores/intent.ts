@@ -33,7 +33,12 @@ function idOf(i: Intent): string {
     case "aku-juga-mau":
       return i.id;
     case "lamar-crew":
+    case "kirim-kartu":
       return `${i.crew}:${i.role}`;
+    case "buku-tamu":
+      return i.handle;
+    case "buka-crew":
+      return i.title;
   }
 }
 
@@ -57,6 +62,12 @@ export function intentDoneCopy(i: Intent): string {
       return `"${i.title}" tersimpan di Rak-mu ✓`;
     case "aku-juga-mau":
       return `Ditandai "aku juga mau" ✓`;
+    case "buku-tamu":
+      return `Catatanmu tertempel di rumah ${i.to} ✓`;
+    case "kirim-kartu":
+      return `Kartu kreatormu siap dikirim ke ${i.crewTitle}`;
+    case "buka-crew":
+      return "Markasmu siap. Lanjut susun kursinya.";
   }
 }
 
@@ -80,6 +91,12 @@ export function gateCopy(i: Intent): { title: string; body: string } {
       return { title: `Simpan "${i.title}" ke Rak.`, body: "Rak-mu bisa diikuti orang lain." };
     case "aku-juga-mau":
       return { title: "Kamu juga mau belajar ini?", body: "Mentor akan melihat berapa banyak yang menunggu." };
+    case "buku-tamu":
+      return { title: `Catatanmu untuk ${i.to} sudah kami simpan.`, body: "Gabung untuk menempelkannya di buku tamu." };
+    case "kirim-kartu":
+      return { title: `Kursi ${i.role} di ${i.crewTitle} masih kosong.`, body: "Gabung dulu, lalu kartu kreatormu langsung dikirim ke ketua." };
+    case "buka-crew":
+      return { title: "Kumpulkan Crew-mu sendiri.", body: "Gabung dulu supaya kartu kreator yang masuk sampai ke mejamu." };
   }
 }
 
@@ -88,6 +105,7 @@ export function executeIntent(i: Intent) {
   if (key) useSession.getState().toggle(key, idOf(i), true);
   if (i.type === "lamar-crew") useSession.getState().apply(i.crew, i.role);
   if (i.type === "komentar") useSession.getState().addComment(i.karyaId, i.body);
+  if (i.type === "buku-tamu" || i.type === "kirim-kartu") window.dispatchEvent(new CustomEvent("zavora:intent", { detail: i }));
   useUI.getState().toast({ title: intentDoneCopy(i), tone: "success" });
 }
 

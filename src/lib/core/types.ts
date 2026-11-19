@@ -323,6 +323,19 @@ export interface RoleSlot {
   filledBy?: string;
 }
 
+/** Kartu kreator yang sampai di meja ketua Crew. */
+export interface Pelamar {
+  handle: string;
+  /** id slot peran */
+  role: string;
+  pitch: string;
+  /** cara menghubungi, mis. "DM Zavora", "Email" */
+  kanal: string;
+  /** jam luang per minggu */
+  jam: string;
+  when: string;
+}
+
 export interface Crew {
   slug: string;
   title: string;
@@ -335,6 +348,8 @@ export interface Crew {
   roles: RoleSlot[];
   log: { when: string; text: string }[];
   followers: number;
+  /** kartu yang menunggu di meja ketua */
+  applicants?: Pelamar[];
 }
 
 /** Suasana Trend bulanan: menentukan efek, palet, dan piala. */
