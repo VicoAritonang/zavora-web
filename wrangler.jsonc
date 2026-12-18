@@ -8,6 +8,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // Custom domain apex (DNS + sertifikat dibuat Cloudflare). www → apex lewat Redirect Rule (deployment/04-domain-dns.md).
+  "routes": [{ "pattern": "zavora.id", "custom_domain": true }],
   // Revalidasi ISR memanggil worker ini sendiri.
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "zavora-web" }],
   "r2_buckets": [
