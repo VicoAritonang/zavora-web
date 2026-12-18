@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { after } from "next/server";
+import { sendWelcome } from "@/lib/auth/email";
 import { appOrigin, finishGoogle, safeNext, type OAuthState } from "@/lib/auth/google";
 import { createSession } from "@/lib/auth/session";
 import { upsertUser } from "@/lib/auth/users";
@@ -36,6 +38,7 @@ export async function GET(req: Request) {
       picture: g.picture,
     });
     await createSession(userId, req.headers.get("user-agent"));
+    if (isNew) after(() => sendWelcome(userId));
     const next = safeNext(saved.next);
     // Pengguna baru berkenalan dulu, lalu kembali ke tempat ia berangkat.
     const to = isNew ? `/kenalan?next=${encodeURIComponent(next)}&masuk=1` : `${next}${next.includes("?") ? "&" : "?"}masuk=1`;

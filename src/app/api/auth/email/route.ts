@@ -1,7 +1,8 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { clientKey } from "@/lib/ai/guard";
 import { safeEqual, sha256 } from "@/lib/auth/crypto";
-import { sendLoginCode } from "@/lib/auth/email";
+import { sendLoginCode, sendWelcome } from "@/lib/auth/email";
 import { authMode, createSession, handle, HttpError } from "@/lib/auth/session";
 import { verifyTurnstile } from "@/lib/auth/turnstile";
 import { upsertUser } from "@/lib/auth/users";
@@ -49,7 +50,9 @@ export const POST = handle(async (req: Request) => {
        on conflict (email) do update set code_hash = excluded.code_hash, attempts = 0, expires_at = excluded.expires_at, created_at = now(), ip = excluded.ip`,
       [email, await sha256(`${pepper}:${email}:${fresh}`), CODE_TTL_MIN, ip],
     );
-    const { devCode } = await sendLoginCode(email, fresh);
+    // Email yang belum punya akun menerima versi "kode daftar".
+    const known = (await sql.query(`select exists (select 1 from users where email = $1) as yes`, [email])) as { yes: boolean }[];
+    const { devCode } = await sendLoginCode(email, fresh, !known[0]?.yes);
     return Response.json({ sent: true, devCode });
   }
 
@@ -65,5 +68,6 @@ export const POST = handle(async (req: Request) => {
   await sql.query(`delete from email_codes where email = $1`, [email]);
   const { userId, isNew } = await upsertUser({ provider: "email", providerAccountId: email, email, emailVerified: true });
   await createSession(userId, req.headers.get("user-agent"));
+  if (isNew) after(() => sendWelcome(userId));
   return Response.json({ ok: true, isNew });
 });
