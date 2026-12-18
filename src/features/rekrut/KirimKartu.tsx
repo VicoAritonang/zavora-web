@@ -8,9 +8,9 @@ import { SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { Avatar } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
-import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
+import { findCreator } from "@/lib/data/creators";
 import { getKarya, karyaBy } from "@/lib/data/karya";
-import { useSession } from "@/lib/stores/session";
+import { useSession, useMyHandle } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
 import { KartuKreator } from "./KartuKreator";
@@ -48,6 +48,7 @@ export function KirimKartu({ target, onClose, onSent }: { target: Target | null;
   const [alamat, setAlamat] = useState(saved);
   const [back, setBack] = useState(false);
   const [sentAt, setSentAt] = useState<SentCard | null>(null);
+  const me = useMyHandle();
   const portfolio = useMemo(() => Array.from(new Set([...rak, ...karyaBy("raka").map((k) => k.id)])).filter((id) => getKarya(id)).slice(0, 8), [rak]);
 
   const close = () => {
@@ -107,9 +108,9 @@ export function KirimKartu({ target, onClose, onSent }: { target: Target | null;
               <p className="mt-1 text-[13px] text-muted">Kartumu akan tergeletak di meja {captainName(target)}. Karya jadi bukti, bukan CV.</p>
 
               <div className="mx-auto mt-5 w-[200px]">
-                <KartuKreator handle={DEMO_HANDLE} role={target.role} pitch={pitch} karya={picked} alamat={alamat} flipped={back} />
+                <KartuKreator handle={me} role={target.role} pitch={pitch} karya={picked} alamat={alamat} flipped={back} />
               </div>
-              <button type="button" onClick={() => setBack((b) => !b)} className="mx-auto mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-accent">
+              <button type="button" onClick={() => setBack((b) => !b)} className="mx-auto mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-accent">
                 <RefreshCw className="h-3.5 w-3.5" /> Balik kartu: lihat {back ? "depan" : "alamat"}
               </button>
 
@@ -130,12 +131,12 @@ export function KirimKartu({ target, onClose, onSent }: { target: Target | null;
 
               <label className="mt-5 block">
                 <span className="text-[13px] font-semibold">Pesan singkat</span>
-                <textarea value={pitch} onFocus={() => setBack(false)} onChange={(e) => setPitch(e.target.value.slice(0, 180))} rows={3} placeholder="Kenapa kamu cocok? Ceritakan satu hal yang ingin kamu coba di proyek ini." className="mt-1.5 w-full resize-none rounded-[var(--radius-sm)] border border-line bg-bg p-3 text-[14px] outline-none focus:border-accent" />
+                <textarea value={pitch} onFocus={() => setBack(false)} onChange={(e) => setPitch(e.target.value.slice(0, 180))} rows={3} placeholder="Kenapa kamu cocok? Ceritakan satu hal yang ingin kamu coba di proyek ini." className="mt-1.5 w-full resize-none rounded-sm border border-line bg-bg p-3 text-[14px] outline-none focus:border-accent" />
               </label>
 
               <fieldset className="mt-4" onFocus={() => setBack(true)}>
                 <legend className="text-[13px] font-semibold">Alamat di balik kartu</legend>
-                <input value={alamat.kota} onChange={(e) => setAlamat((a) => ({ ...a, kota: e.target.value }))} aria-label="Kota" placeholder="Kota" className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-line bg-bg px-3 text-[14px] outline-none focus:border-accent" />
+                <input value={alamat.kota} onChange={(e) => setAlamat((a) => ({ ...a, kota: e.target.value }))} aria-label="Kota" placeholder="Kota" className="mt-1.5 h-10 w-full rounded-sm border border-line bg-bg px-3 text-[14px] outline-none focus:border-accent" />
                 <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Cara dihubungi">
                   {KANAL.map((k) => (
                     <button key={k} type="button" aria-pressed={alamat.kanal === k} onClick={() => { setBack(true); setAlamat((a) => ({ ...a, kanal: k })); }} className={cn("rounded-full border px-2.5 py-1 text-[12px] font-medium", alamat.kanal === k ? "border-accent bg-tint text-accent-soft-fg" : "border-line")}>{k}</button>
@@ -171,7 +172,7 @@ export function KirimKartu({ target, onClose, onSent }: { target: Target | null;
                   animate={inEnvelope ? { y: -12, scale: 0.86 } : { y: -230, scale: 1 }}
                   transition={{ type: "spring", stiffness: 160, damping: 20 }}
                 >
-                  <KartuKreator handle={DEMO_HANDLE} role={target.role} pitch={pitch} karya={picked} alamat={alamat} flipped />
+                  <KartuKreator handle={me} role={target.role} pitch={pitch} karya={picked} alamat={alamat} flipped />
                 </motion.div>
                 {/* kantong depan */}
                 <motion.svg viewBox="0 0 250 170" className="absolute inset-0 h-full w-full" initial={{ opacity: 0, y: 60 }} animate={{ opacity: inEnvelope ? 1 : 0, y: inEnvelope ? 0 : 60 }} transition={{ duration: 0.35 }} aria-hidden>
@@ -243,10 +244,10 @@ export function CardTrack({ card, captain, className }: { card: SentCard; captai
           );
         })}
       </ol>
-      <p className="mt-2 text-[13.5px] font-semibold" role="status">
+      <p className="mt-2 text-[13px] font-semibold" role="status">
         {stage === "meja" ? `Kartumu tergeletak di meja ${findCreator(captain)?.name.split(" ")[0] ?? captain}.` : stage === "dibaca" ? `${findCreator(captain)?.name.split(" ")[0] ?? captain} sedang membaca kartumu…` : "Diterima! Kursimu di meja bundar sudah siap."}
       </p>
-      <p className="text-[11.5px] text-faint">Balasan ketua disimulasikan di showcase.</p>
+      <p className="text-[11px] text-faint">Balasan ketua disimulasikan di showcase.</p>
     </div>
   );
 }

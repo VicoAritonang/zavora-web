@@ -43,8 +43,8 @@ export default function BelajarPage() {
               <Stagger as="ul" className="mt-3 space-y-3">
                 {JALUR.map(([t, d]) => (
                   <StaggerItem as="li" key={t}>
-                    <Spotlight className="rounded-[var(--radius-lg)] bg-surface">
-                      <div className="rounded-[var(--radius-lg)] border border-line p-4">
+                    <Spotlight className="rounded-lg bg-surface">
+                      <div className="rounded-lg border border-line p-4">
                         <p className="font-semibold">{t}</p>
                         <p className="mt-1 text-[13px] text-muted">{d}</p>
                       </div>
@@ -53,7 +53,7 @@ export default function BelajarPage() {
                 ))}
               </Stagger>
             </section>
-            <section className="rounded-[var(--radius-lg)] border border-accent/25 bg-tint/50 p-5">
+            <section className="rounded-lg border border-accent/25 bg-tint/50 p-5">
               <p className="heading-3">Kritik terstruktur</p>
               <p className="mt-2 text-[14px] text-muted">Berhasil · Bisa lebih baik · Satu saran. Penerima menandai &ldquo;Berguna&rdquo;, dan pemberi mendapat Signal per craft.</p>
             </section>

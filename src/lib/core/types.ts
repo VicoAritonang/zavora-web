@@ -90,6 +90,8 @@ export interface Creator {
   followers: number;
   role?: string;
   links?: SocialLinks;
+  /** foto profil (mis. dari Google); tanpa ini avatar memakai simbol bertint */
+  avatar?: string;
 }
 
 export type ArtScene =
@@ -200,13 +202,31 @@ export interface MediaCredit {
   source: string;
 }
 
-/** Aset nyata sebuah karya. Gambar ada di /mock/{id}-{480|1280}.webp. */
+/**
+ * Aset nyata sebuah karya. Seed: /mock/{id}-{480|1280}.webp.
+ * Unggahan: `src` berisi URL turunan yang dilayani /api/media (bukan original).
+ */
 export interface KaryaMedia {
   img: boolean;
   /** hanya ukuran 480 (sampul kecil) */
   small?: boolean;
   video?: string;
   credit?: MediaCredit;
+  /** md = 960 px (unggahan lewat pipeline S3 → Lambda) */
+  src?: { thumb: string; display: string; md?: string; audio?: string };
+  /** playlist HLS bertanda tangan (musik/video hasil Lambda) */
+  hls?: string;
+  alt?: string;
+}
+
+/** Pilihan kreator untuk melindungi karyanya (lihat docs/PERLINDUNGAN-KONTEN.md). */
+export interface Protection {
+  /** tanda air handle di tampilan penuh */
+  watermark: boolean;
+  /** izinkan unduh resolusi tampilan */
+  allowDownload: boolean;
+  /** izinkan dipakai untuk melatih AI (default tidak) */
+  aiTraining: boolean;
 }
 
 export interface CaseMeta {
@@ -286,6 +306,7 @@ export interface Karya {
   kriya?: CraftMeta;
   site?: SiteMeta;
   media?: KaryaMedia;
+  protection?: Protection;
 }
 
 export interface Thread {

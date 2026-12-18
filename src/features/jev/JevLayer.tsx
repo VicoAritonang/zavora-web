@@ -246,7 +246,7 @@ export function JevLayer() {
 
             {showSubtitle && (
               <div className="flex flex-wrap items-center justify-center gap-2 px-2">
-                <p className="glass rounded-full border border-line px-4 py-2 text-center text-[13.5px] font-medium text-ink shadow-md">
+                <p className="glass rounded-full border border-line px-4 py-2 text-center text-[13px] font-medium text-ink shadow-md">
                   {status === "thinking" ? "Zavai sedang menyusun langkah…" : status === "listening" ? (value || "Mendengarkan…") : say}
                 </p>
                 {status === "done" &&
@@ -255,7 +255,7 @@ export function JevLayer() {
                       key={s.label}
                       type="button"
                       onClick={() => execute(s.utterance)}
-                      className="glass rounded-full border border-accent/30 px-3 py-1.5 text-[12.5px] font-semibold text-accent-soft-fg transition-colors hover:bg-tint"
+                      className="glass rounded-full border border-accent/30 px-3 py-1.5 text-[12px] font-semibold text-accent-soft-fg transition-colors hover:bg-tint"
                     >
                       {s.label}
                     </button>
@@ -342,11 +342,11 @@ function SpotlightRing({ spotlight }: { spotlight: { elementId: string; caption:
       {spotlight && rect && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none fixed inset-0 z-[66]">
           <div
-            className="absolute rounded-[22px] border-2 border-accent shadow-[0_0_0_9999px_rgba(8,6,15,0.35),0_0_40px_rgba(201,184,255,0.6)] transition-all duration-300"
+            className="absolute rounded-lg border-2 border-accent shadow-[0_0_0_9999px_rgba(8,6,15,0.35),0_0_40px_rgba(201,184,255,0.6)] transition-all duration-300"
             style={{ left: rect.left - 8, top: rect.top - 8, width: rect.width + 16, height: rect.height + 16 }}
           />
           <div
-            className="absolute max-w-xs rounded-xl bg-ink px-3.5 py-2.5 text-[13.5px] font-medium text-bg shadow-lg"
+            className="absolute max-w-xs rounded-xl bg-ink px-3.5 py-2.5 text-[13px] font-medium text-bg shadow-lg"
             style={{
               left: Math.max(12, Math.min(window.innerWidth - 300, rect.left)),
               top: rect.bottom + 18 > window.innerHeight - 80 ? rect.top - 64 : rect.bottom + 18,
@@ -486,7 +486,7 @@ function DraftCrewSheet({ draft }: { draft: { title: string; roles: string[] } |
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.1 + i * 0.08 }}
-                  className="absolute rounded-full border border-dashed border-accent bg-surface px-2.5 py-1 text-[11.5px] font-semibold text-accent"
+                  className="absolute rounded-full border border-dashed border-accent bg-surface px-2.5 py-1 text-[11px] font-semibold text-accent"
                   style={{ left: `calc(50% + ${Math.cos(a) * 92}px)`, top: `calc(50% + ${Math.sin(a) * 78}px)`, transform: "translate(-50%,-50%)" }}
                 >
                   {r}

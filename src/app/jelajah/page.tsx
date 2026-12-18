@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Jelajah", description: "Jelajahi kar
 export default function JelajahPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="skeleton h-96 rounded-[var(--radius-lg)]" />}>
+      <Suspense fallback={<div className="skeleton h-96 rounded-lg" />}>
         <JelajahView />
       </Suspense>
     </AppShell>

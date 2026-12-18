@@ -35,7 +35,7 @@ function MonthTab({ j, active, onSelect }: { j: Jam; active: boolean; onSelect: 
       role="tab"
       aria-selected={active}
       onClick={onSelect}
-      className={cn("group relative min-w-[132px] shrink-0 snap-start overflow-hidden rounded-2xl border px-4 py-3 text-left transition-colors", active ? "border-transparent text-paper" : "border-line bg-surface hover:border-line-strong")}
+      className={cn("group relative min-w-[132px] shrink-0 snap-start overflow-hidden rounded-md border px-4 py-3 text-left transition-colors", active ? "border-transparent text-paper" : "border-line bg-surface hover:border-line-strong")}
     >
       {active && <motion.span layoutId="trend-month" className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${skin.bg[1]}, ${skin.bg[0]})` }} transition={{ type: "spring", stiffness: 300, damping: 32 }} />}
       <span className="relative flex items-center justify-between gap-2">
@@ -45,7 +45,7 @@ function MonthTab({ j, active, onSelect }: { j: Jam; active: boolean; onSelect: 
       <span className="relative mt-1 block font-display text-[1.35rem] italic leading-tight" style={active ? { color: skin.accent } : undefined}>
         {j.theme}
       </span>
-      <span className={cn("relative mt-0.5 block text-[11.5px]", active ? "text-white/60" : "text-faint")}>{j.status === "berlangsung" ? "Sedang berjalan" : j.status === "segera" ? "Segera" : `${j.entries} entri`}</span>
+      <span className={cn("relative mt-0.5 block text-[11px]", active ? "text-white/60" : "text-faint")}>{j.status === "berlangsung" ? "Sedang berjalan" : j.status === "segera" ? "Segera" : `${j.entries} entri`}</span>
     </button>
   );
 }
@@ -57,11 +57,11 @@ function Hero({ jam }: { jam: Jam }) {
   const [customize, setCustomize] = useState(false);
   const theme = THEMES[jam.vibe];
   return (
-    <TrendStage jam={jam} skin={skin} intensity={intensity} vibeKey={`${jam.slug}-${skin.id}`} className="rounded-[var(--radius-xl)] p-6 sm:p-10">
+    <TrendStage jam={jam} skin={skin} intensity={intensity} vibeKey={`${jam.slug}-${skin.id}`} className="rounded-xl p-6 sm:p-10">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[12.5px] font-semibold text-white/60">Trend {MONTHS[jam.month]} {jam.year} · #{jam.number}</span>
+        <span className="text-[12px] font-semibold text-white/60">Trend {MONTHS[jam.month]} {jam.year} · #{jam.number}</span>
         <StatusBadge jam={jam} />
-        <button type="button" aria-expanded={customize} onClick={() => setCustomize((v) => !v)} className={cn("ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold backdrop-blur transition-colors", customize ? "bg-white text-night" : "bg-white/10 hover:bg-white/20")}>
+        <button type="button" aria-expanded={customize} onClick={() => setCustomize((v) => !v)} className={cn("ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold backdrop-blur transition-colors", customize ? "bg-white text-night" : "bg-white/10 hover:bg-white/20")}>
           <Palette className="h-4 w-4" /> Tampilan
         </button>
       </div>
@@ -74,7 +74,7 @@ function Hero({ jam }: { jam: Jam }) {
               </motion.span>
             ))}
           </h2>
-          <motion.p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/75" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+          <motion.p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/75" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
             {jam.brief}
           </motion.p>
           <div className="mt-6 flex flex-wrap items-end gap-6">
@@ -140,21 +140,21 @@ function HowToWin() {
       </Reveal>
       <Stagger className="mt-6 grid gap-3 sm:grid-cols-3">
         {STEPS.map((s, i) => (
-          <StaggerItem key={s.title} className="relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+          <StaggerItem key={s.title} className="relative overflow-hidden rounded-lg border border-line bg-surface p-5">
             <span className="absolute -right-2 -top-6 font-display text-[6rem] font-light leading-none text-tint">{i + 1}</span>
             <s.icon className="relative h-5 w-5 text-accent" />
             <p className="relative mt-4 font-semibold">{s.title}</p>
-            <p className="relative mt-1 text-[13.5px] text-muted">{s.body}</p>
+            <p className="relative mt-1 text-[13px] text-muted">{s.body}</p>
           </StaggerItem>
         ))}
       </Stagger>
-      <Reveal className="mt-4 rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+      <Reveal className="mt-4 rounded-lg border border-line bg-surface p-5">
         <p className="text-[13px] font-semibold">Skor klasemen</p>
         <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-sunken">
           <motion.span className="h-full bg-accent" initial={{ width: 0 }} whileInView={{ width: "55%" }} viewport={{ once: true }} transition={{ duration: 1, ease: [0.3, 0, 0, 1] }} />
           <motion.span className="h-full bg-accent/40" initial={{ width: 0 }} whileInView={{ width: "45%" }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.3, ease: [0.3, 0, 0, 1] }} />
         </div>
-        <p className="mt-2 flex flex-wrap justify-between gap-2 text-[12.5px] text-muted">
+        <p className="mt-2 flex flex-wrap justify-between gap-2 text-[12px] text-muted">
           <span><b className="text-ink">55% Suka</b> · dibandingkan entri dengan suka terbanyak</span>
           <span><b className="text-ink">45% Daya Tarik</b> · simpan ×4 + bagikan ×6 + kunjungan ÷20</span>
         </p>
@@ -186,18 +186,18 @@ function CabinetItem({ j, joined }: { j: Jam; joined: boolean }) {
   const skin = useSkin(j);
   const winner = j.status === "selesai" ? leaderboard(j)[0] : undefined;
   return (
-    <Link href={`/jam/${j.slug}`} data-theme="dark" className="group relative flex h-full flex-col items-center overflow-hidden rounded-[var(--radius-lg)] p-4 text-center text-paper" style={{ background: `linear-gradient(180deg, ${skin.bg[1]}, ${skin.bg[0]})` }}>
+    <Link href={`/jam/${j.slug}`} data-theme="dark" className="group relative flex h-full flex-col items-center overflow-hidden rounded-lg p-4 text-center text-paper" style={{ background: `linear-gradient(180deg, ${skin.bg[1]}, ${skin.bg[0]})` }}>
       <span aria-hidden className="absolute inset-x-6 top-10 h-24 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-70" style={{ background: skin.accent }} />
       <span className="relative transition-transform duration-500 ease-[var(--ease-emphasized)] group-hover:-translate-y-1.5 group-hover:rotate-[-4deg]">
         <Trophy vibe={j.vibe} accent={skin.accent} size={70} locked={j.status === "segera"} />
       </span>
       <p className="relative mt-2 text-[13px] font-semibold">{THEMES[j.vibe].trophy}</p>
       <p className="relative text-[11px] uppercase tracking-[0.12em] text-white/50">{MONTHS[j.month]} {j.year}</p>
-      <p className="relative mt-2 text-[11.5px] text-white/70">
+      <p className="relative mt-2 text-[11px] text-white/70">
         {winner ? <>Diraih {findCreator(winner.karya.owner)?.name}</> : j.status === "berlangsung" ? "Sedang diperebutkan" : `Terkunci sampai ${MONTHS[j.month]}`}
       </p>
       {joined && j.status !== "segera" && (
-        <span className="relative mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--trend-accent)]" style={{ color: skin.accent }}>
+        <span className="relative mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--trend-accent)]" style={{ color: skin.accent }}>
           <Sparkles className="h-3 w-3" /> Lencana peserta
         </span>
       )}

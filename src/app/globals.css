@@ -206,19 +206,19 @@ button,
   letter-spacing: -0.035em;
 }
 @utility heading-1 {
-  font-size: clamp(1.75rem, 3.4vw, 2.25rem);
+  font-size: clamp(1.5rem, 3vw, 2rem);
   line-height: 1.15;
   font-weight: 400;
   letter-spacing: -0.03em;
 }
 @utility heading-2 {
-  font-size: 1.5rem;
+  font-size: 1.3125rem;
   line-height: 1.25;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
 @utility heading-3 {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   line-height: 1.35;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -268,6 +268,21 @@ button,
 
 /* ── motion ───────────────────────────────────────────────────── */
 
+/* composer: garis putus berjalan di area unggah, tombol "siap tayang" bernapas */
+@keyframes zv-march {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+@keyframes zv-ready {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(107 53 255 / 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(107 53 255 / 0.14);
+  }
+}
 @keyframes orb-drift {
   0% { transform: translate3d(0, 0, 0) scale(1); }
   33% { transform: translate3d(6%, -4%, 0) scale(1.06); }
@@ -1241,3 +1256,40 @@ html.world-fade * {
 .ruang-huruf-sans .ruang-judul { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.03em; }
 .ruang-huruf-mono .ruang-judul { font-family: var(--font-mono); font-weight: 500; letter-spacing: -0.04em; }
 .ruang-huruf-tegas .ruang-judul { font-family: var(--font-sans); font-weight: 800; text-transform: uppercase; letter-spacing: -0.02em; }
+
+/* ── Perlindungan karya (docs/PERLINDUNGAN-KONTEN.md) ─────────────
+   Efek jera, bukan kunci: media karya tidak bisa diseret, disimpan lewat
+   tahan-lama, atau dicetak; saat pintasan screenshot terdeteksi atau jendela
+   kehilangan fokus, media dikaburkan (html[data-shield], dari ContentShield). */
+[data-protected],
+[data-protect-zone] img,
+[data-protect-zone] video,
+[data-protect-zone] canvas {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+[data-protected],
+[data-protect-zone] {
+  transition: filter 90ms linear;
+}
+html[data-shield="on"] [data-protected],
+html[data-shield="on"] [data-protect-zone] {
+  filter: blur(28px) saturate(0.6);
+}
+@media print {
+  [data-protected],
+  [data-protect-zone],
+  video,
+  audio,
+  canvas {
+    visibility: hidden !important;
+  }
+}
+
+/* Halaman tautan bertema Kawung: motif batik tipis di atas warna dasar. */
+.tautan-kawung {
+  background-image: radial-gradient(ellipse 5px 8px at 50% 25%, rgb(122 84 44 / 0.12) 98%, transparent), radial-gradient(ellipse 5px 8px at 50% 75%, rgb(122 84 44 / 0.12) 98%, transparent), radial-gradient(ellipse 8px 5px at 25% 50%, rgb(122 84 44 / 0.12) 98%, transparent), radial-gradient(ellipse 8px 5px at 75% 50%, rgb(122 84 44 / 0.12) 98%, transparent) !important;
+  background-size: 32px 32px !important;
+  background-color: #f4ead8 !important;
+}

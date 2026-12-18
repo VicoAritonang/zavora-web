@@ -31,15 +31,15 @@ export default function CrewIndex() {
             const open = c.roles.filter((r) => !r.filledBy);
             return (
               <StaggerItem key={c.slug} className="h-full">
-              <Spotlight className="h-full rounded-[var(--radius-lg)] bg-surface transition-transform duration-300 hover:-translate-y-0.5">
-              <Link href={`/crew/${c.slug}`} className="block h-full rounded-[var(--radius-lg)] border border-line p-6 transition-shadow hover:shadow-md">
+              <Spotlight className="h-full rounded-lg bg-surface transition-transform duration-300 hover:-translate-y-0.5">
+              <Link href={`/crew/${c.slug}`} className="block h-full rounded-lg border border-line p-5 transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between">
                   <Pill tone={c.status === "Merekrut" ? "tint" : c.status === "Rilis" ? "success" : "warning"}>{c.status}</Pill>
-                  <span className="text-[12.5px] text-muted">{c.nature} · {c.deadline}</span>
+                  <span className="text-[12px] text-muted">{c.nature} · {c.deadline}</span>
                 </div>
                 <p className="mt-4 font-display text-[1.8rem] leading-tight">{c.title}</p>
                 <p className="mt-2 text-[14px] text-muted">{c.goal}</p>
-                <p className="mt-3 text-[12.5px] text-muted">{c.crafts.map((x) => CRAFT_LABEL[x]).join(" × ")}</p>
+                <p className="mt-3 text-[12px] text-muted">{c.crafts.map((x) => CRAFT_LABEL[x]).join(" × ")}</p>
                 <div className="mt-4 flex gap-1" aria-label={`${c.roles.length - open.length} dari ${c.roles.length} slot terisi`}>
                   {c.roles.map((r, i) => (
                     <span

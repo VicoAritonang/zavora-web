@@ -7,13 +7,14 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import * as THREE from "three";
 import { ArrowLeft, Box, ClipboardCheck, Footprints, Map as MapIcon, MapPin, MessageSquarePlus, Play, Sun, X } from "lucide-react";
 import { Avatar } from "@/components/ui/primitives";
-import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
+import { findCreator } from "@/lib/data/creators";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useJevContext, type DuniaHandlers } from "@/features/jev/store";
 import { cn, prefersReducedMotion } from "@/lib/utils";
 import { AnchorLabel, AnchorLayer, AnchorProjector, useAnchorRefs, type Anchor } from "@/features/three/ScreenAnchors";
 import { HOUSE_CREDIT, HouseModel, SunRig } from "./House";
 import { FLOORPLAN_VIEWBOX, manifest, pathBetween, roomArea, roomAt, sunPosition, type Pin, type Vec2 } from "./manifest";
+import { myHandle } from "@/lib/stores/session";
 
 /**
  * Engine Dunia: Zavora Adventure (plan/16 §5).
@@ -530,7 +531,7 @@ export function Adventure() {
         <Link href="/k/w-rumah-dago" className="pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full bg-black/40 px-3.5 text-sm font-semibold backdrop-blur hover:bg-black/60">
           <ArrowLeft className="h-4 w-4" /> Keluar
         </Link>
-        <div className="pointer-events-auto min-w-0 rounded-2xl bg-black/30 px-3.5 py-2 backdrop-blur">
+        <div className="pointer-events-auto min-w-0 rounded-md bg-black/30 px-3.5 py-2 backdrop-blur">
           <p className="truncate text-[14px] font-semibold">{manifest.title} · v{manifest.version}</p>
           <p className="truncate text-[12px] text-white/60">
             @{manifest.author} · 45 m² · Model:{" "}
@@ -555,7 +556,7 @@ export function Adventure() {
       {/* subtitle tur */}
       <AnimatePresence>
         {tourSay && (
-          <motion.p key={tourSay} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-x-4 bottom-[200px] mx-auto max-w-xl rounded-2xl bg-black/60 px-5 py-3 text-center text-[15px] backdrop-blur sm:bottom-40">
+          <motion.p key={tourSay} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-x-4 bottom-[200px] mx-auto max-w-xl rounded-md bg-black/60 px-5 py-3 text-center text-[15px] backdrop-blur sm:bottom-40">
             <span className="mr-2 text-lavender">Tur kreator ·</span>
             {tourSay}
           </motion.p>
@@ -569,7 +570,7 @@ export function Adventure() {
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent p-3 pt-10 sm:p-5">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 lg:flex-row lg:items-end">
           {/* denah mini */}
-          <div className="hidden shrink-0 rounded-2xl bg-black/40 p-2 backdrop-blur lg:block">
+          <div className="hidden shrink-0 rounded-md bg-black/40 p-2 backdrop-blur lg:block">
             <svg viewBox={FLOORPLAN_VIEWBOX} className="h-[110px] w-[126px]" aria-label="Denah dengan posisimu">
               {manifest.rooms.map((r) => (
                 <rect key={r.id} x={r.rect[0]} y={r.rect[1]} width={r.rect[2] - r.rect[0]} height={r.rect[3] - r.rect[1]} fill={room === r.id ? "rgba(201,184,255,0.55)" : "rgba(255,255,255,0.14)"} stroke="rgba(255,255,255,0.5)" strokeWidth={0.05} onClick={() => goToRoom(r.id)} className="cursor-pointer" />
@@ -580,7 +581,7 @@ export function Adventure() {
             </svg>
           </div>
 
-          <div className="flex-1 space-y-3 rounded-2xl bg-black/40 p-3 backdrop-blur sm:p-4">
+          <div className="flex-1 space-y-3 rounded-md bg-black/40 p-3 backdrop-blur sm:p-4">
             <div className="flex flex-wrap items-center gap-3" data-jev="dunia-setSun">
               <Sun className={cn("h-5 w-5", sun.elevation > 0 ? "text-[#f2c46d]" : "text-white/40")} />
               <input type="range" min={5} max={19} step={0.25} value={hour} onChange={(e) => setHour(+e.target.value)} aria-label="Jam matahari" className="min-w-[140px] flex-1 accent-[#f2c46d]" />
@@ -590,7 +591,7 @@ export function Adventure() {
                   <option key={m} value={i + 1} className="text-ink">{m}</option>
                 ))}
               </select>
-              <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="h-8 rounded-full bg-white/10 px-3 text-[12.5px] font-semibold sm:hidden">{more ? "Tutup" : "Kontrol"}</button>
+              <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="h-8 rounded-full bg-white/10 px-3 text-[12px] font-semibold sm:hidden">{more ? "Tutup" : "Kontrol"}</button>
               <span className="tabular hidden text-[12px] text-white/55 md:inline">📍 Bandung −6,89° · elevasi {sun.elevation.toFixed(0)}° · azimut {sun.azimuth.toFixed(0)}°</span>
             </div>
             <div className={cn("flex-wrap items-center gap-1.5", more ? "flex" : "hidden sm:flex")}>
@@ -600,30 +601,30 @@ export function Adventure() {
                   ["dollhouse", Box, "Dollhouse"],
                   ["denah", MapIcon, "Denah"],
                 ] as const).map(([m, Icon, label]) => (
-                  <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold", mode === m ? "bg-white text-night" : "text-white/75 hover:text-white")}>
+                  <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold", mode === m ? "bg-white text-night" : "text-white/75 hover:text-white")}>
                     <Icon className="h-3.5 w-3.5" /> {label}
                   </button>
                 ))}
               </div>
-              <button type="button" data-jev="dunia-startTour" onClick={startTour} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold", mode === "tur" ? "bg-lavender text-night" : "bg-white/10 hover:bg-white/20")}>
+              <button type="button" data-jev="dunia-startTour" onClick={startTour} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold", mode === "tur" ? "bg-lavender text-night" : "bg-white/10 hover:bg-white/20")}>
                 <Play className="h-3.5 w-3.5" /> Tur
               </button>
-              <label className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-1 text-[12.5px]" data-jev="dunia-setVariant">
+              <label className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-1 text-[12px]" data-jev="dunia-setVariant">
                 Lantai
                 <select value={floor} onChange={(e) => setFloor(e.target.value)} className="h-8 rounded-full bg-transparent px-1 font-semibold outline-none">
                   {manifest.variants[0].options.map((o) => <option key={o} className="text-ink">{o}</option>)}
                 </select>
               </label>
-              <label className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-1 text-[12.5px]">
+              <label className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-1 text-[12px]">
                 Dinding
                 <select value={wall} onChange={(e) => setWall(e.target.value)} className="h-8 rounded-full bg-transparent px-1 font-semibold outline-none">
                   {manifest.variants[1].options.map((o) => <option key={o} className="text-ink">{o}</option>)}
                 </select>
               </label>
-              <button type="button" data-jev="dunia-showHotspots" onClick={() => setShowHotspots((s) => !s)} aria-pressed={showHotspots} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold", showHotspots ? "bg-white/20" : "bg-white/5 text-white/60")}>
+              <button type="button" data-jev="dunia-showHotspots" onClick={() => setShowHotspots((s) => !s)} aria-pressed={showHotspots} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold", showHotspots ? "bg-white/20" : "bg-white/5 text-white/60")}>
                 <MapPin className="h-3.5 w-3.5" /> Catatan arsitek
               </button>
-              <button type="button" onClick={() => setPinMode((v) => !v)} aria-pressed={pinMode} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold", pinMode ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20")}>
+              <button type="button" onClick={() => setPinMode((v) => !v)} aria-pressed={pinMode} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold", pinMode ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20")}>
                 <MessageSquarePlus className="h-3.5 w-3.5" /> Pin kritik
               </button>
             </div>
@@ -636,7 +637,7 @@ export function Adventure() {
             </div>
           </div>
         </div>
-        <p className="mx-auto mt-2 hidden max-w-5xl text-center text-[11.5px] text-white/45 sm:block">WASD/panah untuk berjalan · seret untuk melihat · ketuk lantai untuk berjalan ke sana · coba bilang ke Zavai: &ldquo;bawa aku ke dapur, jam 5 sore&rdquo;</p>
+        <p className="mx-auto mt-2 hidden max-w-5xl text-center text-[11px] text-white/45 sm:block">WASD/panah untuk berjalan · seret untuk melihat · ketuk lantai untuk berjalan ke sana · coba bilang ke Zavai: &ldquo;bawa aku ke dapur, jam 5 sore&rdquo;</p>
       </div>
 
       {/* draf pin */}
@@ -651,14 +652,14 @@ export function Adventure() {
               const body = new FormData(e.currentTarget).get("body") as string;
               if (!body?.trim()) return;
               run({ type: "komentar", karyaId: "w-rumah-dago", to: "Nadia", body }, () => {
-                setPins((ps) => [...ps, { id: `p${ps.length + 1}`, author: DEMO_HANDLE, position: draftPin, body, when: "baru saja" }]);
+                setPins((ps) => [...ps, { id: `p${ps.length + 1}`, author: myHandle(), position: draftPin, body, when: "baru saja" }]);
                 setDraftPin(null);
               });
             }}
-            className="absolute left-1/2 top-1/2 w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-4 text-night shadow-2xl"
+            className="absolute left-1/2 top-1/2 w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 rounded-md bg-white p-4 text-night shadow-2xl"
           >
             <p className="font-semibold">Kritik di titik ini</p>
-            <p className="text-[12.5px] text-muted">Tersimpan dengan posisi + sudut kamera. Nadia akan dibawa tepat ke sini.</p>
+            <p className="text-[12px] text-muted">Tersimpan dengan posisi + sudut kamera. Nadia akan dibawa tepat ke sini.</p>
             <textarea name="body" autoFocus rows={3} placeholder="Mis. ambang jendela ini bisa diturunkan…" className="mt-3 w-full resize-none rounded-xl border border-line p-3 text-[14px] outline-none focus:border-accent" />
             <div className="mt-3 flex justify-end gap-2">
               <button type="button" onClick={() => setDraftPin(null)} className="h-9 rounded-full px-3 text-sm font-semibold text-muted">Batal</button>
@@ -671,7 +672,7 @@ export function Adventure() {
       {/* laporan kesehatan */}
       <AnimatePresence>
         {health && (
-          <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }} className="absolute right-4 top-20 w-[min(92vw,360px)] rounded-2xl bg-[#12131a]/90 p-5 shadow-2xl backdrop-blur">
+          <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }} className="absolute right-4 top-20 w-[min(92vw,360px)] rounded-md bg-[#12131a]/90 p-5 shadow-2xl backdrop-blur">
             <div className="flex items-center justify-between">
               <p className="font-semibold">Laporan pipeline import</p>
               <button type="button" onClick={() => setHealth(false)} aria-label="Tutup"><X className="h-4 w-4" /></button>
@@ -685,8 +686,8 @@ export function Adventure() {
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#5fd3a2]" style={{ width: "86%" }} /></div>
               <span className="tabular text-[13px] font-semibold">Siap-HP 86/100</span>
             </div>
-            <p className="mt-3 text-[11.5px] leading-relaxed text-white/50">Di produksi: FBX/IFC → Blender headless → glTF-Transform + meshopt → navmesh Recast. Model ini: glTF asli, dikompres, ruangannya diukur dari denah.</p>
-            <p className="mt-2 text-[11.5px] text-white/50">Tier grafis terdeteksi: <b className="text-white">{quality}</b></p>
+            <p className="mt-3 text-[11px] leading-relaxed text-white/50">Di produksi: FBX/IFC → Blender headless → glTF-Transform + meshopt → navmesh Recast. Model ini: glTF asli, dikompres, ruangannya diukur dari denah.</p>
+            <p className="mt-2 text-[11px] text-white/50">Tier grafis terdeteksi: <b className="text-white">{quality}</b></p>
           </motion.div>
         )}
       </AnimatePresence>

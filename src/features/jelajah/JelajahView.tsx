@@ -25,6 +25,13 @@ import { cn } from "@/lib/utils";
 const FORMATS: KaryaFormat[] = ["kanvas", "gelombang", "halaman", "cetak", "situs", "layar", "lookbook", "panggung", "buku", "dunia", "cartridge", "alas", "repo", "studi-kasus"];
 const PAGE = 24;
 
+interface RemoteHit {
+  id: string;
+  title: string;
+  owner: string;
+  craft: string;
+}
+
 const haystacks = new WeakMap<Karya, string>();
 function searchable(k: Karya) {
   let h = haystacks.get(k);
@@ -67,6 +74,26 @@ export function JelajahView() {
   const [query, setQuery] = useState(q);
   // Titik Mood Pad tetap responsif; penyusunan ulang grid mengalah pada input.
   const deferredMood = useDeferredValue(mood);
+  // Pencarian server (Meilisearch, cadangan pg_trgm): tahan salah ketik dan ikut
+  // menemukan unggahan baru yang tidak ada di katalog bawaan.
+  const [remote, setRemote] = useState<{ q: string; hits: RemoteHit[] } | null>(null);
+  useEffect(() => {
+    if (q.trim().length < 2) return;
+    const ctrl = new AbortController();
+    const t = window.setTimeout(() => {
+      fetch(`/api/v1/search?q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { karya?: RemoteHit[] } | null) => d?.karya && setRemote({ q, hits: d.karya }))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      window.clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [q]);
+  const remoteHits = remote?.q === q ? remote.hits : null;
+  const remoteIds = useMemo(() => new Set(remoteHits?.map((h) => h.id) ?? []), [remoteHits]);
+  const extra = useMemo(() => remoteHits?.filter((h) => !karya.some((k) => k.id === h.id)) ?? [], [remoteHits]);
 
   const set = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(sp.toString());
@@ -82,7 +109,7 @@ export function JelajahView() {
     let list = karya.filter((k) => {
       if (formats.length && !formats.includes(k.format)) return false;
       if (crafts.length && !crafts.includes(k.craft)) return false;
-      if (q) {
+      if (q && !remoteIds.has(k.id)) {
         const hay = searchable(k);
         if (!q.toLowerCase().split(/\s+/).every((w) => hay.includes(w) || (w === "lucu" && k.rasa.ceria > 0.5))) return false;
       }
@@ -93,7 +120,7 @@ export function JelajahView() {
     else if (sort === "signal") list = [...list].sort((a, b) => b.critiques.length - a.critiques.length);
     else list = [...list].sort((a, b) => a.hoursAgo - b.hoursAgo);
     return list;
-  }, [formats, crafts, q, deferredMood, sort]);
+  }, [formats, crafts, q, deferredMood, sort, remoteIds]);
 
   const activeChips = [...formats.map((f) => ({ k: "format" as const, v: f, label: FORMAT_LABEL[f] })), ...crafts.map((c) => ({ k: "craft" as const, v: c, label: CRAFT_LABEL[c] })), ...(q ? [{ k: "q" as const, v: q, label: `"${q}"` }] : [])];
 
@@ -103,10 +130,10 @@ export function JelajahView() {
         <div>
           <Eyebrow>Jelajah</Eyebrow>
           <h1 className="mt-3 heading-1">Karya kreator Indonesia</h1>
-          <p className="mt-1 text-[14.5px] text-muted">Bisa dibuka penuh tanpa login. Lagu bisa diputar, game bisa dimainkan.</p>
+          <p className="mt-1 text-[14px] text-muted">Bisa dibuka penuh tanpa login. Lagu bisa diputar, game bisa dimainkan.</p>
         </div>
         <Link href="/galaksi" className="inline-flex h-10 items-center gap-2 rounded-full bg-night px-4 text-sm font-semibold text-paper">
-          <Orbit className="h-4 w-4 text-lavender" /> Lihat sebagai Galaksi
+          <Orbit className="h-4 w-4 text-lavender" /> Jelajah Galaksi
         </Link>
       </div>
 
@@ -119,7 +146,7 @@ export function JelajahView() {
       >
         <Search className="h-4 w-4 text-faint" />
         <label htmlFor="cari" className="sr-only">Cari karya</label>
-        <input id="cari" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul, kota, tag… atau kalimat: “sore hujan di Bandung”" className="h-9 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-faint" />
+        <input id="cari" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul, kota, tag… atau kalimat: “sore hujan di Bandung”" className="h-9 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
         {query && <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); set({ q: null }); }} className="text-faint hover:text-ink"><X className="h-4 w-4" /></button>}
         <button type="button" onClick={() => setShowMood((s) => !s)} aria-pressed={showMood} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold", showMood ? "bg-tint text-accent-soft-fg" : "text-muted hover:bg-sunken")}>
           <SlidersHorizontal className="h-4 w-4" /> Mood Pad
@@ -155,7 +182,7 @@ export function JelajahView() {
         <span className="tabular text-[13px] text-muted">{results.length} karya{mood && ` · disusun untuk rasa ${moodName(mood.x, mood.y)}`}</span>
         <div className="ml-auto flex gap-1 overflow-x-auto no-scrollbar">
           {(Object.keys(LAYOUT_LABEL) as Layout[]).map((l) => (
-            <button key={l} type="button" onClick={() => set({ layout: l === "aliran" ? null : l })} aria-pressed={layout === l} className={cn("h-8 shrink-0 rounded-full px-3 text-[12.5px] font-semibold", layout === l ? "bg-ink text-bg" : "text-muted hover:bg-sunken")}>
+            <button key={l} type="button" onClick={() => set({ layout: l === "aliran" ? null : l })} aria-pressed={layout === l} className={cn("h-8 shrink-0 rounded-full px-3 text-[12px] font-semibold", layout === l ? "bg-ink text-bg" : "text-muted hover:bg-sunken")}>
               {LAYOUT_LABEL[l]}
             </button>
           ))}
@@ -166,11 +193,22 @@ export function JelajahView() {
         {showMood && (
           <div className="lg:sticky lg:top-24 lg:h-fit">
             <MoodPad value={mood ?? { x: 0, y: 0 }} onChange={setMood} onCommit={(v) => set({ mood: `${v.x.toFixed(2)},${v.y.toFixed(2)}` })} className="mx-auto max-w-[260px]" />
-            {mood && <button type="button" onClick={() => { setMood(null); set({ mood: null }); }} className="mx-auto mt-1 block text-[12.5px] font-semibold text-muted hover:text-ink">Reset rasa</button>}
+            {mood && <button type="button" onClick={() => { setMood(null); set({ mood: null }); }} className="mx-auto mt-1 block text-[12px] font-semibold text-muted hover:text-ink">Reset rasa</button>}
           </div>
         )}
         <div className="min-w-0">
-          {results.length === 0 ? (
+          {extra.length > 0 && (
+            <ul aria-label="Karya baru yang cocok" className="mb-6 flex flex-wrap gap-2">
+              {extra.map((h) => (
+                <li key={h.id}>
+                  <Link href={`/k/${h.id}`} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] hover:border-line-strong">
+                    <b className="font-semibold">{h.title}</b> <span className="text-muted">@{h.owner} · {CRAFT_LABEL[h.craft as Craft] ?? h.craft}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {results.length === 0 && extra.length === 0 ? (
             <EmptyState title="Belum ada karya yang cocok" body="Coba lepaskan satu filter, atau tanyakan ke Zavai dengan kalimat biasa." />
           ) : (
             <LayoutGroup>
@@ -234,7 +272,7 @@ function RakBuku({ list }: { list: Karya[] }) {
   const books = list.filter((k) => ["buku", "panel", "halaman"].includes(k.format));
   const [hover, setHover] = useState<string | null>(books[0]?.id ?? null);
   return (
-    <div className="rounded-[var(--radius-lg)] bg-[linear-gradient(180deg,#efe7dc,#e2d6c5)] p-6 pb-0 dark:bg-[linear-gradient(180deg,#1c1533,#120d22)]">
+    <div className="rounded-lg bg-[linear-gradient(180deg,#efe7dc,#e2d6c5)] p-6 pb-0 dark:bg-[linear-gradient(180deg,#1c1533,#120d22)]">
       <div className="flex h-[300px] items-end gap-1.5 overflow-x-auto px-2 no-scrollbar">
         {books.map((k, i) => {
           const open = hover === k.id;
@@ -253,7 +291,7 @@ function RakBuku({ list }: { list: Karya[] }) {
         })}
       </div>
       <div className="mx-[-24px] h-4 rounded-b-[var(--radius-lg)] bg-[#b08968] shadow-[0_6px_14px_rgba(0,0,0,0.25)] dark:bg-[#2f2750]" />
-      <p className="py-3 text-center text-[12.5px] text-[#71737d]">Arahkan ke punggung buku untuk mengintip sampul · klik untuk membuka di engine Buku</p>
+      <p className="py-3 text-center text-[12px] text-[#71737d]">Arahkan ke punggung buku untuk mengintip sampul · klik untuk membuka di engine Buku</p>
     </div>
   );
 }
@@ -264,7 +302,7 @@ function Etalase({ list }: { list: Karya[] }) {
   return (
     <div className="space-y-6">
       {worlds.map((k) => (
-        <motion.div key={k.id} layoutId={`tile-${k.id}`} className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+        <motion.div key={k.id} layoutId={`tile-${k.id}`} className="overflow-hidden rounded-lg border border-line bg-surface">
           <div className="grid md:grid-cols-[1.4fr_1fr]">
             <Link href={`/imersif/dunia/${k.dunia?.manifestId}`} data-jev={`karya-${k.id}`} className="group relative block aspect-[16/10] overflow-hidden">
               <KaryaArt karya={k} ratio={16 / 10} fit="cover" className="h-full w-full transition-transform duration-[2s] group-hover:scale-105" />
@@ -293,7 +331,7 @@ function Etalase({ list }: { list: Karya[] }) {
 function ContactSheet({ list }: { list: Karya[] }) {
   const photos = list.filter((k) => ["cetak", "kanvas", "lookbook"].includes(k.format));
   return (
-    <div className="rounded-[var(--radius-lg)] bg-[#141018] p-4">
+    <div className="rounded-lg bg-[#141018] p-4">
       <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-6">
         {photos.flatMap((k) => (k.media?.img ? [0] : [0, 1, 2]).map((j) => ({ k, j }))).map(({ k, j }) => (
           <Link key={`${k.id}-${j}`} href={`/k/${k.id}`} className="group relative aspect-[3/2] overflow-hidden border border-white/10">
@@ -321,7 +359,7 @@ function DaftarPutar({ list }: { list: Karya[] }) {
   const songs = list.filter((k) => k.format === "gelombang");
   const { current, playing, toggle } = usePlayer();
   return (
-    <ol className="divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+    <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
       {songs.map((k, i) => {
         const on = current?.id === k.id && playing;
         return (
@@ -334,10 +372,10 @@ function DaftarPutar({ list }: { list: Karya[] }) {
             </button>
             <div className="min-w-0 flex-1">
               <Link href={`/k/${k.id}`} className="block truncate font-semibold">{k.title}</Link>
-              <p className="truncate text-[12.5px] text-muted">{findCreator(k.owner)?.name} · {k.sub}</p>
+              <p className="truncate text-[12px] text-muted">{findCreator(k.owner)?.name} · {k.sub}</p>
             </div>
             <span className="tabular hidden font-mono text-[12px] text-muted sm:block">{k.audio?.bpm} BPM · {k.audio?.key}</span>
-            <span className="tabular font-mono text-[12.5px] text-muted">{formatDuration(k.audio?.durationSec ?? 0)}</span>
+            <span className="tabular font-mono text-[12px] text-muted">{formatDuration(k.audio?.durationSec ?? 0)}</span>
           </motion.li>
         );
       })}
@@ -353,7 +391,7 @@ function Banding({ list }: { list: Karya[] }) {
       <button type="button" onClick={() => setLens((l) => !l)} className="mb-3 text-[13px] font-semibold text-accent">{lens ? "Matikan" : "Nyalakan"} Lensa peta nilai</button>
       <div className="grid gap-4 sm:grid-cols-2">
         {pair.map((k) => (
-          <motion.div key={k.id} layoutId={`tile-${k.id}`} className="rounded-[var(--radius-lg)] bg-sunken p-4">
+          <motion.div key={k.id} layoutId={`tile-${k.id}`} className="rounded-lg bg-sunken p-4">
             <KaryaArt karya={k} lens={lens ? "nilai" : "none"} className="block h-auto w-full" />
             <p className="mt-3 font-semibold">{k.title}</p>
             <p className="text-[13px] text-muted">{findCreator(k.owner)?.name}</p>

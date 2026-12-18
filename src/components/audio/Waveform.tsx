@@ -94,7 +94,7 @@ export function Waveform({
           <>
             <div className="pointer-events-none absolute inset-y-0 w-px bg-accent/60" style={{ left: `${hover * 100}%` }} />
             <span
-              className="tabular pointer-events-none absolute -top-6 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 text-[10.5px] font-semibold text-bg"
+              className="tabular pointer-events-none absolute -top-6 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-bg"
               style={{ left: `${hover * 100}%` }}
             >
               {formatDuration(hover * dur)}

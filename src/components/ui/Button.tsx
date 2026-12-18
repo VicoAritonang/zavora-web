@@ -17,10 +17,11 @@ const variants: Record<Variant, string> = {
   inverse: "bg-ink text-bg hover:opacity-90",
 };
 
+/** Skala ringkas: 32 · 40 · 44 px. Teks 13/14 px mengikuti skala tipografi. */
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-3.5 text-[13px]",
-  md: "h-11 px-5 text-sm",
-  lg: "h-13 px-7 text-[15px]",
+  sm: "h-8 gap-1.5 px-3.5 text-[13px]",
+  md: "h-10 px-4.5 text-[14px]",
+  lg: "h-11 px-6 text-[14px]",
 };
 
 export interface ButtonProps extends ComponentProps<"button"> {
@@ -88,7 +89,7 @@ export const IconButton = forwardRef<
       title={label}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-sunken hover:text-ink active:scale-95",
-        size === "md" ? "h-11 w-11" : "h-9 w-9",
+        size === "md" ? "h-10 w-10" : "h-8 w-8",
         active && "bg-tint text-accent-soft-fg",
         className,
       )}

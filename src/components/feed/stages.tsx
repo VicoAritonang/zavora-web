@@ -53,7 +53,7 @@ function useDwell(active: boolean, ms = 800) {
 export function KanvasStage({ karya: k, active }: StageProps) {
   const [lens, setLens] = useState(false);
   return (
-    <div className="rounded-[14px] bg-sunken p-2.5 sm:p-3">
+    <div className="rounded-md bg-sunken p-2.5 sm:p-3">
       <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="group relative block overflow-hidden rounded-[6px] shadow-[0_1px_0_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(18,19,26,0.35)]">
         <div className={cn("transition-[filter,transform] duration-700 ease-[var(--ease-emphasized)]", active ? "blur-0" : "blur-[0.5px]")}>
           {art(k, { lens: lens ? "nilai" : "none" })}
@@ -91,7 +91,7 @@ export function GelombangStage({ karya: k }: StageProps) {
   const a = k.audio!;
   const seen = useDiscover<HTMLDivElement>(k.id);
   return (
-    <div ref={seen} className={cn("rounded-[14px] border border-line p-4 transition-[box-shadow,background-color] duration-700", isPlaying ? "bg-tint/60 shadow-[0_0_0_1px_var(--accent),0_18px_40px_-18px_rgba(107,53,255,0.5)]" : "bg-surface")}>
+    <div ref={seen} className={cn("rounded-md border border-line p-4 transition-[box-shadow,background-color] duration-700", isPlaying ? "bg-tint/60 shadow-[0_0_0_1px_var(--accent),0_18px_40px_-18px_rgba(107,53,255,0.5)]" : "bg-surface")}>
       <div className="flex items-center gap-4">
         <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="relative h-[88px] w-[88px] shrink-0 overflow-hidden rounded-lg shadow-md">
           <KaryaArt karya={k} ratio={1} fit="cover" className="h-full w-full" />
@@ -126,7 +126,7 @@ export function HalamanStage({ karya: k }: StageProps) {
   const t = k.text!;
   const poem = t.kind === "puisi";
   return (
-    <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="paper-grain group relative block overflow-hidden rounded-[14px] border border-line bg-[#fdfcf8] px-6 pb-6 pt-7 text-[#12131a] dark:bg-[#15111f] dark:text-paper sm:px-9">
+    <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="paper-grain group relative block overflow-hidden rounded-md border border-line bg-[#fdfcf8] px-6 pb-6 pt-7 text-[#12131a] dark:bg-[#15111f] dark:text-paper sm:px-9">
       <h3 className={cn("font-display text-[1.9rem] font-normal leading-[1.1] tracking-[-0.02em]", poem && "text-center")}>{k.title}</h3>
       {t.series && <p className="mt-2 text-[12px] font-semibold text-muted">Bab {t.series.bab}/{t.series.total}</p>}
       <div className={cn("relative mt-5 max-h-[13.5rem] overflow-hidden font-display text-[1.05rem] leading-[1.75]", poem && "text-center italic")}>
@@ -151,11 +151,11 @@ export function HalamanStage({ karya: k }: StageProps) {
 export function CetakStage({ karya: k }: StageProps) {
   const p = k.photo!;
   return (
-    <div className="rounded-[14px] bg-deep p-4 sm:p-6">
+    <div className="rounded-md bg-deep p-4 sm:p-6">
       <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="block border-[6px] border-white bg-white shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)]">
         {art(k)}
       </Link>
-      <p className="tabular mt-4 font-mono text-[11.5px] tracking-wide text-white/70">
+      <p className="tabular mt-4 font-mono text-[11px] tracking-wide text-white/70">
         {p.camera} · {p.lens} · {p.aperture} · {p.shutter} · ISO {p.iso}
       </p>
       {p.series && (
@@ -181,11 +181,62 @@ function VideoPreview({ karya: k, active }: StageProps) {
   return <video src={url.replace(".720p.", ".480p.")} muted loop autoPlay playsInline preload="none" disablePictureInPicture aria-hidden onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />;
 }
 
-/** Pemutar penuh di halaman detail. */
+/**
+ * Pemutar penuh di halaman detail. Unggahan hasil Lambda diputar lewat HLS
+ * (segmen bertanda tangan, seek instan, tidak ada tautan berkas utuh di DOM):
+ * native di Safari, hls.js yang dimuat malas di browser lain. MP4 jadi cadangan.
+ */
 export function VideoViewer({ karya: k }: { karya: Karya }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const hls = k.media?.hls;
+  const mp4 = k.media!.video;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !hls) return;
+    if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      el.src = hls;
+      return;
+    }
+    let player: { destroy(): void } | null = null;
+    let alive = true;
+    import("hls.js")
+      .then(({ default: Hls }) => {
+        if (!alive) return;
+        if (!Hls.isSupported()) {
+          el.src = mp4 ?? "";
+          return;
+        }
+        const h = new Hls({ maxBufferLength: 20 });
+        h.on(Hls.Events.ERROR, (_e, data) => {
+          if (data.fatal) {
+            h.destroy();
+            if (mp4) el.src = mp4;
+          }
+        });
+        h.loadSource(hls);
+        h.attachMedia(el);
+        player = h;
+      })
+      .catch(() => mp4 && (el.src = mp4));
+    return () => {
+      alive = false;
+      player?.destroy();
+    };
+  }, [hls, mp4]);
   return (
-    <div className="overflow-hidden rounded-[var(--radius-lg)] bg-black">
-      <video src={k.media!.video} poster={`/mock/${k.id}-1280.webp`} controls playsInline preload="metadata" className="block max-h-[78vh] w-full" aria-label={k.title} />
+    <div data-protect-zone="" className="relative overflow-hidden rounded-lg bg-black">
+      <video
+        ref={ref}
+        src={hls ? undefined : mp4}
+        poster={k.media?.src?.display || `/mock/${k.id}-1280.webp`}
+        controls
+        playsInline
+        preload="metadata"
+        controlsList={k.protection?.allowDownload ? undefined : "nodownload noremoteplayback"}
+        disablePictureInPicture
+        className="block max-h-[78vh] w-full"
+        aria-label={k.title}
+      />
     </div>
   );
 }
@@ -193,14 +244,14 @@ export function VideoViewer({ karya: k }: { karya: Karya }) {
 export function LayarStage({ karya: k, active }: StageProps) {
   const v = k.video!;
   return (
-    <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="group block overflow-hidden rounded-[14px] bg-black">
+    <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="group block overflow-hidden rounded-md bg-black">
       <div className="relative py-[6%]">
         <div className="relative overflow-hidden" style={{ aspectRatio: "2.39" }}>
           <div className={cn("absolute inset-0 transition-transform duration-[6000ms] ease-linear", active ? "scale-[1.12] translate-x-[-3%]" : "scale-100")}>
             <KaryaArt karya={k} ratio={2.39} fit="cover" className="h-full w-full" />
             <VideoPreview karya={k} active={active} />
           </div>
-          {active && <span className="absolute left-3 top-3 rounded bg-black/60 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-white">Pratinjau · tanpa suara</span>}
+          {active && <span className="absolute left-3 top-3 rounded bg-black/60 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">Pratinjau · tanpa suara</span>}
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform group-hover:scale-105">
               <Play className="ml-1 h-6 w-6 fill-current" />
@@ -246,7 +297,7 @@ export function RepoStage({ karya: k }: StageProps) {
   const c = k.code!;
   const colors = ["#c9b8ff", "#5fd3a2", "#f2c46d"];
   return (
-    <div className="overflow-hidden rounded-[14px] border border-[#221c38] bg-[#0b0817] text-paper">
+    <div className="overflow-hidden rounded-md border border-[#221c38] bg-[#0b0817] text-paper">
       <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5 font-mono text-[12px]">
         <span className="flex gap-1.5" aria-hidden>
           <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -266,7 +317,7 @@ export function RepoStage({ karya: k }: StageProps) {
             <AppPreview />
           </div>
         </Link>
-        <pre className="overflow-x-auto p-4 font-mono text-[11.5px] leading-[1.7] text-white/85">{highlight(c.snippet)}</pre>
+        <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-[1.7] text-white/85">{highlight(c.snippet)}</pre>
       </div>
       <div className="flex h-1.5" aria-label="Komposisi bahasa">
         {c.languages.map((l, i) => (
@@ -296,7 +347,7 @@ function AppPreview() {
     ["Telur (kg)", 2, "#d6455d"],
   ] as const;
   return (
-    <div className="p-3 text-[10.5px] text-ink">
+    <div className="p-3 text-[11px] text-ink">
       <div className="flex items-center justify-between">
         <span className="font-semibold">Warung Bu Tini</span>
         <span className="rounded-full bg-tint px-1.5 text-[9px] font-semibold text-accent">offline ✓</span>
@@ -367,7 +418,7 @@ export function AlasStage({ karya: k, active }: StageProps) {
   const [touched, setTouched] = useState(false);
   const dwell = useDwell(active);
   return (
-    <div className="relative overflow-hidden rounded-[14px] bg-[radial-gradient(120%_90%_at_50%_10%,var(--surface),var(--surface-sunken))]">
+    <div className="relative overflow-hidden rounded-md bg-[radial-gradient(120%_90%_at_50%_10%,var(--surface),var(--surface-sunken))]">
       <div className="relative h-[300px]" onPointerDown={() => setTouched(true)}>
         {dwell || touched ? (
           <WebGLGate fallback={<AlasFallback karya={k} />}>
@@ -380,7 +431,7 @@ export function AlasStage({ karya: k, active }: StageProps) {
             </div>
           </div>
         )}
-        <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-2.5 py-1 text-[11.5px] font-semibold text-muted backdrop-blur">
+        <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-semibold text-muted backdrop-blur">
           <RotateCcw className="h-3.5 w-3.5" /> geser untuk memutar
         </span>
       </div>
@@ -401,7 +452,7 @@ export function StudiKasusStage({ karya: k }: StageProps) {
   const [pos, setPos] = useState(50);
   const c = k.caseStudy!;
   return (
-    <div className="rounded-[14px] border border-line bg-sunken p-4">
+    <div className="rounded-md border border-line bg-sunken p-4">
       <div className="relative mx-auto aspect-[4/3] max-w-md select-none overflow-hidden rounded-xl" aria-label="Perbandingan sebelum dan sesudah">
         <div className="absolute inset-0 flex items-center justify-center bg-[#ebe7df] p-4">
           <CheckoutBefore />
@@ -412,11 +463,11 @@ export function StudiKasusStage({ karya: k }: StageProps) {
         <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent" style={{ left: `${pos}%` }}>
           <span className="absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-white shadow-glow">⇆</span>
         </div>
-        <span className="absolute left-2 top-2 rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-semibold text-muted">Sebelum · 6 langkah</span>
-        <span className="absolute right-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-semibold text-white">Sesudah · 2 langkah</span>
+        <span className="absolute left-2 top-2 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-muted">Sebelum · 6 langkah</span>
+        <span className="absolute right-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">Sesudah · 2 langkah</span>
         <input type="range" min={0} max={100} value={pos} onChange={(e) => setPos(+e.target.value)} aria-label="Geser sebelum/sesudah" className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" />
       </div>
-      <dl className="mt-4 space-y-1.5 text-[13.5px]">
+      <dl className="mt-4 space-y-1.5 text-[13px]">
         <div className="flex gap-2"><dt className="w-20 shrink-0 font-semibold text-muted">Masalah</dt><dd>{c.problem}</dd></div>
         <div className="flex gap-2"><dt className="w-20 shrink-0 font-semibold text-muted">Solusi</dt><dd>{c.solution}</dd></div>
         <div className="flex gap-2"><dt className="w-20 shrink-0 font-semibold text-accent">Hasil</dt><dd className="font-semibold">{c.result}</dd></div>
@@ -432,7 +483,7 @@ export function LookbookStage({ karya: k }: StageProps) {
   const inner = useRef<HTMLDivElement>(null);
   const kr = k.kriya!;
   return (
-    <div className="grid gap-4 rounded-[14px] bg-sunken p-3 sm:grid-cols-[1.1fr_1fr] sm:p-4">
+    <div className="grid gap-4 rounded-md bg-sunken p-3 sm:grid-cols-[1.1fr_1fr] sm:p-4">
       <div
         className="relative cursor-zoom-in overflow-hidden rounded-[8px]"
         onPointerEnter={() => setLoupe(true)}
@@ -476,7 +527,7 @@ export function LookbookStage({ karya: k }: StageProps) {
 // ── 3.12 Panggung ───────────────────────────────────────────────────
 export function PanggungStage({ karya: k, active }: StageProps) {
   return (
-    <div className="flex gap-4 rounded-[14px] bg-night p-4 text-paper">
+    <div className="flex gap-4 rounded-md bg-night p-4 text-paper">
       <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="relative w-[44%] shrink-0 overflow-hidden rounded-lg" style={{ aspectRatio: "9/16" }}>
         <div className={cn("absolute inset-0 transition-transform duration-[5000ms]", active && "scale-110")}>
           <KaryaArt karya={k} ratio={9 / 16} fit="cover" className="h-full w-full" />
@@ -523,7 +574,7 @@ export function BukuStage({ karya: k }: StageProps) {
   const b = k.book!;
   const thickness = Math.min(26, 6 + b.pages * 0.5);
   return (
-    <div className="flex items-center gap-6 rounded-[14px] bg-[linear-gradient(180deg,var(--surface-sunken),var(--surface))] px-5 py-7 sm:px-8">
+    <div className="flex items-center gap-6 rounded-md bg-[linear-gradient(180deg,var(--surface-sunken),var(--surface))] px-5 py-7 sm:px-8">
       <Link href={`/imersif/buku/${k.id}`} data-jev={`karya-${k.id}`} className="group relative shrink-0 [perspective:900px]" aria-label={`Buka buku ${k.title}`}>
         <div className="relative h-[220px] w-[150px] transition-transform duration-700 ease-[var(--ease-emphasized)] [transform-style:preserve-3d] [transform:rotateY(-18deg)_rotateX(4deg)] group-hover:[transform:rotateY(-28deg)_rotateX(6deg)]">
           {/* halaman (ketebalan) */}
@@ -550,7 +601,7 @@ export function BukuStage({ karya: k }: StageProps) {
             <li key={c.title}>
               <Link href={`/imersif/buku/${k.id}?hal=${c.start}`} className="group/bab flex items-baseline gap-2 rounded-md py-0.5 hover:text-ink">
                 <span className="truncate">{c.title}</span>
-                <span className="tabular ml-auto shrink-0 text-[11.5px] text-faint transition-transform group-hover/bab:-translate-x-0.5">hal. {c.start}</span>
+                <span className="tabular ml-auto shrink-0 text-[11px] text-faint transition-transform group-hover/bab:-translate-x-0.5">hal. {c.start}</span>
               </Link>
             </li>
           ))}
@@ -572,11 +623,11 @@ export function DuniaStage({ karya: k, active, live }: StageProps) {
   const dwell = useDwell(active);
   const poster = <KaryaArt karya={k} ratio={16 / 10} fit="cover" sizes="(max-width: 768px) 100vw, 860px" className="h-full w-full" title={k.title} />;
   return (
-    <div className="overflow-hidden rounded-[14px] border border-line">
+    <div className="overflow-hidden rounded-md border border-line">
       <div className="relative h-[280px] bg-[#e6eef0] sm:h-[320px]">
         {live && dwell ? <WebGLGate fallback={poster}><DuniaMini /></WebGLGate> : poster}
         <FloorplanMini className="absolute bottom-3 right-3 h-[74px] w-[104px] rounded-lg border border-line bg-surface/90 p-1.5 shadow-md backdrop-blur" />
-        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-surface/85 px-2.5 py-1 text-[11.5px] font-semibold backdrop-blur">
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-surface/85 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
           <Sun className="h-3.5 w-3.5 text-warning" /> Matahari nyata · {d.location}
         </span>
       </div>
@@ -605,7 +656,7 @@ export function FloorplanMini({ className, highlight }: { className?: string; hi
 // ── Karya web ───────────────────────────────────────────────────────
 function SiteBar({ site }: { site: NonNullable<Karya["site"]> }) {
   return (
-    <div className="flex items-center gap-2 border-b border-white/10 bg-[#141022] px-3 py-2 font-mono text-[11.5px] text-white/70">
+    <div className="flex items-center gap-2 border-b border-white/10 bg-[#141022] px-3 py-2 font-mono text-[11px] text-white/70">
       <span className="flex gap-1.5" aria-hidden>
         <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
         <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -624,12 +675,12 @@ export function SitusStage({ karya: k }: StageProps) {
   const s = k.site!;
   const playable = k.craft === "game";
   return (
-    <div className="overflow-hidden rounded-[14px] border border-[#221c38] bg-[#0b0817] text-paper">
+    <div className="overflow-hidden rounded-md border border-[#221c38] bg-[#0b0817] text-paper">
       <SiteBar site={s} />
       <Link href={`/k/${k.id}`} data-jev={`karya-${k.id}`} className="group relative block aspect-[16/10] overflow-hidden" aria-label={`Pratinjau ${k.title}`}>
         <KaryaArt karya={k} ratio={16 / 10} fit="cover" sizes="(max-width: 768px) 100vw, 640px" className="h-full w-full transition-transform duration-700 ease-[var(--ease-standard)] group-hover:scale-[1.03]" />
         <span className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/70 to-transparent" />
-        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12.5px] font-semibold text-night">
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-semibold text-night">
           {playable ? <Gamepad2 className="h-4 w-4" /> : <Globe2 className="h-4 w-4" />} {playable ? "Main langsung di browser" : "Karya web interaktif"}
         </span>
       </Link>
@@ -643,7 +694,7 @@ export function SitusViewer({ karya: k }: { karya: Karya }) {
   const [live, setLive] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   return (
-    <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[#221c38] bg-[#0b0817] text-paper">
+    <div className="overflow-hidden rounded-lg border border-[#221c38] bg-[#0b0817] text-paper">
       <SiteBar site={s} />
       <div ref={frame} className="relative aspect-video bg-black">
         {live ? (
@@ -660,25 +711,25 @@ export function SitusViewer({ karya: k }: { karya: Karya }) {
             <KaryaArt karya={k} ratio={16 / 9} fit="cover" priority sizes="(max-width: 1024px) 100vw, 860px" className="h-full w-full" title={k.title} />
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/35">
               {s.embed ? (
-                <button type="button" onClick={() => setLive(true)} className="inline-flex h-12 items-center gap-2 rounded-full bg-lavender px-6 text-[15px] font-semibold text-night shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-transform hover:scale-[1.03]">
+                <button type="button" onClick={() => setLive(true)} className="inline-flex h-11 items-center gap-2 rounded-full bg-lavender px-5 text-[14px] font-semibold text-night shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-transform hover:scale-[1.03]">
                   <Play className="h-4 w-4 fill-current" /> {k.craft === "game" ? "Main di sini" : "Coba di sini"}
                 </button>
               ) : (
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full bg-lavender px-6 text-[15px] font-semibold text-night">
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-lavender px-5 text-[14px] font-semibold text-night">
                   Buka di situs aslinya <ArrowUpRight className="h-4 w-4" />
                 </a>
               )}
-              <span className="text-[12.5px] text-white/75">Berjalan di situs pembuatnya. Beberapa karya butuh WebGPU.</span>
+              <span className="text-[12px] text-white/75">Berjalan di situs pembuatnya. Beberapa karya butuh WebGPU.</span>
             </div>
           </>
         )}
       </div>
       {live && (
         <div className="flex justify-end gap-2 border-t border-white/10 px-3 py-2">
-          <button type="button" onClick={() => void frame.current?.requestFullscreen?.()} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-[12.5px] font-semibold hover:bg-white/15">
+          <button type="button" onClick={() => void frame.current?.requestFullscreen?.()} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-[12px] font-semibold hover:bg-white/15">
             <Maximize2 className="h-3.5 w-3.5" /> Layar penuh
           </button>
-          <button type="button" onClick={() => setLive(false)} className="h-8 rounded-full px-3 text-[12.5px] font-semibold text-white/70 hover:text-white">Tutup</button>
+          <button type="button" onClick={() => setLive(false)} className="h-8 rounded-full px-3 text-[12px] font-semibold text-white/70 hover:text-white">Tutup</button>
         </div>
       )}
     </div>
@@ -688,7 +739,7 @@ export function SitusViewer({ karya: k }: { karya: Karya }) {
 // ── 3.2 Panel ───────────────────────────────────────────────────────
 export function PanelStage({ karya: k }: StageProps) {
   return (
-    <div className="rounded-[14px] bg-sunken p-3">
+    <div className="rounded-md bg-sunken p-3">
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar" style={{ containerType: "inline-size" }}>
         {[1.2, 0.8, 1.5, 1].map((w, i) => (
           <ComicPanel key={i} seed={k.art.seed * 10 + i} ratio={w} palette={k.palette} className="h-44 shrink-0" />

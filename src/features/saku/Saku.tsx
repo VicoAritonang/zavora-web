@@ -93,7 +93,7 @@ function StudioBody({ pulse, now }: { pulse: Pulse | null; now: number | null })
         <div className="rounded-xl bg-night px-3 py-2.5 text-paper">
           <div className="flex items-baseline justify-between">
             <span className="tabular font-display text-[2rem] font-light leading-none">{mmss(pulse.left)}</span>
-            <span className="text-[11.5px] font-semibold text-lavender">{pulse.shared ? "sesi bersama" : pulse.phase === "fokus" ? "fokus" : "istirahat"}{pulse.elsewhere ? " · tab lain" : ""}</span>
+            <span className="text-[11px] font-semibold text-lavender">{pulse.shared ? "sesi bersama" : pulse.phase === "fokus" ? "fokus" : "istirahat"}{pulse.elsewhere ? " · tab lain" : ""}</span>
           </div>
           <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10">
             <span className={cn("block h-full rounded-full transition-[width] duration-1000", pulse.phase === "fokus" ? "bg-lavender" : "bg-[#5fd3a2]")} style={{ width: `${(1 - pulse.left / Math.max(1, pulse.total)) * 100}%` }} />
@@ -101,7 +101,7 @@ function StudioBody({ pulse, now }: { pulse: Pulse | null; now: number | null })
           {pulse.left === 0 && <p className="mt-1.5 text-[12px] text-white/70">Sesi tuntas. Kembali ke Studio untuk mencatatnya.</p>}
         </div>
       ) : (
-        c && <p className="text-[12.5px] text-muted">{c.phase === "fokus" ? `Sesi bersama sedang fokus, sisa ${mmss(c.left)}. Boleh menyusul.` : `Istirahat bersama. Fokus berikutnya mulai ${mmss(c.left)} lagi.`}</p>
+        c && <p className="text-[12px] text-muted">{c.phase === "fokus" ? `Sesi bersama sedang fokus, sisa ${mmss(c.left)}. Boleh menyusul.` : `Istirahat bersama. Fokus berikutnya mulai ${mmss(c.left)} lagi.`}</p>
       )}
 
       <div className="mt-3 flex items-baseline justify-between">
@@ -119,7 +119,7 @@ function StudioBody({ pulse, now }: { pulse: Pulse | null; now: number | null })
             <span className="text-muted"><Dots t={t} size="sm" /></span>
           </li>
         ))}
-        {open.length > 3 && <li className="text-[11.5px] text-faint">+{open.length - 3} tugas lagi</li>}
+        {open.length > 3 && <li className="text-[11px] text-faint">+{open.length - 3} tugas lagi</li>}
       </ul>
       <form
         className="mt-2 flex items-center gap-1.5 rounded-full border border-line bg-bg py-0.5 pl-3 pr-0.5 focus-within:border-accent"
@@ -128,7 +128,7 @@ function StudioBody({ pulse, now }: { pulse: Pulse | null; now: number | null })
           if (add(draft)) setDraft("");
         }}
       >
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Tugas untuk sesi berikutnya…" aria-label="Tambah tugas ke daftar sesi" maxLength={90} className="h-7 min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-faint" />
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Tugas untuk sesi berikutnya…" aria-label="Tambah tugas ke daftar sesi" maxLength={90} className="h-7 min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-faint" />
         <button type="submit" aria-label="Tambah" disabled={!draft.trim()} className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-30">
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -146,7 +146,7 @@ function Body({ it, now, pulse }: { it: SakuItem; now: number | null; pulse: Pul
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Berakhir dalam</p>
         <Countdown hours={it.jam.endsInHours} compact className="font-display text-[1.6rem] font-light leading-tight" />
-        <p className="mt-1 line-clamp-2 text-[12.5px] text-muted">{theme.welcome}</p>
+        <p className="mt-1 line-clamp-2 text-[12px] text-muted">{theme.welcome}</p>
       </div>
     );
   }
@@ -161,8 +161,8 @@ function Body({ it, now, pulse }: { it: SakuItem; now: number | null; pulse: Pul
             return <span key={r.id} title={r.title} className={cn("h-1.5 flex-1 rounded-full", r.filledBy || mine ? "bg-accent" : "border border-dashed border-accent/60")} />;
           })}
         </div>
-        <p className="mt-2 line-clamp-2 text-[12.5px] text-muted">{c.log[0]?.text ?? c.goal}</p>
-        <p className="mt-1.5 text-[11.5px] text-faint">
+        <p className="mt-2 line-clamp-2 text-[12px] text-muted">{c.log[0]?.text ?? c.goal}</p>
+        <p className="mt-1.5 text-[11px] text-faint">
           {ROLE_LABEL[it.role]} · tenggat {c.deadline}
           {tasks > 0 && <> · <b className="font-semibold text-ink">{tasks} tugas</b> di daftar sesi</>}
         </p>
@@ -174,11 +174,11 @@ function Body({ it, now, pulse }: { it: SakuItem; now: number | null; pulse: Pul
   return (
     <div>
       {t && (
-        <p className="flex items-start gap-2 text-[12.5px]">
+        <p className="flex items-start gap-2 text-[12px]">
           <Avatar handle={t.author} size={22} />
           <span className="min-w-0">
             <span className="line-clamp-2 font-medium">{t.title}</span>
-            <span className="text-[11.5px] text-faint">{t.replies} balasan · {t.lastActive}</span>
+            <span className="text-[11px] text-faint">{t.replies} balasan · {t.lastActive}</span>
           </span>
         </p>
       )}
@@ -199,7 +199,7 @@ function Kartu({ it, now, pulse, open, onToggle }: { it: SakuItem; now: number |
       transition={{ type: "spring", stiffness: 420, damping: 36 }}
       style={tint(info.hue)}
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-[color-mix(in_oklab,hsl(var(--k)_70%_60%)_9%,var(--surface))] transition-shadow",
+        "relative overflow-hidden rounded-md border bg-[color-mix(in_oklab,hsl(var(--k)_70%_60%)_9%,var(--surface))] transition-shadow",
         open ? "border-[color-mix(in_oklab,hsl(var(--k)_70%_60%)_40%,var(--border))] shadow-md" : "border-line hover:shadow-sm",
       )}
     >
@@ -208,7 +208,7 @@ function Kartu({ it, now, pulse, open, onToggle }: { it: SakuItem; now: number |
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_oklab,hsl(var(--k)_70%_60%)_18%,var(--surface))] text-[hsl(var(--k)_55%_45%)] dark:text-[hsl(var(--k)_80%_78%)]">{info.icon}</span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className="truncate text-[13.5px] font-semibold">{info.title}</span>
+            <span className="truncate text-[13px] font-semibold">{info.title}</span>
             {info.live && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-success motion-safe:animate-[pulse-dot_2s_infinite]" />}
           </span>
           <span className="tabular block truncate text-[12px] text-muted">{info.status}</span>
@@ -220,7 +220,7 @@ function Kartu({ it, now, pulse, open, onToggle }: { it: SakuItem; now: number |
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="overflow-hidden">
             <div className="px-4 pb-3.5">
               <Body it={it} now={now} pulse={pulse} />
-              <Link href={info.href} className="group mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent">
+              <Link href={info.href} className="group mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-accent">
                 {it.kind === "studio" ? (pulse ? "Kembali ke meja" : "Masuk Studio") : "Buka"} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -253,7 +253,7 @@ export function Saku() {
     <section aria-label="Saku-mu">
       <div className="flex items-baseline justify-between">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Saku-mu</p>
-        <p className="tabular text-[11.5px] text-faint">{items.length} kartu</p>
+        <p className="tabular text-[11px] text-faint">{items.length} kartu</p>
       </div>
       <div className="mt-2 flex gap-1" role="group" aria-label="Saring kartu">
         {(["semua", "ruang", "crew", "waktu"] as SakuFilter[]).map((f) => (
@@ -266,10 +266,10 @@ export function Saku() {
         {shown.map((it) => (
           <Kartu key={it.id} it={it} now={fast} pulse={pulse} open={current === it.id} onToggle={() => setOpenId(current === it.id ? "" : it.id)} />
         ))}
-        {!shown.length && <li className="rounded-2xl border border-dashed border-line-strong p-4 text-center text-[12.5px] text-muted">Belum ada yang kamu ikuti di sini.</li>}
+        {!shown.length && <li className="rounded-md border border-dashed border-line-strong p-4 text-center text-[12px] text-muted">Belum ada yang kamu ikuti di sini.</li>}
       </ul>
       {list.length > MAX_SHOWN && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-[12.5px] font-semibold text-accent">
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-[12px] font-semibold text-accent">
           {all ? "Ringkas" : `+${list.length - MAX_SHOWN} kartu lagi`}
         </button>
       )}
@@ -281,12 +281,12 @@ function StripCard({ it, now, pulse }: { it: SakuItem; now: number | null; pulse
   const info = useInfo(it, now, pulse);
   return (
     <li className="w-[210px] shrink-0 snap-start" style={tint(info.hue)}>
-      <Link href={info.href} className="relative flex h-full items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-[color-mix(in_oklab,hsl(var(--k)_70%_60%)_9%,var(--surface))] py-2.5 pl-4 pr-3">
+      <Link href={info.href} className="relative flex h-full items-center gap-2.5 overflow-hidden rounded-md border border-line bg-[color-mix(in_oklab,hsl(var(--k)_70%_60%)_9%,var(--surface))] py-2.5 pl-4 pr-3">
         <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-[hsl(var(--k)_70%_58%)]" />
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_oklab,hsl(var(--k)_70%_60%)_18%,var(--surface))]">{info.icon}</span>
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-semibold">{info.title}</span>
-          <span className="tabular block truncate text-[11.5px] text-muted">{info.status}</span>
+          <span className="tabular block truncate text-[11px] text-muted">{info.status}</span>
         </span>
       </Link>
     </li>

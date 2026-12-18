@@ -23,7 +23,7 @@ import {
   TimerIcon,
 } from "./WorldIcons";
 import { DEMO_HANDLE } from "@/lib/data/creators";
-import { useSession } from "@/lib/stores/session";
+import { useSession, useMyHandle } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { useJev } from "@/features/jev/store";
 import { cn } from "@/lib/utils";
@@ -124,7 +124,7 @@ function Sidebar() {
                 aria-current={active ? "page" : undefined}
                 onMouseEnter={() => setHover(href)}
                 className={cn(
-                  "group relative flex h-11 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium transition-colors",
+                  "group relative flex h-11 items-center gap-3 rounded-full px-3 text-[14px] font-medium transition-colors",
                   active ? "text-accent-soft-fg" : "text-muted hover:text-ink",
                 )}
               >
@@ -140,7 +140,7 @@ function Sidebar() {
       <Link
         href="/studio-hours"
         data-jev="nav-studio-hours"
-        className="group mt-4 flex h-11 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink"
+        className="group mt-4 flex h-11 items-center gap-3 rounded-full px-3 text-[14px] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink"
       >
         <TimerIcon className="h-[20px] w-[20px] shrink-0" />
         <span className="side-label">Studio Hours</span>
@@ -156,15 +156,15 @@ function Sidebar() {
           <span className="side-only">Buat</span>
         </Link>
         {user ? (
-          <Link href={`/@${DEMO_HANDLE}`} className="flex items-center gap-3 rounded-full p-1.5 hover:bg-sunken">
-            <Avatar handle={DEMO_HANDLE} size={32} />
+          <Link href={`/@${user.handle}`} className="flex items-center gap-3 rounded-full p-1.5 hover:bg-sunken">
+            <Avatar handle={user.handle} size={32} />
             <span className="side-label min-w-0">
               <span className="block truncate text-sm font-semibold">{user.name}</span>
-              <span className="block truncate text-xs text-muted">Akun demo</span>
+              <span className="block truncate text-xs text-muted">{user.handle === DEMO_HANDLE ? "Akun demo" : `@${user.handle}`}</span>
             </span>
           </Link>
         ) : (
-          <Link href="/" className="side-only w-[214px] rounded-2xl border border-line p-3 text-[13px] text-muted">
+          <Link href="/" className="side-only w-[214px] rounded-md border border-line p-3 text-[13px] text-muted">
             Kamu menjelajah sebagai tamu. <span className="font-semibold text-accent">Gabung kapan saja.</span>
           </Link>
         )}
@@ -220,12 +220,13 @@ function TopBar() {
 
 function BottomBar() {
   const pathname = usePathname();
+  const me = useMyHandle();
   const items = [
     { href: "/beranda", label: "Beranda", icon: HomeIcon },
     { href: "/jelajah", label: "Jelajah", icon: CompassIcon },
     { href: "/buat", label: "Buat", icon: PlusIcon, primary: true },
     { href: "/ruang", label: "Ruang", icon: RuangIcon },
-    { href: `/@${DEMO_HANDLE}`, label: "Profil", icon: ProfilIcon },
+    { href: `/@${me}`, label: "Profil", icon: ProfilIcon },
   ];
   return (
     <nav aria-label="Navigasi bawah" className="glass fixed inset-x-0 bottom-0 z-50 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden">
@@ -238,7 +239,7 @@ function BottomBar() {
                 href={href}
                 aria-label={label}
                 className={cn(
-                  "group flex flex-col items-center gap-0.5 text-[10.5px] font-semibold",
+                  "group flex flex-col items-center gap-0.5 text-[11px] font-semibold",
                   primary ? "" : active ? "text-accent" : "text-muted",
                 )}
               >

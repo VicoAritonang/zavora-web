@@ -13,7 +13,7 @@ import { creators, DEMO_HANDLE, findCreator, getCreator } from "@/lib/data/creat
 import { getKarya, karyaBy } from "@/lib/data/karya";
 import type { Karya } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
-import { useSession, type Intent } from "@/lib/stores/session";
+import { useSession, type Intent, myHandle } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { cn, hashString } from "@/lib/utils";
 import { medalsOf, trophiesOf } from "./achievements";
@@ -60,7 +60,7 @@ function seedNotes(handle: string): GuestNote[] {
 
 export function useRumahConfig(handle: string, works: Karya[]) {
   const c = getCreator(handle);
-  const isOwn = useSession((s) => !!s.user) && handle === DEMO_HANDLE;
+  const isOwn = useSession((s) => s.user?.handle === handle);
   const mine = useRumah((s) => s.mine);
   const posts = useSession((s) => s.posts);
   const rak = useSession((s) => s.rak);
@@ -75,7 +75,7 @@ export function useRumahConfig(handle: string, works: Karya[]) {
 
 /** Semua yang bisa digantung: karya sendiri, unggahan sendiri, dan karya di Rak. */
 export function useGalleryPool(handle: string, works: Karya[]): GalleryItem[] {
-  const isOwn = useSession((s) => !!s.user) && handle === DEMO_HANDLE;
+  const isOwn = useSession((s) => s.user?.handle === handle);
   const posts = useSession((s) => s.posts);
   const rak = useSession((s) => s.rak);
   return useMemo(() => {
@@ -103,7 +103,7 @@ export function Rumah({ handle }: { handle: string }) {
   const c = getCreator(handle);
   const works = useMemo(() => karyaBy(handle), [handle]);
   const user = useSession((s) => s.user);
-  const isOwn = !!user && handle === DEMO_HANDLE;
+  const isOwn = !!user && handle === user.handle;
   const cfg = useRumahConfig(handle, works);
   const pool = useGalleryPool(handle, works);
   const links = useCreatorLinks(handle, c.links);
@@ -152,7 +152,7 @@ export function Rumah({ handle }: { handle: string }) {
   useEffect(() => {
     const on = (e: Event) => {
       const i = (e as CustomEvent<Intent>).detail;
-      if (i.type === "buku-tamu" && i.handle === handle) addNote(handle, { author: DEMO_HANDLE, body: i.body, tone: Date.now() % 5 });
+      if (i.type === "buku-tamu" && i.handle === handle) addNote(handle, { author: myHandle(), body: i.body, tone: Date.now() % 5 });
     };
     window.addEventListener("zavora:intent", on);
     return () => window.removeEventListener("zavora:intent", on);
@@ -184,7 +184,7 @@ export function Rumah({ handle }: { handle: string }) {
         aria-label={`Ruangan di rumah ${first}. Geser atau pakai panah kiri dan kanan.`}
         tabIndex={0}
         onKeyDown={onKey}
-        className="relative aspect-[5/4] overflow-hidden rounded-[var(--radius-xl)] bg-night outline-none focus-visible:ring-2 focus-visible:ring-accent sm:aspect-[16/10]"
+        className="relative aspect-[5/4] overflow-hidden rounded-xl bg-night outline-none focus-visible:ring-2 focus-visible:ring-accent sm:aspect-[16/10]"
       >
         <motion.div
           className="absolute inset-0 flex touch-pan-y"
@@ -216,7 +216,7 @@ export function Rumah({ handle }: { handle: string }) {
           <button
             type="button"
             onClick={() => where && goTo(where)}
-            className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-full bg-night/70 py-1 pl-1 pr-3 text-[12.5px] font-semibold text-white backdrop-blur-md"
+            className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-full bg-night/70 py-1 pl-1 pr-3 text-[12px] font-semibold text-white backdrop-blur-md"
           >
             <span className="relative">
               <Avatar handle={handle} size={26} />
@@ -239,14 +239,14 @@ export function Rumah({ handle }: { handle: string }) {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
-              className="absolute bottom-[68px] left-3 z-10 max-w-[min(340px,calc(100%-24px))] rounded-2xl bg-surface/95 p-3.5 pr-9 shadow-lg backdrop-blur-md sm:left-4"
+              className="absolute bottom-[68px] left-3 z-10 max-w-[min(340px,calc(100%-24px))] rounded-md bg-surface/95 p-3.5 pr-9 shadow-lg backdrop-blur-md sm:left-4"
               role="status"
             >
               <button type="button" onClick={() => setFocus(null)} aria-label="Tutup keterangan" className="absolute right-2 top-2 rounded-full p-1 text-muted hover:bg-sunken"><X className="h-3.5 w-3.5" /></button>
               <p className="text-[14px] font-semibold">{focus.title}</p>
-              {focus.body && <p className="mt-0.5 line-clamp-3 text-[12.5px] text-muted">{focus.body}</p>}
+              {focus.body && <p className="mt-0.5 line-clamp-3 text-[12px] text-muted">{focus.body}</p>}
               {focus.href && (
-                <Link href={focus.href} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent">
+                <Link href={focus.href} className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-accent">
                   {focus.cta ?? "Buka"} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}
@@ -268,7 +268,7 @@ export function Rumah({ handle }: { handle: string }) {
             const r = ROOMS.find((x) => x.id === id)!;
             const active = i === at;
             return (
-              <button key={id} type="button" role="tab" aria-selected={active} onClick={() => go(i)} className={cn("relative flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-colors sm:px-4", active ? "text-ink" : "text-white/75 hover:text-white")}>
+              <button key={id} type="button" role="tab" aria-selected={active} onClick={() => go(i)} className={cn("relative flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors sm:px-4", active ? "text-ink" : "text-white/75 hover:text-white")}>
                 {active && <motion.span layoutId={`rumah-dock-${handle}`} className="absolute inset-0 rounded-full bg-surface" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
                 <span aria-hidden className="relative text-[14px]">{ROOM_GLYPH[id]}</span>
                 <span className={cn("relative", !active && "sr-only sm:not-sr-only")}>{r.label}</span>
@@ -288,8 +288,8 @@ export function Rumah({ handle }: { handle: string }) {
       </AnimatePresence>
 
       {!isOwn && user && (
-        <p className="mt-2 text-right text-[12.5px] text-muted">
-          Suka rumah ini? <Link href={`/@${DEMO_HANDLE}`} className="font-semibold text-accent">Tata rumahmu sendiri →</Link>
+        <p className="mt-2 text-right text-[12px] text-muted">
+          Suka rumah ini? <Link href={`/@${user?.handle ?? DEMO_HANDLE}`} className="font-semibold text-accent">Tata rumahmu sendiri →</Link>
         </p>
       )}
 
@@ -308,7 +308,7 @@ function GuestbookSheet({ open, onClose, handle, notes, isOwn }: { open: boolean
     const text = body.trim();
     if (!text) return;
     run({ type: "buku-tamu", handle, to: c.name, body: text }, () => {
-      addNote(handle, { author: DEMO_HANDLE, body: text, tone: text.length % 5 });
+      addNote(handle, { author: myHandle(), body: text, tone: text.length % 5 });
       toast({ title: `Catatanmu tertempel di rumah ${c.name.split(" ")[0]} ✓`, tone: "success" });
     });
     setBody("");
@@ -326,7 +326,7 @@ function GuestbookSheet({ open, onClose, handle, notes, isOwn }: { open: boolean
               submit();
             }}
           >
-            <textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 140))} rows={3} aria-label="Isi catatan" placeholder={`Tinggalkan satu kalimat hangat untuk ${c.name.split(" ")[0]}…`} className="w-full resize-none rounded-[var(--radius-sm)] border border-line bg-bg p-3 text-[14px] outline-none focus:border-accent" />
+            <textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 140))} rows={3} aria-label="Isi catatan" placeholder={`Tinggalkan satu kalimat hangat untuk ${c.name.split(" ")[0]}…`} className="w-full resize-none rounded-sm border border-line bg-bg p-3 text-[14px] outline-none focus:border-accent" />
             <div className="mt-2 flex items-center justify-between">
               <span className="tabular text-[12px] text-faint">{body.length}/140</span>
               <Button type="submit" size="sm" disabled={!body.trim()}>Tempel catatan</Button>
@@ -335,11 +335,11 @@ function GuestbookSheet({ open, onClose, handle, notes, isOwn }: { open: boolean
         )}
         <ul className="mt-5 max-h-[46dvh] space-y-2 overflow-y-auto">
           {notes.map((n) => (
-            <li key={n.id} className="flex gap-3 rounded-2xl bg-sunken p-3">
+            <li key={n.id} className="flex gap-3 rounded-md bg-sunken p-3">
               <Avatar handle={n.author} size={30} />
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold">{findCreator(n.author)?.name ?? n.author}</p>
-                <p className="text-[13.5px] text-muted">{n.body}</p>
+                <p className="text-[13px] text-muted">{n.body}</p>
               </div>
             </li>
           ))}

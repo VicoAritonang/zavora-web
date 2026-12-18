@@ -20,18 +20,18 @@ export default function RuangIndex() {
         <Stagger className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ruang.map((r) => (
             <StaggerItem key={r.slug} className="h-full">
-            <Spotlight hue={r.hue} className="h-full rounded-[var(--radius-lg)] bg-surface transition-transform duration-300 hover:-translate-y-0.5">
-            <article className="flex h-full flex-col rounded-[var(--radius-lg)] border border-line p-5 transition-shadow hover:shadow-md">
+            <Spotlight hue={r.hue} className="h-full rounded-lg bg-surface transition-transform duration-300 hover:-translate-y-0.5">
+            <article className="flex h-full flex-col rounded-lg border border-line p-5 transition-shadow hover:shadow-md">
               <div className="flex items-center gap-3">
                 <span className="flex h-12 w-14 shrink-0 items-center justify-center transition-transform duration-500 group-hover/spot:rotate-[-6deg] group-hover/spot:scale-110"><RuangFlag slug={r.slug} className="h-auto w-full drop-shadow-sm" /></span>
                 <div className="min-w-0">
                   <Link href={`/ruang/${r.slug}`} className="block truncate text-[16px] font-semibold hover:text-accent">{r.name}</Link>
-                  <p className="text-[12.5px] text-muted">{r.crafts.map((c) => CRAFT_LABEL[c]).join(" · ")}{r.city && ` · ${r.city}`}</p>
+                  <p className="text-[12px] text-muted">{r.crafts.map((c) => CRAFT_LABEL[c]).join(" · ")}{r.city && ` · ${r.city}`}</p>
                 </div>
               </div>
               <p className="mt-4 flex-1 text-[14px] text-muted">{r.description}</p>
               <div className="mt-5 flex items-center justify-between">
-                <span className="flex items-center gap-2 text-[12.5px] text-muted">
+                <span className="flex items-center gap-2 text-[12px] text-muted">
                   <AvatarStack handles={r.hosts} size={24} />
                   <span className="tabular"><CountUp value={r.members} /> · <span className="inline-flex items-center gap-1"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success [animation:pulse-dot_2.4s_ease-in-out_infinite]" />{r.activeThisWeek} aktif</span></span>
                 </span>

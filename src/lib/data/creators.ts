@@ -1,4 +1,5 @@
 import type { Creator, SocialLinks, SocialPlatform } from "@/lib/core/types";
+import { registeredCreator } from "./registry";
 
 /** Tautan contoh. Akun ini tidak dijamin ada; kreator asli mengisi sendiri dari profil. */
 function mockLinks(handle: string, platforms: SocialPlatform[]): SocialLinks {
@@ -477,11 +478,11 @@ export const creators: Creator[] = [
 const byHandle = new Map(creators.map((c) => [c.handle, c]));
 
 export function getCreator(handle: string): Creator {
-  const c = byHandle.get(handle);
+  const c = byHandle.get(handle) ?? registeredCreator(handle);
   if (!c) throw new Error(`Kreator tidak dikenal: ${handle}`);
   return c;
 }
 
 export function findCreator(handle: string): Creator | undefined {
-  return byHandle.get(handle);
+  return byHandle.get(handle) ?? registeredCreator(handle);
 }

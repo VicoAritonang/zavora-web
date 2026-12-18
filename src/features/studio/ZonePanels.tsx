@@ -78,7 +78,7 @@ export function useZoneCounts() {
 }
 
 function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.03] p-5", className)}>{children}</section>;
+  return <section className={cn("rounded-lg border border-white/10 bg-white/[0.03] p-5", className)}>{children}</section>;
 }
 
 function Title({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
@@ -130,7 +130,7 @@ function ZoneHeader({ zone }: { zone: ZoneId }) {
         </p>
         <p className="mt-1 max-w-xl text-[14px] text-white/55">{z.tagline}</p>
       </div>
-      <div className="flex items-center gap-2 text-[12.5px]">
+      <div className="flex items-center gap-2 text-[12px]">
         <span className="rounded-full border px-3 py-1 font-semibold" style={{ borderColor: `${z.hue}55`, color: z.hue }}>
           {z.rule}
         </span>
@@ -153,7 +153,7 @@ function People({ zone, quiet, title }: { zone: ZoneId; quiet?: boolean; title: 
           ))}
         </ul>
       ) : (
-        <p className="mt-4 rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center text-[13.5px] text-white/45">Belum ada yang duduk di sini. Jadilah yang pertama.</p>
+        <p className="mt-4 rounded-md border border-dashed border-white/10 px-4 py-6 text-center text-[13px] text-white/45">Belum ada yang duduk di sini. Jadilah yang pertama.</p>
       )}
     </section>
   );
@@ -187,7 +187,7 @@ export function ZoneChat({ zone, title = "Obrolan ruang", children }: { zone: Zo
   return (
     <Card className="flex min-h-[280px] flex-col">
       <Title>{title}</Title>
-      <ul ref={list} className="mt-3 max-h-[300px] flex-1 space-y-2 overflow-y-auto text-[13.5px]">
+      <ul ref={list} className="mt-3 max-h-[300px] flex-1 space-y-2 overflow-y-auto text-[13px]">
         {waves.map((e) => (
           <li key={e.seq} className="text-lavender">
             {e.fromName} menyapamu 👋
@@ -207,7 +207,7 @@ export function ZoneChat({ zone, title = "Obrolan ruang", children }: { zone: Zo
       </ul>
       {children}
       {!open ? (
-        <p className="mt-3 rounded-xl bg-white/5 px-3 py-2.5 text-[12.5px] text-white/50">Obrolan dibuka saat istirahat. Sekarang, sapa saja dari meja mereka, atau pindah ke Meja Diskusi.</p>
+        <p className="mt-3 rounded-xl bg-white/5 px-3 py-2.5 text-[12px] text-white/50">Obrolan dibuka saat istirahat. Sekarang, sapa saja dari meja mereka, atau pindah ke Meja Diskusi.</p>
       ) : (
         <form
           className="mt-3 flex items-center gap-2 rounded-full border border-white/15 p-1 pl-3.5 focus-within:border-lavender"
@@ -221,7 +221,7 @@ export function ZoneChat({ zone, title = "Obrolan ruang", children }: { zone: Zo
           <label htmlFor={`obrol-${zone}`} className="sr-only">
             Tulis pesan untuk ruang
           </label>
-          <input id={`obrol-${zone}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={140} placeholder={online ? PLACEHOLDER[zone] : "Menyambung ke ruang"} className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-white/35" />
+          <input id={`obrol-${zone}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={140} placeholder={online ? PLACEHOLDER[zone] : "Menyambung ke ruang"} className="h-8 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-white/35" />
           <button type="submit" aria-label="Kirim pesan" disabled={!text.trim()} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-lavender text-night disabled:opacity-30">
             <Send className="h-3.5 w-3.5" />
           </button>
@@ -281,7 +281,7 @@ function TargetHariIni() {
           <label htmlFor="target-baru" className="sr-only">
             Target baru
           </label>
-          <input id="target-baru" value={text} onChange={(e) => setText(e.target.value)} maxLength={60} placeholder={goals.length ? "Satu lagi?" : "Mis. selesaikan line art halaman 3"} className="h-9 min-w-0 flex-1 rounded-full border border-white/12 bg-white/5 px-3.5 text-[13.5px] outline-none placeholder:text-white/30 focus:border-lavender" />
+          <input id="target-baru" value={text} onChange={(e) => setText(e.target.value)} maxLength={60} placeholder={goals.length ? "Satu lagi?" : "Mis. selesaikan line art halaman 3"} className="h-9 min-w-0 flex-1 rounded-full border border-white/12 bg-white/5 px-3.5 text-[13px] outline-none placeholder:text-white/30 focus:border-lavender" />
           <button type="submit" aria-label="Tambah target" disabled={!text.trim()} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/15 disabled:opacity-30">
             <Plus className="h-4 w-4" />
           </button>
@@ -351,7 +351,7 @@ function Perpustakaan() {
                     <span aria-hidden className="absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/40 to-transparent" />
                   </div>
                   <p className="mt-2 truncate text-[13px] font-semibold">{b.title}</p>
-                  <p className="truncate text-[11.5px] text-white/45">{findCreator(b.owner)?.name ?? b.owner}</p>
+                  <p className="truncate text-[11px] text-white/45">{findCreator(b.owner)?.name ?? b.owner}</p>
                   <div className="mt-1.5 flex gap-1.5">
                     <button
                       type="button"
@@ -360,11 +360,11 @@ function Perpustakaan() {
                         setTask(`membaca ${b.title}`.slice(0, 80));
                       }}
                       aria-pressed={mine}
-                      className={cn("h-7 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors", mine ? "bg-[#9bb4ff] text-night" : "bg-white/10 hover:bg-white/15")}
+                      className={cn("h-7 rounded-full px-2.5 text-[11px] font-semibold transition-colors", mine ? "bg-[#9bb4ff] text-night" : "bg-white/10 hover:bg-white/15")}
                     >
                       {mine ? "Dipinjam" : "Pinjam"}
                     </button>
-                    <Link href={`/k/${b.id}`} className="inline-flex h-7 items-center rounded-full px-2 text-[11.5px] font-semibold text-white/55 hover:text-white">
+                    <Link href={`/k/${b.id}`} className="inline-flex h-7 items-center rounded-full px-2 text-[11px] font-semibold text-white/55 hover:text-white">
                       Buka
                     </Link>
                   </div>
@@ -382,7 +382,7 @@ function Perpustakaan() {
                   <span className="block truncate text-[14px] font-semibold">{j.t}</span>
                   <span className="block text-[12px] text-white/45">{j.d}</span>
                 </span>
-                <Link href="/belajar" className="shrink-0 text-[12.5px] font-semibold text-[#9bb4ff] hover:underline">
+                <Link href="/belajar" className="shrink-0 text-[12px] font-semibold text-[#9bb4ff] hover:underline">
                   Lihat
                 </Link>
               </li>
@@ -404,17 +404,17 @@ function Perpustakaan() {
               </span>
             </div>
           ) : (
-            <p className="mt-3 text-[13.5px] text-white/50">Pinjam satu judul dari rak. Mejamu akan menunjukkan apa yang sedang kamu baca.</p>
+            <p className="mt-3 text-[13px] text-white/50">Pinjam satu judul dari rak. Mejamu akan menunjukkan apa yang sedang kamu baca.</p>
           )}
         </Card>
         <Card>
           <Title>Kerja dalam</Title>
-          <p className="mt-2 text-[13.5px] text-white/55">50 menit tanpa gangguan, 10 menit istirahat. Obrolan dan notifikasi di sini dimatikan.</p>
+          <p className="mt-2 text-[13px] text-white/55">50 menit tanpa gangguan, 10 menit istirahat. Obrolan dan notifikasi di sini dimatikan.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={deep} disabled={mode === "bersama" || status === "jalan"} className="h-10 rounded-full bg-[#9bb4ff] px-4 text-[13.5px] font-semibold text-night disabled:opacity-40">
+            <button type="button" onClick={deep} disabled={mode === "bersama" || status === "jalan"} className="h-10 rounded-full bg-[#9bb4ff] px-4 text-[13px] font-semibold text-night disabled:opacity-40">
               Fokus 50 menit
             </button>
-            <button type="button" onClick={() => set(kind === "halaman" ? null : "halaman")} aria-pressed={kind === "halaman"} className={cn("h-10 rounded-full border px-4 text-[13.5px] font-semibold", kind === "halaman" ? "border-[#9bb4ff] bg-[#9bb4ff]/15" : "border-white/15 hover:bg-white/5")}>
+            <button type="button" onClick={() => set(kind === "halaman" ? null : "halaman")} aria-pressed={kind === "halaman"} className={cn("h-10 rounded-full border px-4 text-[13px] font-semibold", kind === "halaman" ? "border-[#9bb4ff] bg-[#9bb4ff]/15" : "border-white/15 hover:bg-white/5")}>
               Suara ruang baca
             </button>
           </div>
@@ -423,7 +423,7 @@ function Perpustakaan() {
           <blockquote className="font-display text-[1.25rem] font-light italic leading-snug text-white/85">&ldquo;{quote[0]}&rdquo;</blockquote>
           <p className="mt-2 text-[12px] text-white/40">{quote[1]}</p>
         </Card>
-        <p className="px-1 text-[12.5px] text-white/40">Perlu ngobrol? Meja Diskusi ada di sebelah. Di sini, sapaan berubah jadi anggukan.</p>
+        <p className="px-1 text-[12px] text-white/40">Perlu ngobrol? Meja Diskusi ada di sebelah. Di sini, sapaan berubah jadi anggukan.</p>
       </div>
     </div>
   );
@@ -460,16 +460,16 @@ function Diskusi() {
                   type="button"
                   onClick={() => setZone("diskusi", t.id)}
                   aria-pressed={here}
-                  className={cn("flex h-full w-full flex-col rounded-2xl border p-4 text-left transition-all duration-300 hover:-translate-y-0.5", here ? "border-[#ff9ab0]/60 bg-[#ff9ab0]/10" : "border-white/10 bg-white/[0.03] hover:border-white/20")}
+                  className={cn("flex h-full w-full flex-col rounded-md border p-4 text-left transition-all duration-300 hover:-translate-y-0.5", here ? "border-[#ff9ab0]/60 bg-[#ff9ab0]/10" : "border-white/10 bg-white/[0.03] hover:border-white/20")}
                 >
                   <span className="text-[22px]" aria-hidden>
                     {n === 0 ? "🎨" : n === 1 ? "💸" : "🌧️"}
                   </span>
-                  <span className="mt-2 text-[14.5px] font-semibold leading-snug">{t.topic}</span>
+                  <span className="mt-2 text-[14px] font-semibold leading-snug">{t.topic}</span>
                   <span className="mt-3 flex items-center gap-2 text-[12px] text-white/50">
                     <Avatar handle={t.host} size={20} /> host {findCreator(t.host)?.name.split(" ")[0] ?? t.host} · {seated + (here ? 1 : 0)} duduk
                   </span>
-                  <span className={cn("mt-3 text-[12.5px] font-semibold", here ? "text-[#ff9ab0]" : "text-white/70")}>{here ? "Kamu duduk di sini" : "Duduk di meja ini →"}</span>
+                  <span className={cn("mt-3 text-[12px] font-semibold", here ? "text-[#ff9ab0]" : "text-white/70")}>{here ? "Kamu duduk di sini" : "Duduk di meja ini →"}</span>
                 </button>
               </li>
             );
@@ -479,7 +479,7 @@ function Diskusi() {
           <Title>Pembuka obrolan</Title>
           <div className="mt-3 flex flex-wrap gap-2">
             {PEMBUKA.map((p) => (
-              <button key={p} type="button" onClick={() => sendChat(p)} className="h-8 rounded-full border border-white/12 px-3 text-[12.5px] text-white/75 transition-colors hover:border-[#ff9ab0]/50 hover:text-white">
+              <button key={p} type="button" onClick={() => sendChat(p)} className="h-8 rounded-full border border-white/12 px-3 text-[12px] text-white/75 transition-colors hover:border-[#ff9ab0]/50 hover:text-white">
                 {p}
               </button>
             ))}
@@ -568,7 +568,7 @@ function Meeting() {
             <span className={cn("h-3 w-3 rounded-full", busy ? "bg-[#ff6b7a] shadow-[0_0_12px_#ff6b7a]" : "bg-[#5fd3a2] shadow-[0_0_12px_#5fd3a2]")} />
             <div>
               <p className="text-[15px] font-semibold">{busy ? `Sedang rapat · ${others.length + 1} orang` : "Ruangan milikmu sekarang"}</p>
-              <p className="text-[12.5px] text-white/50">
+              <p className="text-[12px] text-white/50">
                 Di ruangan <span className="tabular">{elapsed}</span> · pintu kaca, suara tidak keluar ruangan
               </p>
             </div>
@@ -605,7 +605,7 @@ function Meeting() {
                   const r = el.getBoundingClientRect();
                   setNotes((l) => l.map((x) => (x.id === n.id ? { ...x, x: Math.max(0, Math.min(80, x.x + (info.offset.x / r.width) * 100)), y: Math.max(0, Math.min(75, x.y + (info.offset.y / r.height) * 100)) } : x)));
                 }}
-                className="group absolute w-[132px] cursor-grab rounded-md p-2.5 text-[12.5px] font-medium leading-snug text-night shadow-[0_10px_20px_-8px_rgba(0,0,0,0.6)] active:cursor-grabbing"
+                className="group absolute w-[132px] cursor-grab rounded-md p-2.5 text-[12px] font-medium leading-snug text-night shadow-[0_10px_20px_-8px_rgba(0,0,0,0.6)] active:cursor-grabbing"
                 style={{ left: `${n.x}%`, top: `${n.y}%`, background: n.color, rotate: `${(n.id.charCodeAt(n.id.length - 1) % 7) - 3}deg` }}
               >
                 {n.text}
@@ -628,7 +628,7 @@ function Meeting() {
             <label htmlFor="catatan-baru" className="sr-only">
               Catatan baru
             </label>
-            <input id="catatan-baru" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} placeholder="Tulis ide, tempel di papan" className="h-9 min-w-0 flex-1 rounded-full border border-white/12 bg-white/5 px-3.5 text-[13.5px] outline-none placeholder:text-white/30 focus:border-[#7bd8b4]" />
+            <input id="catatan-baru" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} placeholder="Tulis ide, tempel di papan" className="h-9 min-w-0 flex-1 rounded-full border border-white/12 bg-white/5 px-3.5 text-[13px] outline-none placeholder:text-white/30 focus:border-[#7bd8b4]" />
             <button type="submit" disabled={!draft.trim()} className="h-9 rounded-full bg-white/10 px-3.5 text-[13px] font-semibold hover:bg-white/15 disabled:opacity-30">
               Tempel
             </button>
@@ -644,7 +644,7 @@ function Meeting() {
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-lg px-1 py-1 hover:bg-white/5">
                   <input type="checkbox" checked={a.done} onChange={() => setAgenda((l) => l.map((x) => (x.id === a.id ? { ...x, done: !x.done } : x)))} className="peer sr-only" />
                   <span className={cn("tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-lavender", a.done ? "border-[#7bd8b4] bg-[#7bd8b4] text-night" : "border-white/25 text-white/60")}>{a.done ? <Check className="h-3 w-3" strokeWidth={3} /> : i + 1}</span>
-                  <span className={cn("text-[13.5px]", a.done ? "text-white/40 line-through" : "text-white/85")}>{a.text}</span>
+                  <span className={cn("text-[13px]", a.done ? "text-white/40 line-through" : "text-white/85")}>{a.text}</span>
                 </label>
               </li>
             ))}
@@ -662,7 +662,7 @@ function Meeting() {
             <label htmlFor="agenda-baru" className="sr-only">
               Agenda baru
             </label>
-            <input id="agenda-baru" value={agendaDraft} onChange={(e) => setAgendaDraft(e.target.value)} maxLength={70} placeholder="Tambah poin agenda" className="h-9 min-w-0 flex-1 rounded-full border border-white/12 bg-white/5 px-3.5 text-[13.5px] outline-none placeholder:text-white/30 focus:border-[#7bd8b4]" />
+            <input id="agenda-baru" value={agendaDraft} onChange={(e) => setAgendaDraft(e.target.value)} maxLength={70} placeholder="Tambah poin agenda" className="h-9 min-w-0 flex-1 rounded-full border border-white/12 bg-white/5 px-3.5 text-[13px] outline-none placeholder:text-white/30 focus:border-[#7bd8b4]" />
             <button type="submit" aria-label="Tambah agenda" disabled={!agendaDraft.trim()} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/15 disabled:opacity-30">
               <Plus className="h-4 w-4" />
             </button>
@@ -730,7 +730,7 @@ function Air() {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-[12.5px] text-white/45">{glasses >= 8 ? "Target air hari ini tercapai 💧" : "Ketuk gelas setiap kali minum."}</p>
+      <p className="mt-2 text-[12px] text-white/45">{glasses >= 8 ? "Target air hari ini tercapai 💧" : "Ketuk gelas setiap kali minum."}</p>
     </Card>
   );
 }
@@ -772,7 +772,7 @@ function Peregangan() {
               </span>
             </div>
             <p className="mt-3 text-[13px] text-white/60">{cur.body}</p>
-            <button type="button" onClick={() => setActive(null)} className="mt-3 h-8 rounded-full px-3 text-[12.5px] font-semibold text-white/55 hover:text-white">
+            <button type="button" onClick={() => setActive(null)} className="mt-3 h-8 rounded-full px-3 text-[12px] font-semibold text-white/55 hover:text-white">
               Berhenti
             </button>
           </motion.div>
@@ -790,7 +790,7 @@ function Peregangan() {
                 >
                   <s.icon className="h-4 w-4 shrink-0 text-[#7bd8b4]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-semibold">{s.title}</span>
+                    <span className="block text-[13px] font-semibold">{s.title}</span>
                     <span className="block truncate text-[12px] text-white/45">{s.body}</span>
                   </span>
                   <span className="tabular text-[12px] text-white/40">{s.secs}s</span>

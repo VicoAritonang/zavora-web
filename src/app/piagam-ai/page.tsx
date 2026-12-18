@@ -16,7 +16,7 @@ const PASAL = [
 
 const PETA = [
   ["Lensa", "Alat bantu melihat", "Peta nilai, siluet, komposisi"],
-  ["Peta", "Ruang yang bisa dijelajah", "Galaksi Karya, Mood Pad"],
+  ["Peta", "Ruang yang bisa dijelajah", "Galaksi, Mood Pad"],
   ["Jembatan", "Penghubung orang", "Titik Silang, Sambutan Pintar, Crew Blueprint"],
   ["Juru tulis", "Merapikan, bukan mengarang", "Alt text, ringkasan thread"],
   ["Penjaga", "Melindungi komunitas", "Deteksi repost, penipuan, toksisitas"],
@@ -35,7 +35,7 @@ export default function PiagamPage() {
               <span className="tabular font-display text-2xl text-accent">0{i + 1}</span>
               <div>
                 <p className="heading-3">{t}</p>
-                <p className="mt-1.5 text-[15.5px] leading-relaxed text-muted">{b}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{b}</p>
               </div>
             </li>
           ))}
@@ -43,13 +43,13 @@ export default function PiagamPage() {
         <h2 className="mt-14 heading-2">Lima peran, tanpa kotak chat</h2>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {PETA.map(([t, m, e]) => (
-            <div key={t} className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+            <div key={t} className="rounded-lg border border-line bg-surface p-5">
               <p className="font-semibold">{t}</p>
               <p className="text-[13px] text-muted">{m}</p>
               <p className="mt-3 text-[14px]">{e}</p>
             </div>
           ))}
-          <div className="rounded-[var(--radius-lg)] border border-accent/25 bg-tint/50 p-5">
+          <div className="rounded-lg border border-accent/25 bg-tint/50 p-5">
             <p className="font-semibold">Zavai</p>
             <p className="text-[13px] text-muted">Pemandu yang menggerakkan web</p>
             <p className="mt-3 text-[14px]">Hanya bisa memancarkan aksi terdaftar bertipe Zod. Aksi menulis selalu draf yang butuh konfirmasi.</p>

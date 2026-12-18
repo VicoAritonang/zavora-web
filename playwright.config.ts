@@ -60,6 +60,8 @@ export default defineConfig({
         url: BASE,
         reuseExistingServer: true,
         timeout: 300_000,
-        env: { OPENROUTER_API_KEY: "", OPENAI_API_KEY: "" }, // suite non-AI: tidak pernah memanggil LLM
+        // Suite non-AI tidak pernah memanggil LLM, dan selalu memakai login demo
+        // (tanpa Google & Neon) supaya tes tidak bergantung pada layanan luar.
+        env: { OPENROUTER_API_KEY: "", OPENAI_API_KEY: "", ZAVORA_AUTH: "demo", NEON_DB_URL: "" },
       },
 });

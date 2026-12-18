@@ -17,7 +17,7 @@ const ROUTES: [string, RegExp][] = [
   ["/belajar", /jadi lebih baik/],
   ["/peluang", /isi kursi yang kosong/],
   ["/peluang/frontend-umkm", /Frontend Engineer/],
-  ["/buat", /Bagikan sesuatu/],
+  ["/buat", /Bagikan yang kamu buat/],
   ["/kenalan", /Kenalan dulu/],
   ["/studio-hours", /Studio Hours/],
   ["/piagam-ai", /Piagam AI/],

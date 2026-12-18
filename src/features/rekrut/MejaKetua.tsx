@@ -67,7 +67,7 @@ export function MejaKetua({ crew, applicants, hue = 262 }: { crew: Crew; applica
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-      <div className="rounded-[var(--radius-xl)] bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_14%,var(--surface)),var(--surface-sunken))] p-4 sm:p-6">
+      <div className="rounded-xl bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_14%,var(--surface)),var(--surface-sunken))] p-4 sm:p-6">
         <MejaBundar crew={crew} seats={seatsOf(crew, accepted, cardsByRole, fresh)} hue={hue} />
       </div>
 
@@ -88,7 +88,7 @@ export function MejaKetua({ crew, applicants, hue = 262 }: { crew: Crew; applica
                 <KartuKreator handle={top.handle} role={role.title} pitch={top.pitch} karya={karyaBy(top.handle).slice(0, 3).map((k) => k.id)} alamat={{ kota: findCreator(top.handle)?.city ?? "", kanal: top.kanal, jam: top.jam }} flipped={flipped} badge={top.when} />
               </SwipeCard>
             ) : (
-              <motion.div key="kosong" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 flex flex-col items-center justify-center rounded-[18px] border-2 border-dashed border-line-strong p-6 text-center">
+              <motion.div key="kosong" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-line-strong p-5 text-center">
                 <Handshake className="h-8 w-8 text-accent" />
                 <p className="mt-3 font-semibold">Meja sudah rapi.</p>
                 <p className="mt-1 text-[13px] text-muted">Kartu baru akan muncul di sini begitu ada kreator yang ingin bergabung.</p>
@@ -98,16 +98,16 @@ export function MejaKetua({ crew, applicants, hue = 262 }: { crew: Crew; applica
         </div>
         {top && role && (
           <>
-            {seatTaken && <p className="mt-3 text-center text-[12.5px] text-warning">Kursi {role.title} sudah terisi. Simpan kartunya untuk proyek berikutnya.</p>}
+            {seatTaken && <p className="mt-3 text-center text-[12px] text-warning">Kursi {role.title} sudah terisi. Simpan kartunya untuk proyek berikutnya.</p>}
             <div className="mt-4 grid grid-cols-3 gap-2">
               <Button variant="outline" size="sm" icon={<X className="h-4 w-4" />} onClick={() => act("tolak")}>Tolak</Button>
               <Button variant="secondary" size="sm" icon={<Clock3 className="h-4 w-4" />} onClick={() => act("nanti")}>Nanti</Button>
               <Button size="sm" icon={<Handshake className="h-4 w-4" />} disabled={seatTaken} onClick={() => act("terima")}>Terima</Button>
             </div>
-            <button type="button" onClick={() => setFlipped((f) => !f)} className="mx-auto mt-3 flex items-center gap-1.5 text-[12.5px] font-semibold text-accent">
+            <button type="button" onClick={() => setFlipped((f) => !f)} className="mx-auto mt-3 flex items-center gap-1.5 text-[12px] font-semibold text-accent">
               <RefreshCw className="h-3.5 w-3.5" /> Balik kartu: lihat {flipped ? "karya" : "alamat"}
             </button>
-            <p className="mt-1 text-center text-[11.5px] text-faint">Geser kartu ke kanan untuk menerima, ke kiri untuk menyimpan.</p>
+            <p className="mt-1 text-center text-[11px] text-faint">Geser kartu ke kanan untuk menerima, ke kiri untuk menyimpan.</p>
           </>
         )}
 
@@ -120,7 +120,7 @@ export function MejaKetua({ crew, applicants, hue = 262 }: { crew: Crew; applica
                   <Avatar handle={a.handle} size={26} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-semibold">{findCreator(a.handle)?.name}</span>
-                    <span className={cn("block text-[11.5px]", d[a.handle] === "terima" ? "text-success" : "text-muted")}>{LABEL[d[a.handle]]} · {crew.roles.find((r) => r.id === a.role)?.title}</span>
+                    <span className={cn("block text-[11px]", d[a.handle] === "terima" ? "text-success" : "text-muted")}>{LABEL[d[a.handle]]} · {crew.roles.find((r) => r.id === a.role)?.title}</span>
                   </span>
                   <button type="button" onClick={() => decide(crew.slug, a.handle, null)} aria-label={`Batalkan keputusan untuk ${findCreator(a.handle)?.name}`} className="rounded-full p-1.5 text-muted hover:bg-surface hover:text-ink">
                     <Undo2 className="h-3.5 w-3.5" />

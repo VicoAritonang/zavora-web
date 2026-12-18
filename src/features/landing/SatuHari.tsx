@@ -137,7 +137,7 @@ export function SatuHari() {
 
         <nav aria-label="Babak hari" className="absolute inset-x-0 bottom-5 flex justify-center gap-1.5 px-4">
           {bab.map((x, n) => (
-            <button key={x.waktu} type="button" onClick={() => go(n)} aria-current={n === i ? "step" : undefined} className={cn("flex h-9 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-all duration-300", n === i ? "bg-current/15 opacity-100 ring-1 ring-current/25" : "opacity-55 hover:opacity-90")}>
+            <button key={x.waktu} type="button" onClick={() => go(n)} aria-current={n === i ? "step" : undefined} className={cn("flex h-9 items-center gap-2 rounded-full px-3 text-[12px] font-semibold transition-all duration-300", n === i ? "bg-current/15 opacity-100 ring-1 ring-current/25" : "opacity-55 hover:opacity-90")}>
               <span className={cn("h-1.5 rounded-full bg-current transition-all duration-300", n === i ? "w-5" : "w-1.5")} />
               {x.waktu}
             </button>
@@ -230,7 +230,7 @@ function ScenePagi() {
       </div>
       <ul className="absolute -right-4 top-6 hidden w-[230px] space-y-2 sm:block lg:-right-40">
         {replies.map((r, n) => (
-          <motion.li key={r.h} initial={{ opacity: 0, x: 16, scale: 0.9 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ delay: 0.35 + n * 0.45, type: "spring", stiffness: 240, damping: 20 }} className={cn(glass, "flex items-center gap-2 !rounded-2xl px-3 py-2 text-[12.5px]")}>
+          <motion.li key={r.h} initial={{ opacity: 0, x: 16, scale: 0.9 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ delay: 0.35 + n * 0.45, type: "spring", stiffness: 240, damping: 20 }} className={cn(glass, "flex items-center gap-2 !rounded-md px-3 py-2 text-[12px]")}>
             <Avatar handle={r.h} size={24} />
             <span className="min-w-0"><b className="font-semibold capitalize">{r.h}</b> <span className="opacity-75">{r.t}</span></span>
           </motion.li>
@@ -261,10 +261,10 @@ function SceneSiang() {
               <motion.span animate={{ scale: [1, 1.12, 1] }} transition={{ repeat: Infinity, duration: 1.8, delay: n * 0.2 }} className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-[#6b35ff] text-[#6b35ff]">+</motion.span>
             )}
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold">{r.title}</span>
-              <span className="block truncate text-[11.5px] opacity-60">{r.filledBy ? "terisi" : r.beginnerFriendly ? "terbuka · ramah pemula" : "terbuka"}</span>
+              <span className="block text-[13px] font-semibold">{r.title}</span>
+              <span className="block truncate text-[11px] opacity-60">{r.filledBy ? "terisi" : r.beginnerFriendly ? "terbuka · ramah pemula" : "terbuka"}</span>
             </span>
-            {!r.filledBy && <span className="rounded-full bg-[#6b35ff] px-3 py-1 text-[11.5px] font-semibold text-white">Lamar</span>}
+            {!r.filledBy && <span className="rounded-full bg-[#6b35ff] px-3 py-1 text-[11px] font-semibold text-white">Lamar</span>}
           </motion.li>
         ))}
       </ul>
@@ -283,7 +283,7 @@ function SceneSore() {
           return (
             <motion.span
               key={k.id}
-              className="absolute left-1/2 top-2 w-[34%] origin-bottom overflow-hidden rounded-2xl bg-white p-1 shadow-[0_30px_50px_-24px_rgba(40,10,60,0.6)]"
+              className="absolute left-1/2 top-2 w-[34%] origin-bottom overflow-hidden rounded-md bg-white p-1 shadow-[0_30px_50px_-24px_rgba(40,10,60,0.6)]"
               initial={{ rotate: 0, x: "-50%", y: 30, opacity: 0 }}
               animate={{ rotate: (n - mid) * 11, x: `calc(-50% + ${(n - mid) * 34}%)`, y: Math.abs(n - mid) * 12, opacity: 1 }}
               transition={{ delay: 0.15 + n * 0.08, type: "spring", stiffness: 140, damping: 16 }}
@@ -307,7 +307,7 @@ function SceneMalam() {
   return (
     <div className="w-[min(84vw,440px)] rounded-[1.6rem] border border-white/10 bg-[#0f0b1e]/80 p-5 text-[#fbfaf7] shadow-[0_40px_90px_-30px_rgba(107,53,255,0.6)] backdrop-blur-xl">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 text-[12.5px] font-semibold text-[#5fd3a2]">
+        <p className="flex items-center gap-2 text-[12px] font-semibold text-[#5fd3a2]">
           <span className="h-2 w-2 rounded-full bg-[#5fd3a2] motion-safe:animate-[pulse-dot_2s_infinite]" /> 214 sedang fokus
         </p>
         <span className="tabular rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold">18:42</span>
@@ -329,7 +329,7 @@ function SceneMalam() {
           </motion.span>
         ))}
       </div>
-      <p className="mt-4 text-[12.5px] text-white/55">Meja kerja · Perpustakaan · Meja diskusi · Ruang meeting</p>
+      <p className="mt-4 text-[12px] text-white/55">Meja kerja · Perpustakaan · Meja diskusi · Ruang meeting</p>
     </div>
   );
 }

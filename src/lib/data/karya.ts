@@ -1,5 +1,6 @@
 import { RASA_DIMS, type Karya, type RasaDim, type RasaVector } from "@/lib/core/types";
 import { withRealMedia } from "./karya-real";
+import { registeredKarya, registeredKaryaBy } from "./registry";
 
 /** Vektor Rasa dengan nilai dasar kecil; dimensi yang disebut diisi skornya. */
 function rasa(scores: Partial<Record<RasaDim, number>>): RasaVector {
@@ -757,11 +758,14 @@ for (const k of karya) {
 const EMPTY: Karya[] = [];
 
 export function getKarya(id: string): Karya | undefined {
-  return byId.get(id);
+  return byId.get(id) ?? registeredKarya(id);
 }
 
+/** Karya seed milik/kredit seseorang, ditambah karya dari database yang sudah terdaftar (terbaru di depan). */
 export function karyaBy(handle: string): Karya[] {
-  return byHandle.get(handle) ?? EMPTY;
+  const seeded = byHandle.get(handle) ?? EMPTY;
+  const extra = registeredKaryaBy(handle);
+  return extra.length ? [...extra.filter((k) => !byId.has(k.id)), ...seeded] : seeded;
 }
 
 export function karyaHref(k: Pick<Karya, "id">) {

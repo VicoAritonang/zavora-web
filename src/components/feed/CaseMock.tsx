@@ -2,7 +2,7 @@
 
 function Phone({ children, tone }: { children: React.ReactNode; tone: "before" | "after" }) {
   return (
-    <div className={`h-full max-h-[260px] w-[150px] rounded-[22px] border-[5px] p-2.5 text-[8.5px] shadow-lg ${tone === "before" ? "border-[#3a3a3a] bg-white text-[#333]" : "border-[#12131a] bg-[#fbfaf7] text-[#12131a]"}`}>
+    <div className={`h-full max-h-[260px] w-[150px] rounded-lg border-[5px] p-2.5 text-[8.5px] shadow-lg ${tone === "before" ? "border-[#3a3a3a] bg-white text-[#333]" : "border-[#12131a] bg-[#fbfaf7] text-[#12131a]"}`}>
       {children}
     </div>
   );

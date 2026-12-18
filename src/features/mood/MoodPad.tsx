@@ -76,7 +76,7 @@ export function MoodPad({
         aria-valuemax={1}
         aria-valuenow={Number(value.x.toFixed(2))}
         aria-valuetext={`${moodName(value.x, value.y)} (hangat ${Math.round(value.x * 100)}, energi ${Math.round(value.y * 100)})`}
-        className="relative aspect-square w-full cursor-crosshair touch-none overflow-hidden rounded-[var(--radius-xl)] border border-line shadow-[inset_0_0_0_1px_rgb(255_255_255/0.4)]"
+        className="relative aspect-square w-full cursor-crosshair touch-none overflow-hidden rounded-xl border border-line shadow-[inset_0_0_0_1px_rgb(255_255_255/0.4)]"
         style={{
           background:
             "radial-gradient(120% 120% at 100% 0%, rgba(255,150,90,0.55), transparent 55%), radial-gradient(120% 120% at 0% 0%, rgba(110,80,255,0.55), transparent 55%), radial-gradient(120% 120% at 100% 100%, rgba(242,196,109,0.45), transparent 55%), radial-gradient(120% 120% at 0% 100%, rgba(120,170,220,0.45), transparent 55%), var(--surface)",

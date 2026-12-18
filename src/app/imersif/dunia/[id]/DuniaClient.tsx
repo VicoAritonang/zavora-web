@@ -36,11 +36,11 @@ function DuniaFallback() {
       <main id="konten" className="mx-auto -mt-16 max-w-4xl px-4 pb-16 sm:px-8">
         <h1 className="font-display text-4xl">{manifest.title}</h1>
         <p className="mt-1 text-white/60">oleh {findCreator(manifest.author)?.name} · 45 m² · Bandung</p>
-        <p className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4 text-[14px] text-white/75">
+        <p className="mt-4 rounded-md border border-white/10 bg-white/5 p-4 text-[14px] text-white/75">
           Perangkatmu belum mendukung 3D, jadi rumah ini ditampilkan sebagai denah dan catatan. Buka di laptop atau HP lain untuk berjalan di dalamnya.
         </p>
         <div className="mt-8 grid gap-8 md:grid-cols-[1.1fr_1fr]">
-          <svg viewBox={FLOORPLAN_VIEWBOX} className="w-full rounded-2xl bg-white/5 p-3" role="img" aria-label="Denah Rumah Kompak Dago">
+          <svg viewBox={FLOORPLAN_VIEWBOX} className="w-full rounded-md bg-white/5 p-3" role="img" aria-label="Denah Rumah Kompak Dago">
             {manifest.rooms.map((r) => (
               <g key={r.id}>
                 <rect x={r.rect[0]} y={r.rect[1]} width={r.rect[2] - r.rect[0]} height={r.rect[3] - r.rect[1]} fill="rgba(201,184,255,0.16)" stroke="rgba(255,255,255,0.55)" strokeWidth={0.04} />

@@ -54,7 +54,7 @@ export function Markas() {
 
       <div className="mt-6 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Crew-mu">
         {list.map((c) => (
-          <button key={c.slug} type="button" role="tab" aria-selected={c.slug === crew?.slug} onClick={() => setPick(c.slug)} className={cn("shrink-0 rounded-full border px-4 py-2 text-[13.5px] font-semibold transition-colors", c.slug === crew?.slug ? "border-accent bg-tint text-accent-soft-fg" : "border-line bg-surface hover:border-line-strong")}>
+          <button key={c.slug} type="button" role="tab" aria-selected={c.slug === crew?.slug} onClick={() => setPick(c.slug)} className={cn("shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors", c.slug === crew?.slug ? "border-accent bg-tint text-accent-soft-fg" : "border-line bg-surface hover:border-line-strong")}>
             ⚑ {c.title}
           </button>
         ))}
@@ -69,7 +69,7 @@ export function Markas() {
           </div>
           <p className="mb-5 max-w-2xl text-[15px]">{crew.goal}</p>
           <MejaKetua key={crew.slug} crew={crew} applicants={applicants} />
-          {waiting && applicants.length < generated.length && <p className="mt-4 text-center text-[12.5px] text-muted">Kartu berikutnya sedang dalam perjalanan… ({applicants.length}/{generated.length})</p>}
+          {waiting && applicants.length < generated.length && <p className="mt-4 text-center text-[12px] text-muted">Kartu berikutnya sedang dalam perjalanan… ({applicants.length}/{generated.length})</p>}
         </section>
       )}
     </div>

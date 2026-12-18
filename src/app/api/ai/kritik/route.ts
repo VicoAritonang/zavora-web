@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { clientKey, memo, rateLimit } from "@/lib/ai/guard";
 import { CRAFT_LABEL } from "@/lib/core/labels";
+import { perMinute } from "@/lib/ratelimit";
 import { getKarya } from "@/lib/data/karya";
 
 /**
@@ -34,7 +35,7 @@ const schema = z.toJSONSchema(Output, { target: "draft-7" });
 export async function POST(req: Request) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return Response.json({ error: "no-llm" }, { status: 503 });
-  if (!rateLimit(`kritik:${clientKey(req)}`, 20, 3_600_000)) return Response.json({ error: "rate-limited" }, { status: 429 });
+  if (!rateLimit(`kritik:${clientKey(req)}`, 20, 3_600_000) || !(await perMinute("ai", clientKey(req)))) return Response.json({ error: "rate-limited" }, { status: 429 });
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad-request" }, { status: 400 });

@@ -90,7 +90,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
   const toggleRoom = (id: RoomId) => set({ ruangan: cfg.ruangan.includes(id) ? cfg.ruangan.filter((x) => x !== id) : [...cfg.ruangan, id] });
 
   return (
-    <div className="mt-3 rounded-[var(--radius-xl)] border border-line bg-surface p-4 sm:p-5">
+    <div className="mt-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           size="sm"
@@ -161,7 +161,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
             </Group>
             <label className="block sm:col-span-2">
               <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">Tulisan papan neon</span>
-              <input value={cfg.motto} maxLength={22} onChange={(e) => set({ motto: e.target.value })} placeholder="mis. buka komisi" className="mt-2 h-11 w-full max-w-sm rounded-[var(--radius-sm)] border border-line bg-bg px-3 text-[14px] outline-none focus:border-accent" />
+              <input value={cfg.motto} maxLength={22} onChange={(e) => set({ motto: e.target.value })} placeholder="mis. buka komisi" className="mt-2 h-11 w-full max-w-sm rounded-sm border border-line bg-bg px-3 text-[14px] outline-none focus:border-accent" />
               {!cfg.dekor.includes("neon") && <span className="mt-1 block text-[12px] text-muted">Nyalakan hiasan Papan neon supaya tulisannya terlihat.</span>}
             </label>
           </>
@@ -200,7 +200,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
                   })}
                 </div>
               ) : (
-                <p className="mt-2 text-[13.5px] text-muted">Belum ada yang bisa digantung. Unggah karya di <a href="/buat" className="font-semibold text-accent">Buat</a> atau simpan karya ke Rak.</p>
+                <p className="mt-2 text-[13px] text-muted">Belum ada yang bisa digantung. Unggah karya di <a href="/buat" className="font-semibold text-accent">Buat</a> atau simpan karya ke Rak.</p>
               )}
             </div>
           </>
@@ -234,7 +234,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
         {tab === "tata" && (
           <div className="sm:col-span-2">
             <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">Urutan ruangan di dok</p>
-            <ul className="mt-2 max-w-md divide-y divide-line rounded-2xl border border-line">
+            <ul className="mt-2 max-w-md divide-y divide-line rounded-md border border-line">
               {[...cfg.ruangan, ...ROOMS.map((r) => r.id).filter((r) => !cfg.ruangan.includes(r))].map((id) => {
                 const r = ROOMS.find((x) => x.id === id)!;
                 const shown = cfg.ruangan.includes(id);
@@ -249,7 +249,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
                       </>
                     )}
                     {id !== "studio" && (
-                      <button type="button" onClick={() => toggleRoom(id)} className="rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-accent hover:bg-tint">{shown ? "Sembunyikan" : "Tampilkan"}</button>
+                      <button type="button" onClick={() => toggleRoom(id)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-accent hover:bg-tint">{shown ? "Sembunyikan" : "Tampilkan"}</button>
                     )}
                   </li>
                 );
@@ -259,7 +259,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
           </div>
         )}
       </div>
-      <p className="mt-5 text-[11.5px] text-faint">Tersimpan otomatis di perangkat ini. Di produksi, rumahmu tersimpan di akun dan terlihat sama oleh semua pengunjung.</p>
+      <p className="mt-5 text-[11px] text-faint">Tersimpan otomatis di perangkat ini. Di produksi, rumahmu tersimpan di akun dan terlihat sama oleh semua pengunjung.</p>
     </div>
   );
 }

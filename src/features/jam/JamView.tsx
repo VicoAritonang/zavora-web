@@ -35,7 +35,7 @@ const STATUS: Record<Jam["status"], { label: string; color: string }> = {
 export function StatusBadge({ jam }: { jam: Jam }) {
   const s = STATUS[jam.status];
   return (
-    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: s.color }}>
+    <span className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: s.color }}>
       <span className={cn("h-1.5 w-1.5 rounded-full", jam.status === "berlangsung" && "[animation:pulse-dot_2.4s_ease-in-out_infinite]")} style={{ background: s.color }} /> {s.label}
     </span>
   );
@@ -61,7 +61,7 @@ export function AppearancePanel({ jam, skin, onReplay }: { jam: Jam; skin: Skin;
       transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
       className="overflow-hidden"
     >
-      <div className="mt-6 grid gap-5 rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur sm:grid-cols-[1fr_auto] sm:p-5">
+      <div className="mt-6 grid gap-5 rounded-md border border-white/15 bg-black/25 p-4 backdrop-blur sm:grid-cols-[1fr_auto] sm:p-5">
         <fieldset>
           <legend className="eyebrow text-white/55">Nuansa</legend>
           <div className="mt-2.5 flex flex-wrap gap-2">
@@ -71,7 +71,7 @@ export function AppearancePanel({ jam, skin, onReplay }: { jam: Jam; skin: Skin;
                 type="button"
                 aria-pressed={s.id === skin.id}
                 onClick={() => setSkin(jam.slug, s.id)}
-                className={cn("flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[12.5px] font-semibold transition-colors", s.id === skin.id ? "border-white/70 bg-white/15" : "border-white/15 hover:bg-white/10")}
+                className={cn("flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[12px] font-semibold transition-colors", s.id === skin.id ? "border-white/70 bg-white/15" : "border-white/15 hover:bg-white/10")}
               >
                 <span className="h-6 w-6 rounded-full border border-white/20" style={{ background: `radial-gradient(circle at 30% 30%, ${s.accent}, ${s.bg[1]} 60%, ${s.bg[0]})` }} />
                 {s.label}
@@ -84,14 +84,14 @@ export function AppearancePanel({ jam, skin, onReplay }: { jam: Jam; skin: Skin;
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <div className="inline-flex rounded-full bg-white/10 p-1">
               {INTENSITY.map((o) => (
-                <button key={o.value} type="button" aria-pressed={intensity === o.value} onClick={() => setIntensity(o.value)} className={cn("relative h-8 rounded-full px-3 text-[12.5px] font-semibold", intensity === o.value ? "text-night" : "text-white/70 hover:text-white")}>
+                <button key={o.value} type="button" aria-pressed={intensity === o.value} onClick={() => setIntensity(o.value)} className={cn("relative h-8 rounded-full px-3 text-[12px] font-semibold", intensity === o.value ? "text-night" : "text-white/70 hover:text-white")}>
                   {intensity === o.value && <motion.span layoutId={`fx-${jam.slug}`} className="absolute inset-0 rounded-full bg-[var(--trend-accent)]" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
                   <span className="relative">{o.label}</span>
                 </button>
               ))}
             </div>
             {onReplay && (
-              <button type="button" onClick={onReplay} className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white/70 hover:bg-white/10 hover:text-white">
+              <button type="button" onClick={onReplay} className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold text-white/70 hover:bg-white/10 hover:text-white">
                 <RotateCcw className="h-3.5 w-3.5" /> Putar penyambut
               </button>
             )}
@@ -149,12 +149,12 @@ export function JamView({ slug }: { slug: string }) {
       <ScrollProgress />
       <AnimatePresence>{welcome && <TrendWelcome jam={jam} skin={skin} onDone={closeWelcome} />}</AnimatePresence>
 
-      <TrendStage jam={jam} skin={skin} intensity={intensity} vibeKey={skin.id} className="rounded-[var(--radius-xl)] p-6 sm:p-10">
+      <TrendStage jam={jam} skin={skin} intensity={intensity} vibeKey={skin.id} className="rounded-xl p-6 sm:p-10">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Pill className="!bg-white/10 !text-white">Trend {MONTHS[jam.month]} {jam.year}</Pill>
           <StatusBadge jam={jam} />
-          {jam.sponsor && <span className="text-[12.5px] text-white/50">· disponsori {jam.sponsor}</span>}
-          <button type="button" aria-expanded={customize} onClick={() => setCustomize((v) => !v)} className={cn("ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold backdrop-blur transition-colors", customize ? "bg-white text-night" : "bg-white/10 hover:bg-white/20")}>
+          {jam.sponsor && <span className="text-[12px] text-white/50">· disponsori {jam.sponsor}</span>}
+          <button type="button" aria-expanded={customize} onClick={() => setCustomize((v) => !v)} className={cn("ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold backdrop-blur transition-colors", customize ? "bg-white text-night" : "bg-white/10 hover:bg-white/20")}>
             <Palette className="h-4 w-4" /> Tampilan
           </button>
         </div>
@@ -220,7 +220,7 @@ export function JamView({ slug }: { slug: string }) {
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-5">
           {tab === "klasemen" && (
-            <TrendStage jam={jam} skin={skin} intensity={0} className="rounded-[var(--radius-xl)] p-5 sm:p-8">
+            <TrendStage jam={jam} skin={skin} intensity={0} className="rounded-xl p-5 sm:p-8">
               {rows.length ? (
                 <>
                   <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -269,19 +269,19 @@ export function JamView({ slug }: { slug: string }) {
                 </Stagger>
               </>
             ) : (
-              <p className="rounded-[var(--radius-lg)] border border-dashed border-line-strong p-6 text-[14px] text-muted">Entri dibuka {MONTHS[jam.month]} {jam.year}. Siapkan idemu dari sekarang.</p>
+              <p className="rounded-lg border border-dashed border-line-strong p-5 text-[14px] text-muted">Entri dibuka {MONTHS[jam.month]} {jam.year}. Siapkan idemu dari sekarang.</p>
             ))}
           {tab === "tim" && (
             <Stagger as="ul" className="grid gap-3 sm:grid-cols-2">
               {["bima", "dimas.px", "intan", "fajar.3d"].map((h, i) => {
                 const c = findCreator(h)!;
                 return (
-                  <StaggerItem as="li" key={h} className="flex items-center gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-4 transition-shadow hover:shadow-md">
+                  <StaggerItem as="li" key={h} className="flex items-center gap-4 rounded-lg border border-line bg-surface p-4 transition-shadow hover:shadow-md">
                     <Avatar handle={h} size={44} />
                     <div className="min-w-0 flex-1">
                       <CreatorLink handle={h} />
                       <p className="text-[13px] text-muted">{c.role} · {c.city}</p>
-                      <p className="mt-1 text-[12.5px] font-semibold text-accent">Mencari: {["pixel artist & komposer", "programmer", "kolaborator lintas craft", "game designer"][i]}</p>
+                      <p className="mt-1 text-[12px] font-semibold text-accent">Mencari: {["pixel artist & komposer", "programmer", "kolaborator lintas craft", "game designer"][i]}</p>
                     </div>
                     <Button size="sm" variant="outline" onClick={() => run({ type: "lamar-crew", crew: "kos-angker-studio", crewTitle: `tim ${label}`, role: "Anggota" })}>Ajak</Button>
                   </StaggerItem>
@@ -319,22 +319,22 @@ function Rules({ jam, skin }: { jam: Jam; skin: Skin }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+        <div className="rounded-lg border border-line bg-surface p-5">
           <p className="heading-3">Aturan</p>
-          <ul className="mt-3 space-y-2 text-[14.5px]">
+          <ul className="mt-3 space-y-2 text-[14px]">
             <li>• Satu tema sebulan penuh. Semua craft boleh ikut, solo atau Crew.</li>
             <li>• Karya dibuat selama bulan Trend berjalan.</li>
             <li>• Label AI wajib diisi jujur.</li>
             <li>• Suka & simpan dari akunmu sendiri tidak dihitung.</li>
           </ul>
         </div>
-        <div className="rounded-[var(--radius-lg)] border border-accent/25 bg-tint/50 p-6">
+        <div className="rounded-lg border border-accent/25 bg-tint/50 p-5">
           <p className="heading-3">Hadiah</p>
           <p className="mt-3 text-[15px]">{jam.prize ?? "Sorotan di beranda + Signal Trend"}</p>
           <p className="mt-2 text-[13px] text-muted">Penilaian: 55% suka + 45% daya tarik. Daya tarik = simpan ×4 + bagikan ×6 + kunjungan ÷20, supaya karya yang membuat orang kembali ikut menang.</p>
         </div>
       </div>
-      <TrendStage jam={jam} skin={skin} intensity={0} className="rounded-[var(--radius-xl)] p-6 sm:p-8">
+      <TrendStage jam={jam} skin={skin} intensity={0} className="rounded-xl p-6 sm:p-8">
         <p className="heading-3">Piala & pencapaian</p>
         <p className="mt-1 text-[13px] text-white/60">{theme.trophy} hanya ada di Trend ini dan dipajang permanen di profil pemenangnya.</p>
         <div className="mt-6 grid grid-cols-3 gap-3">
@@ -342,17 +342,17 @@ function Rules({ jam, skin }: { jam: Jam; skin: Skin }) {
             <motion.div key={t} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="flex flex-col items-center text-center">
               <Trophy vibe={jam.vibe} tier={t} accent={skin.accent} size={i === 0 ? 86 : 70} title={`${theme.trophy} ${TIER_LABEL[t]}`} />
               <p className="mt-2 text-[13px] font-semibold">{TIER_LABEL[t]}</p>
-              <p className="text-[11.5px] text-white/55">Juara {i + 1}</p>
+              <p className="text-[11px] text-white/55">Juara {i + 1}</p>
             </motion.div>
           ))}
         </div>
         <ul className="mt-6 flex flex-wrap gap-2">
           {(["pilihan-komunitas", "paling-memikat"] as const).map((a) => (
-            <li key={a} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12.5px]">
+            <li key={a} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px]">
               <b className="text-[var(--trend-accent)]">{AWARD_LABEL[a]}</b> · {a === "pilihan-komunitas" ? "suka terbanyak" : "daya tarik tertinggi"}
             </li>
           ))}
-          <li className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12.5px]">
+          <li className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px]">
             <b className="text-[var(--trend-accent)]">Lencana Peserta {jam.theme}</b> · semua yang mengirim entri
           </li>
         </ul>

@@ -1,0 +1,14 @@
+# Dipakai deployment/local/Dockerfile.worker (build OpenNext di Linux).
+# Rahasia tidak boleh masuk image.
+.env*
+.dev.vars*
+node_modules
+.next
+.open-next
+.wrangler
+.data
+e2e/.results
+e2e/report
+playwright-report
+*.tsbuildinfo
+.git

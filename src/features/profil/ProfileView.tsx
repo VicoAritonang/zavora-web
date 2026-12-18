@@ -20,6 +20,8 @@ import { useSession, type MyPost } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { rng } from "@/lib/utils";
 import { Rumah } from "@/features/rumah/Rumah";
+import { LinkHub } from "@/features/tautan/LinkPageView";
+import type { LinkPage } from "@/lib/core/links";
 import { SocialLinksRow } from "./SocialLinks";
 
 type Tab = "karya" | "jejak" | "crew" | "rak" | "tentang";
@@ -29,7 +31,7 @@ const NO_POSTS: MyPost[] = [];
 function MyPostTile({ post }: { post: MyPost }) {
   return (
     <div>
-      <div className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface">
+      <div className="overflow-hidden rounded-md border border-line bg-surface">
         {post.thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={post.thumb} alt={post.title} className="block h-auto w-full" />
@@ -40,7 +42,7 @@ function MyPostTile({ post }: { post: MyPost }) {
         )}
       </div>
       <p className="mt-2 truncate text-[14px] font-semibold text-ink">{post.title}</p>
-      <p className="text-[12.5px] text-muted">{CRAFT_LABEL[post.craft]} · baru tayang</p>
+      <p className="text-[12px] text-muted">{CRAFT_LABEL[post.craft]} · baru tayang</p>
     </div>
   );
 }
@@ -98,12 +100,14 @@ function ContributionGraph({ handle }: { handle: string }) {
           );
         })}
       </div>
-      <p className="mt-2 flex justify-between text-[11.5px] text-faint"><span>Mei</span><span>Agu</span><span>Nov</span></p>
+      <p className="mt-2 flex justify-between text-[11px] text-faint"><span>Mei</span><span>Agu</span><span>Nov</span></p>
     </div>
   );
 }
 
-export function ProfileView({ handle }: { handle: string }) {
+const NO_PAGES: LinkPage[] = [];
+
+export function ProfileView({ handle, linkPages = NO_PAGES }: { handle: string; linkPages?: LinkPage[] }) {
   const c = getCreator(handle);
   const list = karyaBy(handle);
   const [tab, setTab] = useState<Tab>("karya");
@@ -116,12 +120,15 @@ export function ProfileView({ handle }: { handle: string }) {
   const hosted = ruang.filter((r) => r.hosts.includes(handle));
   const jejak = list.filter((k) => k.jejak);
   const myPosts = useSession((s) => s.posts);
-  const posts = handle === DEMO_HANDLE ? myPosts : NO_POSTS;
+  const mine = useSession((s) => s.user?.handle ?? DEMO_HANDLE);
+  const posts = handle === mine ? myPosts : NO_POSTS;
 
   return (
     <div className="mx-auto max-w-[1100px]">
+      {/* Landing link-in-bio: pengunjung dari bio Instagram/TikTok langsung melihat tautannya. */}
+      <LinkHub handle={handle} name={c.name} serverPages={linkPages} />
       <Rumah handle={handle} />
-      <header className="relative mt-5 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface">
+      <header className="relative mt-5 overflow-hidden rounded-xl border border-line bg-surface">
         <div className="relative h-28 sm:h-32">
           <SidikJari handle={handle} />
           <span className="absolute bottom-3 right-4 rounded-full bg-surface/70 px-2.5 py-1 text-[11px] font-semibold text-muted backdrop-blur">Sidik Jari Kreatif · dari rasa karyanya</span>
@@ -135,7 +142,10 @@ export function ProfileView({ handle }: { handle: string }) {
               <Button variant="outline" icon={<Coffee className="h-4 w-4" />} onClick={() => toast({ title: `Traktir ${c.name.split(" ")[0]}`, body: "QRIS / e-wallet via Midtrans, disimulasikan." })}>Traktir</Button>
             </div>
           </div>
-          <h1 className="mt-4 text-[1.9rem] font-medium tracking-[-0.025em]">{c.name} <span className="text-[1rem] font-normal text-muted">@{c.handle}</span></h1>
+          <h1 className="mt-4 text-[1.9rem] font-medium tracking-[-0.025em]">
+            {c.name} <span className="text-[1rem] font-normal text-muted">@{c.handle}</span>
+            {handle === mine && <Link href="/pengaturan" className="ml-2 align-middle text-[12px] font-semibold text-accent hover:underline">Ubah @</Link>}
+          </h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
             {c.crafts.map((cr) => CRAFT_LABEL[cr]).join(" · ")} <span>·</span> <MapPin className="h-3.5 w-3.5" /> {c.city}
           </p>
@@ -151,7 +161,7 @@ export function ProfileView({ handle }: { handle: string }) {
             <span className="tabular text-[14px]"><b><CountUp value={c.signal.proyekRilis} /></b> proyek rilis</span>
             {c.signal.mengajar && <span className="tabular text-[14px]">mengajar <b>{c.signal.mengajar}</b> orang</span>}
             {c.signal.host && <span className="text-[14px]">Host <b>{c.signal.host}</b></span>}
-            <span className="ml-auto text-[12.5px] font-semibold text-muted">{signalOpen ? "Tutup" : "Detail per craft"}</span>
+            <span className="ml-auto text-[12px] font-semibold text-muted">{signalOpen ? "Tutup" : "Detail per craft"}</span>
           </button>
           <AnimatePresence>
             {signalOpen && (
@@ -159,7 +169,7 @@ export function ProfileView({ handle }: { handle: string }) {
                 <div className="grid gap-6 py-5 md:grid-cols-[1fr_1.2fr]">
                   <div className="space-y-3">
                     {c.crafts.map((cr, i) => (
-                      <div key={cr} className="rounded-2xl bg-sunken p-4">
+                      <div key={cr} className="rounded-md bg-sunken p-4">
                         <p className="font-semibold">{CRAFT_LABEL[cr]}</p>
                         <p className="tabular mt-1 text-[13px] text-muted">{Math.round(c.signal.kritikBerguna / (i + 1))} kritik berguna · {Math.max(1, c.signal.proyekRilis - i)} rilis · level {i === 0 ? "senior" : "berkembang"}</p>
                       </div>
@@ -200,7 +210,7 @@ export function ProfileView({ handle }: { handle: string }) {
                 {posts.map((p) => <StaggerItem key={p.id} className="break-inside-avoid"><MyPostTile post={p} /></StaggerItem>)}
                 {list.map((k, i) => (
                   <StaggerItem key={k.id} className="break-inside-avoid">
-                    {i === 0 && <p className="mb-1.5 text-[11.5px] font-semibold text-accent">📌 Disematkan</p>}
+                    {i === 0 && <p className="mb-1.5 text-[11px] font-semibold text-accent">📌 Disematkan</p>}
                     <KaryaTile karya={k} />
                   </StaggerItem>
                 ))}
@@ -212,12 +222,12 @@ export function ProfileView({ handle }: { handle: string }) {
             (jejak.length ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 {jejak.map((k) => (
-                  <Link key={k.id} href={`/k/${k.id}`} className="rounded-[var(--radius-lg)] border border-dashed border-line-strong p-4">
+                  <Link key={k.id} href={`/k/${k.id}`} className="rounded-lg border border-dashed border-line-strong p-4">
                     <div className="grid grid-cols-4 gap-1.5">
                       {k.jejak!.map((s) => (
                         <div key={s.label} className="overflow-hidden rounded-md bg-sunken">
                           <KaryaArt karya={k} ratio={1} stage={s.stage} fit="cover" className="aspect-square w-full" />
-                          <p className="py-1 text-center text-[10.5px] font-semibold text-muted">{s.label}</p>
+                          <p className="py-1 text-center text-[11px] font-semibold text-muted">{s.label}</p>
                         </div>
                       ))}
                     </div>
@@ -231,7 +241,7 @@ export function ProfileView({ handle }: { handle: string }) {
           {tab === "crew" && (
             <div className="grid gap-4 sm:grid-cols-2">
               {myCrews.map((cr) => (
-                <Link key={cr.slug} href={`/crew/${cr.slug}`} className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 hover:shadow-md">
+                <Link key={cr.slug} href={`/crew/${cr.slug}`} className="rounded-lg border border-line bg-surface p-5 hover:shadow-md">
                   <Pill tone={cr.status === "Rilis" ? "success" : "tint"}>{cr.status}</Pill>
                   <p className="mt-3 font-display text-xl">{cr.title}</p>
                   <p className="mt-1 text-[13px] text-muted">Peran: {cr.roles.find((r) => r.filledBy === handle)?.title}</p>
@@ -239,7 +249,7 @@ export function ProfileView({ handle }: { handle: string }) {
                 </Link>
               ))}
               {hosted.map((r) => (
-                <Link key={r.slug} href={`/ruang/${r.slug}`} className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 hover:shadow-md">
+                <Link key={r.slug} href={`/ruang/${r.slug}`} className="rounded-lg border border-line bg-surface p-5 hover:shadow-md">
                   <Pill>Host Ruang</Pill>
                   <p className="mt-3 font-display text-xl">{r.name}</p>
                   <p className="tabular mt-1 text-[13px] text-muted">{formatCount(r.members)} anggota</p>
@@ -250,7 +260,7 @@ export function ProfileView({ handle }: { handle: string }) {
           )}
           {tab === "rak" && <EmptyState title="Rak masih kosong" body="Rak-mu masih kosong. Simpan karya yang bikin kamu berhenti scroll." action={<Link href="/jelajah" className="text-sm font-semibold text-accent">Jelajah karya →</Link>} />}
           {tab === "tentang" && (
-            <dl className="grid gap-6 rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:grid-cols-2">
+            <dl className="grid gap-6 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2">
               <div><dt className="eyebrow text-muted">Tools</dt><dd className="mt-2 flex flex-wrap gap-1.5">{c.tools.map((t) => <span key={t} className="rounded-full bg-sunken px-2.5 py-1 text-[13px]">{t}</span>)}</dd></div>
               <div><dt className="eyebrow text-muted">Bergabung</dt><dd className="mt-2">{c.joined}</dd></div>
               <div><dt className="eyebrow text-muted">Pengikut</dt><dd className="tabular mt-2 text-[14px] text-muted">{formatCount(c.followers)} · sengaja tidak ditonjolkan</dd></div>

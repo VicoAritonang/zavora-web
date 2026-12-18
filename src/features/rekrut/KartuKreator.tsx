@@ -41,7 +41,7 @@ export interface KartuProps {
 export function KartuKreator({ handle, role, pitch, karya, alamat, flipped, className, badge }: KartuProps) {
   const c = getCreator(handle);
   const works = karya.map((id) => getKarya(id)).filter((k) => !!k).slice(0, 3);
-  const face = "absolute inset-0 overflow-hidden rounded-[18px] border border-black/5 shadow-[0_18px_40px_-16px_rgb(18_19_26/0.45)] [backface-visibility:hidden]";
+  const face = "absolute inset-0 overflow-hidden rounded-lg border border-black/5 shadow-[0_18px_40px_-16px_rgb(18_19_26/0.45)] [backface-visibility:hidden]";
   return (
     <div className={cn("relative aspect-[5/7] w-full [perspective:1200px] [container-type:inline-size]", className)}>
       <motion.div className="relative h-full w-full [transform-style:preserve-3d]" animate={{ rotateY: flipped ? 180 : 0 }} transition={{ type: "spring", stiffness: 140, damping: 18 }}>

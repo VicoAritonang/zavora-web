@@ -34,7 +34,7 @@ function Opt({ on, onClick, children, label }: { on: boolean; onClick: () => voi
   );
 }
 
-const TEXT = "h-10 w-full rounded-[var(--radius-sm)] border border-line bg-bg px-3 text-[14px] outline-none focus:border-accent";
+const TEXT = "h-10 w-full rounded-sm border border-line bg-bg px-3 text-[14px] outline-none focus:border-accent";
 
 /** Studio Identitas: host membentuk wajah Ruang-nya. Perubahan langsung tampil di halaman. */
 export function StudioIdentitas({ ruang: r, id }: { ruang: Ruang; id: Identitas }) {
@@ -72,7 +72,7 @@ export function StudioIdentitas({ ruang: r, id }: { ruang: Ruang; id: Identitas 
   };
 
   return (
-    <div className="rounded-[var(--radius-xl)] border border-line bg-surface p-4 sm:p-5">
+    <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           size="sm"
@@ -105,7 +105,7 @@ export function StudioIdentitas({ ruang: r, id }: { ruang: Ruang; id: Identitas 
       <div className="mt-5 grid gap-5 sm:grid-cols-2">
         {tab === "bendera" && (
           <>
-            <div className="flex items-center justify-center rounded-2xl bg-sunken p-4 sm:row-span-3">
+            <div className="flex items-center justify-center rounded-md bg-sunken p-4 sm:row-span-3">
               <Bendera spec={id.bendera} pole className="h-40 w-auto" title={`Bendera ${r.name}`} />
             </div>
             <Field label="Bentuk">
@@ -116,12 +116,12 @@ export function StudioIdentitas({ ruang: r, id }: { ruang: Ruang; id: Identitas 
             </Field>
             <Field label="Warna">
               {id.bendera.warna.map((c, i) => (
-                <label key={i} className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-[12.5px]">
+                <label key={i} className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-[12px]">
                   <input type="color" value={c} onChange={(e) => { const w = [...id.bendera.warna] as Identitas["bendera"]["warna"]; w[i] = e.target.value; flag({ warna: w }); }} aria-label={`Warna ${i + 1}`} className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent p-0" />
                   Warna {i + 1}
                 </label>
               ))}
-              <label className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-[12.5px]">
+              <label className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-[12px]">
                 <input type="color" value={id.bendera.warnaLambang} onChange={(e) => flag({ warnaLambang: e.target.value })} aria-label="Warna lambang" className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent p-0" />
                 Lambang
               </label>
@@ -190,7 +190,7 @@ export function StudioIdentitas({ ruang: r, id }: { ruang: Ruang; id: Identitas 
           <>
             <div className="sm:col-span-2">
               <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">Blok di atas obrolan</p>
-              <ul className="mt-2 max-w-md divide-y divide-line rounded-2xl border border-line">
+              <ul className="mt-2 max-w-md divide-y divide-line rounded-md border border-line">
                 {[...id.blok, ...ALL_BLOCKS.filter((b) => !id.blok.includes(b))].map((b) => {
                   const shown = id.blok.includes(b);
                   const i = id.blok.indexOf(b);
@@ -203,7 +203,7 @@ export function StudioIdentitas({ ruang: r, id }: { ruang: Ruang; id: Identitas 
                           <button type="button" aria-label={`Turunkan ${BLOCKS[b]}`} disabled={i === id.blok.length - 1} onClick={() => move(b, 1)} className="rounded-full p-1.5 text-muted hover:bg-sunken disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
                         </>
                       )}
-                      <button type="button" onClick={() => put({ blok: shown ? id.blok.filter((x) => x !== b) : [...id.blok, b] })} className="rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-accent hover:bg-tint">{shown ? "Sembunyikan" : "Tampilkan"}</button>
+                      <button type="button" onClick={() => put({ blok: shown ? id.blok.filter((x) => x !== b) : [...id.blok, b] })} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-accent hover:bg-tint">{shown ? "Sembunyikan" : "Tampilkan"}</button>
                     </li>
                   );
                 })}
@@ -228,7 +228,7 @@ export function StudioIdentitas({ ruang: r, id }: { ruang: Ruang; id: Identitas 
           </>
         )}
       </div>
-      <p className="mt-5 text-[11.5px] text-faint">Di produksi hanya host yang memegang kunci ini dan perubahannya terlihat semua anggota. Di showcase, akun demo meminjam kuncinya dan perubahan tersimpan di perangkat ini.</p>
+      <p className="mt-5 text-[11px] text-faint">Di produksi hanya host yang memegang kunci ini dan perubahannya terlihat semua anggota. Di showcase, akun demo meminjam kuncinya dan perubahan tersimpan di perangkat ini.</p>
     </div>
   );
 }

@@ -69,9 +69,13 @@ export interface BeatReply {
 }
 
 export const BEAT_MS = 4000;
+/** WebSocket: ping teks ini dijawab "pong" otomatis oleh runtime tanpa membangunkan Durable Object. */
+export const WS_PING = "ping";
+export const WS_PONG = "pong";
+export const WS_PING_MS = 30_000;
 /** Lebih panjang dari throttling tab tersembunyi (1 menit), supaya meja tidak berkedip. */
 const PEER_TTL_MS = 75_000;
-const MAX_PEERS = 300;
+export const MAX_PEERS = 300;
 const MAX_EVENTS = 40;
 const MIN_ACTION_GAP_MS = 700;
 const MAX_BODY = 2048;
@@ -114,47 +118,81 @@ interface Seat extends Peer {
   lastAction: number;
 }
 
+export const samePeer = (a: Peer | undefined, b: Peer) => !!a && a.name === b.name && a.task === b.task && a.status === b.status && a.sesi === b.sesi && a.zone === b.zone;
+
+/**
+ * State satu ruang. Kursi peserta polling HTTP disimpan di sini (dengan TTL);
+ * kursi peserta WebSocket dijaga Durable Object (attachment per socket) dan
+ * digabung lewat `externalPeers`, jadi kedua jalur melihat daftar yang sama.
+ */
 export class RoomState {
   private seats = new Map<string, Seat>();
   private events: RoomEvent[] = [];
   private seq = 0;
+  /** Naik setiap ada perubahan yang perlu disiarkan (kursi atau kejadian). */
+  version = 0;
+
+  constructor(private externalPeers: () => Peer[] = () => []) {}
 
   private prune(now: number) {
-    for (const [id, s] of this.seats) if (now - s.seen > PEER_TTL_MS) this.seats.delete(id);
+    for (const [id, s] of this.seats)
+      if (now - s.seen > PEER_TTL_MS) {
+        this.seats.delete(id);
+        this.version++;
+      }
   }
 
   private push(now: number, e: Omit<RoomEvent, "seq" | "at">) {
     this.events.push({ ...e, seq: ++this.seq, at: now });
     if (this.events.length > MAX_EVENTS) this.events.shift();
+    this.version++;
+  }
+
+  /**
+   * Sapaan/obrolan dari satu peserta, dengan jeda minimum antar-aksi.
+   * Mengembalikan waktu aksi terakhir (disimpan pemanggil).
+   */
+  act(peer: Peer, b: Pick<Beat, "wave" | "say">, now: number, lastAction: number) {
+    if (!(b.wave || b.say) || now - lastAction < MIN_ACTION_GAP_MS) return lastAction;
+    if (b.wave && b.wave !== peer.id) this.push(now, { kind: "sapa", from: peer.id, fromName: peer.name, to: b.wave });
+    // Aturan suara zona berlaku di server juga, bukan hanya di tampilan.
+    if (b.say && canChat(peer.zone, peer.status)) this.push(now, { kind: "obrol", from: peer.id, fromName: peer.name, text: b.say, zone: peer.zone });
+    return now;
+  }
+
+  /** Kejadian bertahan walau Durable Object tidur (disimpan di storage-nya). */
+  snapshot() {
+    return { seq: this.seq, events: this.events };
+  }
+  restore(s: { seq: number; events: RoomEvent[] }) {
+    this.seq = s.seq;
+    this.events = s.events.slice(-MAX_EVENTS);
+  }
+  get size() {
+    return this.seats.size;
   }
 
   beat(b: Beat, now: number): BeatReply {
     this.prune(now);
     if (b.leave) {
-      this.seats.delete(b.peer.id);
-      return this.reply(b, now);
+      if (this.seats.delete(b.peer.id)) this.version++;
+      return this.reply(b.since, now);
     }
     const prev = this.seats.get(b.peer.id);
     if (prev || this.seats.size < MAX_PEERS) {
+      if (!samePeer(prev, b.peer)) this.version++;
       const seat: Seat = { ...b.peer, seen: now, lastAction: prev?.lastAction ?? 0 };
       this.seats.set(b.peer.id, seat);
-      if ((b.wave || b.say) && now - seat.lastAction >= MIN_ACTION_GAP_MS) {
-        seat.lastAction = now;
-        if (b.wave && b.wave !== b.peer.id) this.push(now, { kind: "sapa", from: b.peer.id, fromName: b.peer.name, to: b.wave });
-        // Aturan suara zona berlaku di server juga, bukan hanya di tampilan.
-        if (b.say && canChat(b.peer.zone, b.peer.status)) this.push(now, { kind: "obrol", from: b.peer.id, fromName: b.peer.name, text: b.say, zone: b.peer.zone });
-      }
+      seat.lastAction = this.act(b.peer, b, now, seat.lastAction);
     }
-    return this.reply(b, now);
+    return this.reply(b.since, now);
   }
 
-  private reply(b: Beat, now: number): BeatReply {
-    return {
-      now,
-      seq: this.seq,
-      peers: [...this.seats.values()].map(({ id, name, task, status, sesi, zone }) => ({ id, name, task, status, sesi, zone })),
-      events: this.events.filter((e) => e.seq > b.since),
-    };
+  reply(since: number, now: number): BeatReply {
+    const peers = new Map<string, Peer>();
+    for (const { id, name, task, status, sesi, zone } of this.seats.values()) peers.set(id, { id, name, task, status, sesi, zone });
+    for (const p of this.externalPeers()) peers.set(p.id, p);
+    return { now, seq: this.seq, peers: [...peers.values()], events: this.events.filter((e) => e.seq > since) };
   }
 }
 

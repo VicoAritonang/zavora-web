@@ -23,7 +23,7 @@ function Shell({ id, children, className, tone = "default" }: { id: string; chil
     <article
       ref={ref}
       className={cn(
-        "rounded-[var(--radius-lg)] transition-[transform,box-shadow] duration-500",
+        "rounded-lg transition-[transform,box-shadow] duration-500",
         tone === "default" && "border border-line bg-surface",
         tone === "accent" && "border border-accent/25 bg-[linear-gradient(160deg,var(--surface-tint),var(--surface)_55%)]",
         tone === "dark" && "bg-night text-paper",
@@ -80,7 +80,7 @@ export function OrbitCard({ crew }: { crew: Crew }) {
     <Shell id={`crew-${crew.slug}`} tone="accent" className="p-5">
       <div className="flex items-center gap-2">
         <Pill>Crew · {crew.status}</Pill>
-        <span className="text-[12.5px] text-muted">oleh {owner?.name} · tenggat {crew.deadline}</span>
+        <span className="text-[12px] text-muted">oleh {owner?.name} · tenggat {crew.deadline}</span>
       </div>
       <div className="relative mx-auto my-5 h-[230px] max-w-sm">
         <svg viewBox="0 0 300 200" className="absolute inset-0 h-full w-full text-lavender" aria-hidden>
@@ -103,7 +103,7 @@ export function OrbitCard({ crew }: { crew: Crew }) {
               transition={{ duration: 4 + i, repeat: Infinity, ease: "easeInOut" }}
             >
               {r.filledBy ? (
-                <span className="flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 text-[11.5px] font-semibold shadow-sm">
+                <span className="flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 text-[11px] font-semibold shadow-sm">
                   <Avatar handle={r.filledBy} size={22} />
                   {r.title}
                 </span>
@@ -112,7 +112,7 @@ export function OrbitCard({ crew }: { crew: Crew }) {
                   type="button"
                   onClick={() => run({ type: "lamar-crew", crew: crew.slug, crewTitle: crew.title, role: r.title })}
                   className={cn(
-                    "rounded-full border border-dashed px-2.5 py-1.5 text-[11.5px] font-semibold transition-colors",
+                    "rounded-full border border-dashed px-2.5 py-1.5 text-[11px] font-semibold transition-colors",
                     applied ? "border-success bg-success/10 text-success" : "border-accent bg-surface text-accent hover:bg-tint",
                   )}
                 >
@@ -187,7 +187,7 @@ export function PertanyaanCard({ r }: { r: LearnRequest }) {
   const count = r.meToo + (me ? 1 : 0);
   return (
     <Shell id={`lr-${r.id}`} className="p-6">
-      <div className="flex items-center gap-2 text-[12.5px] text-muted">
+      <div className="flex items-center gap-2 text-[12px] text-muted">
         <Avatar handle={r.author} size={22} /> {findCreator(r.author)?.name} minta belajar · {r.when}
       </div>
       <p className="mt-4 font-display text-[1.75rem] leading-[1.15] tracking-[-0.015em]">
@@ -236,7 +236,7 @@ export function PeluangCard({ p }: { p: Peluang }) {
         <div><dt className="text-muted">Tenggat</dt><dd className="tabular font-semibold">{p.deadline}</dd></div>
         <div><dt className="text-muted">Lokasi</dt><dd className="font-semibold">{p.location}</dd></div>
       </dl>
-      <ol className="mt-4 flex items-center gap-1 text-[11.5px] font-semibold text-muted">
+      <ol className="mt-4 flex items-center gap-1 text-[11px] font-semibold text-muted">
         {p.stages.map((s, i) => (
           <li key={s} className="flex items-center gap-1">
             {i > 0 && <span className="h-px w-3 bg-line-strong" />}
@@ -259,7 +259,7 @@ export function SesiCard({ s }: { s: Sesi }) {
   const run = useAuthAction();
   return (
     <Shell id={`sesi-${s.id}`} className="flex gap-5 p-5">
-      <div className="flex w-[72px] shrink-0 flex-col items-center justify-center rounded-2xl bg-tint py-3 text-accent-soft-fg">
+      <div className="flex w-[72px] shrink-0 flex-col items-center justify-center rounded-md bg-tint py-3 text-accent-soft-fg">
         <span className="tabular text-[2.2rem] font-light leading-none">{s.day}</span>
         <span className="eyebrow mt-1">{s.month}</span>
       </div>
@@ -351,7 +351,7 @@ export function PersilanganCard({ a, b, alasan, score }: { a: Karya; b: Karya; a
         </motion.svg>
       </div>
       <div className="p-5">
-        <p className="text-[14.5px] leading-relaxed">
+        <p className="text-[14px] leading-relaxed">
           <b>{findCreator(visual.owner)?.name}</b> ({findCreator(visual.owner)?.city}) dan <b>{findCreator(other.owner)?.name}</b> ({findCreator(other.owner)?.city}) belum saling kenal. Karya mereka bertemu di satu rasa.
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -371,7 +371,7 @@ export function PersilanganCard({ a, b, alasan, score }: { a: Karya; b: Karya; a
             Ajak kolaborasi
           </Button>
         </div>
-        <p className="mt-3 text-[11.5px] text-faint">Dipasangkan oleh Spektrum Rasa · AI menemukan, manusia memutuskan.</p>
+        <p className="mt-3 text-[11px] text-faint">Dipasangkan oleh Spektrum Rasa · AI menemukan, manusia memutuskan.</p>
       </div>
     </Shell>
   );
@@ -411,7 +411,7 @@ export function JejakCard({ karya: k }: { karya: Karya }) {
         <KaryaArt karya={k} stage={step.stage} className="block h-auto w-full" />
       </div>
       <input type="range" min={0} max={k.jejak!.length - 1} value={i} onChange={(e) => setI(+e.target.value)} aria-label="Geser tahap proses" className="mt-4 w-full accent-[var(--accent)]" />
-      <div className="mt-1 flex justify-between text-[11.5px] font-semibold text-muted">
+      <div className="mt-1 flex justify-between text-[11px] font-semibold text-muted">
         {k.jejak!.map((s, j) => (
           <button key={s.label} type="button" onClick={() => setI(j)} className={cn(j === i && "text-accent")}>
             {s.label}
@@ -428,7 +428,7 @@ export function JejakCard({ karya: k }: { karya: Karya }) {
 // ── Penutup ─────────────────────────────────────────────────────────
 export function PenutupCard() {
   return (
-    <Shell id="penutup" tone="bare" className="relative overflow-hidden rounded-[var(--radius-xl)] border border-line bg-[linear-gradient(180deg,var(--surface),var(--surface-tint))] px-6 py-12 text-center">
+    <Shell id="penutup" tone="bare" className="relative overflow-hidden rounded-xl border border-line bg-[linear-gradient(180deg,var(--surface),var(--surface-tint))] px-6 py-12 text-center">
       <motion.div initial={{ scale: 0.6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent">
         <Check className="h-6 w-6" />
       </motion.div>

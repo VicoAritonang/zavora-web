@@ -18,7 +18,7 @@ const STEPS = [
   { id: "karya", label: "Posting karya atau Jejak pertama", href: "/buat" },
   { id: "kritik", label: "Beri 1 kritik ke pendatang baru", href: "/k/k-kucing-jendela#kritik" },
   { id: "jam", label: "Ikut Trend #47", href: "/jam/jam-47-hujan" },
-  { id: "profil", label: "Lengkapi profil", href: `/@${DEMO_HANDLE}` },
+  { id: "profil", label: "Lengkapi profil", href: `/@${DEMO_HANDLE}`, own: true },
 ];
 
 function Label({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -59,13 +59,13 @@ export function FirstSteps() {
         ))}
       </div>
       {next ? (
-        <Link href={next.href} className="group mt-3 flex items-center gap-2 text-[13.5px] text-muted hover:text-ink">
+        <Link href={"own" in next && user ? `/@${user.handle}` : next.href} className="group mt-3 flex items-center gap-2 text-[13px] text-muted hover:text-ink">
           <span className="text-faint">Berikutnya</span>
           <span className="truncate font-semibold text-ink">{next.label}</span>
           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent transition-transform group-hover:translate-x-0.5" />
         </Link>
       ) : (
-        <p className="mt-3 flex items-center gap-1.5 text-[13.5px] font-semibold text-success">
+        <p className="mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-success">
           <Check className="h-4 w-4" /> Semua langkah selesai
         </p>
       )}

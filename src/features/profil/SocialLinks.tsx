@@ -34,16 +34,16 @@ export function SocialIcon({ platform, className }: { platform: SocialPlatform; 
 
 /** Tautan kreator milik sendiri menimpa data seed; dipakai profil dan panel karya. */
 export function useCreatorLinks(handle: string, seed: SocialLinks | undefined) {
-  const mine = useSession((s) => (s.user && handle === OWN_PROFILE ? s.socialLinks : null));
+  const mine = useSession((s) => (s.user && handle === s.user.handle ? s.socialLinks : null));
   return safeSocialLinks(mine && Object.keys(mine).length ? mine : seed);
 }
 
-/** Sesi showcase memetakan pengguna yang masuk ke profil ini. */
+/** Profil akun demo (mode showcase). Akun sungguhan memakai handle-nya sendiri. */
 export const OWN_PROFILE = DEMO_HANDLE;
 
 export function SocialLinksRow({ handle, links, name }: { handle: string; links: SocialLinks | undefined; name: string }) {
   const resolved = useCreatorLinks(handle, links);
-  const isOwn = useSession((s) => !!s.user) && handle === OWN_PROFILE;
+  const isOwn = useSession((s) => s.user?.handle === handle);
   const [editing, setEditing] = useState(false);
   if (!resolved.length && !isOwn) return null;
   return (
@@ -114,7 +114,7 @@ function SocialLinksEditor({ open, onClose, current }: { open: boolean; onClose:
         }}
       >
         <p className="heading-3">Tautan profil</p>
-        <p className="mt-1 text-[13.5px] text-muted">Zavora bukan satu-satunya rumahmu. Tempel URL atau tulis @nama akun.</p>
+        <p className="mt-1 text-[13px] text-muted">Zavora bukan satu-satunya rumahmu. Tempel URL atau tulis @nama akun.</p>
         <div className="mt-5 space-y-3">
           {SOCIAL_ORDER.map((p) => (
             <label key={p} className="block">
@@ -126,7 +126,7 @@ function SocialLinksEditor({ open, onClose, current }: { open: boolean; onClose:
                 onChange={(e) => setForm((f) => ({ ...f, [p]: e.target.value }))}
                 placeholder={SOCIAL[p].placeholder}
                 aria-invalid={!!errors[p]}
-                className={cn("mt-1.5 h-11 w-full rounded-[var(--radius-sm)] border bg-bg px-3 text-[14px] outline-none transition-colors focus:border-accent", errors[p] ? "border-danger" : "border-line")}
+                className={cn("mt-1.5 h-11 w-full rounded-sm border bg-bg px-3 text-[14px] outline-none transition-colors focus:border-accent", errors[p] ? "border-danger" : "border-line")}
               />
               {errors[p] && <span className="mt-1 block text-[12px] text-danger">Ini bukan tautan {SOCIAL[p].label} yang valid.</span>}
             </label>

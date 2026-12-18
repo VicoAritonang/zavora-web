@@ -22,20 +22,24 @@ export const KaryaArt = memo(function KaryaArt({ karya: k, ratio = k.art.ratio, 
     return <Artwork scene={k.art.scene} seed={k.art.seed} palette={k.palette} ratio={ratio} stage={stage} lens={lens} className={className} title={title} grain={grain} fit={fit} />;
   }
   const base = `/mock/${k.id}`;
+  const up = k.media.src;
+  const small = !up && k.media.small;
   const filter = [FILTER_FOR_STAGE(stage), FILTER_FOR_LENS[lens]].filter(Boolean).join(" ") || undefined;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={k.media.small ? `${base}-480.webp` : `${base}-1280.webp`}
-      srcSet={k.media.small ? undefined : `${base}-480.webp 480w, ${base}-1280.webp 1280w`}
-      sizes={k.media.small ? undefined : (sizes ?? (fit === "cover" ? "(max-width: 768px) 50vw, 320px" : "(max-width: 768px) 100vw, 720px"))}
-      alt={title ?? ""}
+      src={up ? up.display : small ? `${base}-480.webp` : `${base}-1280.webp`}
+      srcSet={small ? undefined : up ? (up.md ? `${up.thumb} 480w, ${up.md} 960w, ${up.display} 1600w` : `${up.thumb} 480w, ${up.display} 1600w`) : `${base}-480.webp 480w, ${base}-1280.webp 1280w`}
+      sizes={small ? undefined : (sizes ?? (fit === "cover" ? "(max-width: 768px) 50vw, 320px" : "(max-width: 768px) 100vw, 720px"))}
+      alt={title ?? k.media.alt ?? ""}
       width={1000}
       height={Math.round(1000 / ratio)}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       decoding="async"
       draggable={false}
+      onContextMenu={(e) => e.preventDefault()}
+      data-protected=""
       className={cn(fit === "cover" ? "object-cover" : "object-contain", className)}
       style={{ backgroundColor: k.palette[0], filter, transform: lens === "flip" ? "scaleX(-1)" : undefined }}
     />

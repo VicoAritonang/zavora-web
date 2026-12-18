@@ -36,7 +36,7 @@ export const KaryaCard = memo(function KaryaCard({ karya: k, variant = "karya" }
       aria-labelledby={`t-${k.id}`}
       data-lit={isActive}
       className={cn(
-        "world-card world-lit world-tilt rounded-[var(--radius-lg)] border bg-surface transition-[box-shadow,transform,border-color] duration-500 ease-[var(--ease-standard)]",
+        "world-card world-lit world-tilt rounded-lg border bg-surface transition-[box-shadow,transform,border-color] duration-500 ease-[var(--ease-standard)]",
         variant === "tunas" ? "border-success/30 bg-[linear-gradient(180deg,rgb(31_157_107/0.06),transparent_40%)]" : "border-line",
         isActive && "-translate-y-0.5 shadow-md",
       )}
@@ -52,7 +52,7 @@ export const KaryaCard = memo(function KaryaCard({ karya: k, variant = "karya" }
         <Link href={`/@${k.owner}`} className="shrink-0">
           <Avatar handle={k.owner} size={38} />
         </Link>
-        <div className="min-w-0 flex-1 text-[13.5px] leading-tight">
+        <div className="min-w-0 flex-1 text-[13px] leading-tight">
           <p className="truncate">
             <Link href={`/@${k.owner}`} className="quiet-link font-semibold text-ink">
               {owner?.name}
@@ -60,13 +60,13 @@ export const KaryaCard = memo(function KaryaCard({ karya: k, variant = "karya" }
             <span className="text-muted"> · {CRAFT_LABEL[k.craft]} · {timeAgo(k.hoursAgo)}</span>
           </p>
           {ruang && (
-            <Link href={`/ruang/${ruang.slug}`} className="mt-0.5 block truncate text-[12.5px] text-muted hover:text-ink">
+            <Link href={`/ruang/${ruang.slug}`} className="mt-0.5 block truncate text-[12px] text-muted hover:text-ink">
               di Ruang {ruang.name}
             </Link>
           )}
         </div>
         {k.jam && (
-          <Link href={`/jam/${k.jam}`} className="shrink-0 rounded-full bg-tint px-2.5 py-1 text-[11.5px] font-semibold text-accent-soft-fg">
+          <Link href={`/jam/${k.jam}`} className="shrink-0 rounded-full bg-tint px-2.5 py-1 text-[11px] font-semibold text-accent-soft-fg">
             {trendLabel(k.jam)}
           </Link>
         )}
@@ -96,7 +96,7 @@ function Foot({ karya: k }: { karya: Karya }) {
   return (
     <footer className="px-4 pb-3 pt-3.5 sm:px-5">
       {!TITLE_IN_STAGE.has(k.format) && (
-        <Link href={`/k/${k.id}`} id={`t-${k.id}`} className="quiet-link text-[16.5px] font-semibold tracking-[-0.01em] text-ink">
+        <Link href={`/k/${k.id}`} id={`t-${k.id}`} className="quiet-link text-[16px] font-semibold tracking-[-0.01em] text-ink">
           {k.title}
         </Link>
       )}
@@ -108,7 +108,7 @@ function Foot({ karya: k }: { karya: Karya }) {
           whileTap={{ scale: 0.85 }}
           onClick={() => run({ type: "apresiasi", karyaId: k.id, to }, () => toggle("appreciated", k.id))}
           aria-pressed={appreciated}
-          className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold transition-colors", appreciated ? "text-accent" : "text-muted hover:bg-sunken hover:text-ink")}
+          className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors", appreciated ? "text-accent" : "text-muted hover:bg-sunken hover:text-ink")}
         >
           <motion.span key={String(appreciated)} initial={{ scale: 0.6, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 18 }}>
             <CrossIcon className="h-5 w-5" filled={appreciated} />
@@ -117,7 +117,7 @@ function Foot({ karya: k }: { karya: Karya }) {
         </motion.button>
         <Link
           href={`/k/${k.id}#komentar`}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold text-muted transition-colors hover:bg-sunken hover:text-ink"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-muted transition-colors hover:bg-sunken hover:text-ink"
         >
           <MessageSquareText className="h-[18px] w-[18px]" />
           Komentar

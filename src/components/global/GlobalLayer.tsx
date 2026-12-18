@@ -8,6 +8,8 @@ import { CheckCircle2, ChevronUp, Pause, Play, SkipForward, X } from "lucide-rea
 import { ArtFilters, KaryaArt } from "@/components/art/KaryaArt";
 import { DropDock, RuangDengar, useAudioDragTracking } from "./RuangDengar";
 import { SoftGate } from "./SoftGate";
+import { AuthSync } from "./AuthSync";
+import { ContentShield } from "./ContentShield";
 import { Worlds } from "@/components/theme/Worlds";
 import { JevLoader } from "@/features/jev/JevLoader";
 import { findCreator } from "@/lib/data/creators";
@@ -18,7 +20,8 @@ import { syncThemeColor } from "@/lib/theme/world-transition";
 import { cn } from "@/lib/utils";
 
 /** Halaman yang punya dunia sendiri, tanpa atmosfer global. */
-const IMMERSIVE = ["/imersif", "/galaksi", "/studio-hours"];
+const IMMERSIVE = ["/imersif", "/galaksi/", "/studio-hours"];
+const LINK_PAGE = /^\/(?:@|%40|u\/)[^/]+\/[^/]+\/?$/;
 
 export function GlobalLayer() {
   const pathname = usePathname();
@@ -41,7 +44,8 @@ export function GlobalLayer() {
     return () => os.removeEventListener("change", onChange);
   }, []);
   useAudioDragTracking();
-  const immersive = IMMERSIVE.some((p) => pathname.startsWith(p));
+  // Halaman tautan mandiri (/@raka/komisi) memakai warna temanya sendiri.
+  const immersive = IMMERSIVE.some((p) => pathname.startsWith(p)) || LINK_PAGE.test(pathname);
   const monitor = pathname.startsWith("/studio-hours/monitor");
   return (
     <MotionConfig reducedMotion="user">
@@ -52,6 +56,8 @@ export function GlobalLayer() {
       <DropDock />
       <Toaster />
       <SoftGate />
+      <AuthSync />
+      <ContentShield />
       {!monitor && <JevLoader />}
     </MotionConfig>
   );
@@ -71,7 +77,7 @@ function Toaster() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-lg"
+            className="pointer-events-auto flex max-w-md items-start gap-3 rounded-md border border-line bg-surface px-4 py-3 shadow-lg"
           >
             {t.tone === "success" && <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-success" />}
             <div className="min-w-0 text-sm">
@@ -131,7 +137,7 @@ function MiniPlayer() {
           exit={{ y: 80, opacity: 0 }}
           transition={{ type: "spring", stiffness: 300, damping: 30 }}
           className={cn(
-            "glass fixed inset-x-3 bottom-[76px] z-[60] mx-auto max-w-xl overflow-hidden rounded-2xl border border-line shadow-lg lg:bottom-5 lg:left-auto lg:right-24 lg:mx-0 lg:w-[400px]",
+            "glass fixed inset-x-3 bottom-[76px] z-[60] mx-auto max-w-xl overflow-hidden rounded-md border border-line shadow-lg lg:bottom-5 lg:left-auto lg:right-24 lg:mx-0 lg:w-[400px]",
           )}
           role="region"
           aria-label="Pemutar audio"

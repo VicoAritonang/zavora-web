@@ -52,7 +52,7 @@ export function PeluangView({ id }: { id: string }) {
           <div><dt className="text-muted">Craft</dt><dd className="font-semibold">{p.crafts.map((c) => CRAFT_LABEL[c]).join(", ")}</dd></div>
         </dl>
         <p className="mt-6 text-[16px] leading-relaxed">{p.description}</p>
-        <div className="mt-6 rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+        <div className="mt-6 rounded-lg border border-line bg-surface p-5">
           <p className="eyebrow text-muted">Rubrik penilaian (transparan untuk kandidat)</p>
           <ul className="mt-3 space-y-3 text-[14px]">
             {([["Cara berpikir & alasan", 40], ["Kualitas eksekusi", 35], ["Konsistensi Jejak proses", 25]] as const).map(([label, w], i) => (
@@ -71,14 +71,14 @@ export function PeluangView({ id }: { id: string }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[11.5px] text-faint">Draf rubrik disarankan AI dari deskripsi peran, disetujui perekrut.</p>
+          <p className="mt-3 text-[11px] text-faint">Draf rubrik disarankan AI dari deskripsi peran, disetujui perekrut.</p>
         </div>
       </div>
 
-      <aside className="h-fit rounded-[var(--radius-xl)] border border-line bg-surface p-5 shadow-sm lg:sticky lg:top-20">
+      <aside className="h-fit rounded-xl border border-line bg-surface p-5 shadow-sm lg:sticky lg:top-20">
         <div className="flex items-center justify-between">
           <p className="eyebrow text-muted">Zavora · {p.type}</p>
-          <span className="rounded-full bg-tint px-2.5 py-1 text-[11.5px] font-semibold text-accent-soft-fg">● {stage === p.stages.length - 1 ? "Kerja bareng" : "Berjalan"}</span>
+          <span className="rounded-full bg-tint px-2.5 py-1 text-[11px] font-semibold text-accent-soft-fg">● {stage === p.stages.length - 1 ? "Kerja bareng" : "Berjalan"}</span>
         </div>
         <p className="mt-3 text-[17px] font-medium">Perjalananmu di peluang ini</p>
         <div className="mt-3 flex items-center gap-3">
@@ -100,13 +100,13 @@ export function PeluangView({ id }: { id: string }) {
           <Segmented size="sm" label="Tahap" value={view} onChange={setView} options={p.stages.map((s) => ({ value: s, label: s.split(" ")[0] }))} />
         </div>
         {/* bingkai diam: tinggi tetap, hanya isi yang berganti */}
-        <div className="mt-3 min-h-[188px] rounded-2xl bg-sunken p-4">
+        <div className="mt-3 min-h-[188px] rounded-md bg-sunken p-4">
           <AnimatePresence mode="wait">
             <motion.div key={view} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
               {view === "Challenge" ? (
                 <>
                   <p className="text-[14px] font-semibold">{p.challenge}</p>
-                  <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={3} placeholder="Jawabanmu + proses berpikirnya…" className="mt-3 w-full resize-none rounded-xl border border-line bg-surface p-3 text-[13.5px] outline-none focus:border-accent" />
+                  <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={3} placeholder="Jawabanmu + proses berpikirnya…" className="mt-3 w-full resize-none rounded-xl border border-line bg-surface p-3 text-[13px] outline-none focus:border-accent" />
                 </>
               ) : view === "Trial" ? (
                 <p className="text-[14px]">Proyek berbayar kecil 3 hari. Dana ditahan (escrow) sampai milestone disetujui. <span className="text-muted">Pembayaran disimulasikan.</span></p>
@@ -129,7 +129,7 @@ export function PeluangView({ id }: { id: string }) {
         >
           {stage === 0 ? "Kirim kartu kreator" : stage === p.stages.length - 1 ? "Selamat bekerja bareng" : `Lanjut ke ${p.stages[stage + 1]}`}
         </Button>
-        <p className="mt-2 text-center text-[11.5px] text-faint">Sample, bukan data nyata.</p>
+        <p className="mt-2 text-center text-[11px] text-faint">Sample, bukan data nyata.</p>
       </aside>
       <KirimKartu target={card} onClose={() => setCard(null)} onSent={advance} />
     </div>

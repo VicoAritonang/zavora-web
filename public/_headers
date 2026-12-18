@@ -1,0 +1,5 @@
+# Header untuk aset statis di Cloudflare Workers (tidak lewat Next).
+/mock/*
+  X-Robots-Tag: noai, noimageai
+  tdm-reservation: 1
+  Cross-Origin-Resource-Policy: same-site

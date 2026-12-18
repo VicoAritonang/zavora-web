@@ -79,7 +79,8 @@ export function Kenalan() {
       let back = "/beranda";
       try {
         sessionStorage.removeItem("zavora-intent");
-        back = sessionStorage.getItem("zavora-return") || "/beranda";
+        const next = new URLSearchParams(window.location.search).get("next");
+        back = (next?.startsWith("/") && !next.startsWith("//") ? next : null) || sessionStorage.getItem("zavora-return") || "/beranda";
         sessionStorage.removeItem("zavora-return");
       } catch {}
       router.push(back === "/" ? "/beranda" : back);
@@ -134,13 +135,13 @@ export function Kenalan() {
                 <h1 className="font-display text-[clamp(2rem,5vw,3rem)] font-light leading-tight tracking-[-0.02em]">Kenalan dulu. Kamu di sini sebagai…</h1>
                 <label className="mt-6 block max-w-sm">
                   <span className="text-[13px] font-semibold text-muted">Nama panggilan (opsional)</span>
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="mis. Raka" className="mt-1.5 h-12 w-full rounded-[var(--radius-sm)] border border-line bg-surface px-4 text-[15px] outline-none focus:border-accent" />
+                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="mis. Raka" className="mt-1.5 h-11 w-full rounded-sm border border-line bg-surface px-4 text-[15px] outline-none focus:border-accent" />
                 </label>
                 <div className="mt-6 grid gap-3 sm:grid-cols-2">
                   {ROLES.map((r) => (
-                    <button key={r.id} type="button" onClick={() => setRole(r.id)} aria-pressed={role === r.id} className={cn("flex items-start gap-4 rounded-[var(--radius-lg)] border p-5 text-left transition-[border-color,background-color]", role === r.id ? "border-accent bg-tint" : "border-line bg-surface hover:border-line-strong")}>
+                    <button key={r.id} type="button" onClick={() => setRole(r.id)} aria-pressed={role === r.id} className={cn("flex items-start gap-4 rounded-lg border p-5 text-left transition-[border-color,background-color]", role === r.id ? "border-accent bg-tint" : "border-line bg-surface hover:border-line-strong")}>
                       <span className="text-3xl">{r.emoji}</span>
-                      <span><span className="block text-[16px] font-semibold">{r.label}</span><span className="text-[13.5px] text-muted">{r.sub}</span></span>
+                      <span><span className="block text-[16px] font-semibold">{r.label}</span><span className="text-[13px] text-muted">{r.sub}</span></span>
                     </button>
                   ))}
                 </div>
@@ -155,7 +156,7 @@ export function Kenalan() {
                     const sample = karya.find((k) => k.craft === c.id) ?? karya[0];
                     const on = crafts.includes(c.id);
                     return (
-                      <button key={c.id} type="button" onClick={() => toggle(crafts, setCrafts, c.id)} aria-pressed={on} className={cn("group relative aspect-[4/3] overflow-hidden rounded-[var(--radius-lg)] ring-2 transition", on ? "ring-accent" : "ring-transparent")}>
+                      <button key={c.id} type="button" onClick={() => toggle(crafts, setCrafts, c.id)} aria-pressed={on} className={cn("group relative aspect-[4/3] overflow-hidden rounded-lg ring-2 transition", on ? "ring-accent" : "ring-transparent")}>
                         <Artwork scene={sample.format === "halaman" ? "sea" : sample.art.scene} seed={sample.art.seed} palette={sample.palette.length > 2 ? sample.palette : ["#fdfcf8", "#e8e2d8", "#12131a", "#6b35ff", "#c9b8ff"]} ratio={4 / 3} fit="cover" className="h-full w-full transition-transform duration-500 group-hover:scale-105" grain={false} />
                         <span className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                         <span className="absolute bottom-3 left-3 text-[15px] font-semibold text-white">{c.label}</span>
@@ -170,7 +171,7 @@ export function Kenalan() {
                       <p className="text-[13px] font-semibold text-muted">Lebih spesifik (opsional)</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {crafts.flatMap((c) => SUB[c] ?? []).map((s) => (
-                          <button key={s} type="button" onClick={() => toggle(subs, setSubs, s)} aria-pressed={subs.includes(s)} className={cn("h-9 rounded-full border px-3.5 text-[13.5px] font-medium", subs.includes(s) ? "border-accent bg-tint text-accent-soft-fg" : "border-line bg-surface")}>{s}</button>
+                          <button key={s} type="button" onClick={() => toggle(subs, setSubs, s)} aria-pressed={subs.includes(s)} className={cn("h-9 rounded-full border px-3.5 text-[13px] font-medium", subs.includes(s) ? "border-accent bg-tint text-accent-soft-fg" : "border-line bg-surface")}>{s}</button>
                         ))}
                       </div>
                     </motion.div>
@@ -184,7 +185,7 @@ export function Kenalan() {
                 <p className="mt-2 text-muted">Ini menentukan checklist Langkah Pertama-mu.</p>
                 <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
                   {GOALS.map((g) => (
-                    <button key={g} type="button" onClick={() => toggle(goals, setGoals, g)} aria-pressed={goals.includes(g)} className={cn("flex h-14 items-center justify-between rounded-[var(--radius-md)] border px-4 text-left text-[15px] font-medium", goals.includes(g) ? "border-accent bg-tint" : "border-line bg-surface hover:border-line-strong")}>
+                    <button key={g} type="button" onClick={() => toggle(goals, setGoals, g)} aria-pressed={goals.includes(g)} className={cn("flex h-14 items-center justify-between rounded-md border px-4 text-left text-[15px] font-medium", goals.includes(g) ? "border-accent bg-tint" : "border-line bg-surface hover:border-line-strong")}>
                       {g}
                       <span className={cn("flex h-5 w-5 items-center justify-center rounded-md border", goals.includes(g) ? "border-accent bg-accent text-white" : "border-line-strong")}>{goals.includes(g) && <Check className="h-3 w-3" strokeWidth={3} />}</span>
                     </button>
@@ -200,11 +201,11 @@ export function Kenalan() {
                   {recommended.map((r) => {
                     const on = rooms.includes(r.slug);
                     return (
-                      <button key={r.slug} type="button" onClick={() => toggle(rooms, setRooms, r.slug)} aria-pressed={on} className={cn("flex items-center gap-4 rounded-[var(--radius-lg)] border p-4 text-left", on ? "border-accent bg-tint" : "border-line bg-surface hover:border-line-strong")}>
+                      <button key={r.slug} type="button" onClick={() => toggle(rooms, setRooms, r.slug)} aria-pressed={on} className={cn("flex items-center gap-4 rounded-lg border p-4 text-left", on ? "border-accent bg-tint" : "border-line bg-surface hover:border-line-strong")}>
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: `hsl(${r.hue} 75% 92%)`, color: `hsl(${r.hue} 55% 40%)` }}>◯</span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold">{r.name}</span>
-                          <span className="flex items-center gap-1.5 text-[12.5px] text-muted"><Avatar handle={r.hosts[0]} size={16} /> host menyapa · {r.activeThisWeek} aktif</span>
+                          <span className="flex items-center gap-1.5 text-[12px] text-muted"><Avatar handle={r.hosts[0]} size={16} /> host menyapa · {r.activeThisWeek} aktif</span>
                         </span>
                         <span className={cn("flex h-6 w-6 items-center justify-center rounded-full border", on ? "border-accent bg-accent text-white" : "border-line-strong")}>{on && <Check className="h-3.5 w-3.5" />}</span>
                       </button>

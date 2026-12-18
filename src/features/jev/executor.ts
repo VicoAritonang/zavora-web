@@ -3,6 +3,7 @@
 import type { Stem } from "@/lib/audio/synth";
 import { titikSilang } from "@/lib/core/rasa";
 import { karya } from "@/lib/data/karya";
+import { galaxyForMood, seedGalaxies } from "@/lib/galaksi/catalog";
 import { usePlayer } from "@/lib/stores/player";
 import { useUI } from "@/lib/stores/ui";
 import { CRAFT_LABEL, FORMAT_LABEL } from "@/lib/core/labels";
@@ -92,13 +93,16 @@ const globalExecutors: GlobalExecutors = {
   },
   "galaksi.flyTo": async (s, ctx) => {
     const undo = routeUndo(ctx);
-    if (!ctx.location().startsWith("/galaksi")) {
+    // Suasana memilih galaksi bertema; tanpa suasana, daftar semua galaksi.
+    const slug = s.mood ? galaxyForMood(s.mood) : null;
+    const path = slug ? `/galaksi/${slug}` : "/galaksi";
+    if (ctx.location() !== path) {
       await ctx.cursor.flyTo("nav-galaksi", ctx.signal);
-      ctx.push(`/galaksi${s.mood ? `?mood=${s.mood}` : ""}`);
+      ctx.push(path);
       await sleep(900, ctx.signal);
     }
-    useJev.setState((st) => ({ galaxyTarget: { mood: s.mood, karyaId: s.karyaId, n: (st.galaxyTarget?.n ?? 0) + 1 } }));
-    return { detail: s.mood ?? "Semua rasi", undo };
+    if (slug) useJev.setState((st) => ({ galaxyTarget: { mood: s.mood, karyaId: s.karyaId, n: (st.galaxyTarget?.n ?? 0) + 1 } }));
+    return { detail: seedGalaxies.find((g) => g.slug === slug)?.name ?? "Semua galaksi", undo };
   },
   "moodPad.set": async (s, ctx) => {
     let el = document.querySelector('[data-jev="mood-pad"]');

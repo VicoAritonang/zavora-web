@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Bookmark, Check, ChevronLeft, ChevronRight, Coffee, Disc3, ListPlus, Maximize2, Minus, Pause, Play, Plus, Share2, Sparkles, Type, Headphones } from "lucide-react";
 import { KaryaArt } from "@/components/art/KaryaArt";
+import { ViewerMark } from "@/components/global/ContentShield";
 import { CrossIcon, SYMBOL_BOTTOM, SYMBOL_TOP } from "@/components/brand/Brand";
 import { Ambience, ambienceVars, LiveBars, sceneFor, SCENES, Vinyl } from "@/components/audio/Ambience";
 import { useAudioLevel } from "@/components/audio/useAudioLevel";
@@ -18,7 +19,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Burst, Reveal, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
 import { findJam, findRuang } from "@/lib/data/community";
-import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
+import { findCreator } from "@/lib/data/creators";
 import { getKarya, karya as allKarya, karyaBy } from "@/lib/data/karya";
 import { creditHref } from "@/lib/data/karya-real";
 import { CRAFT_LABEL, formatDuration } from "@/lib/core/labels";
@@ -28,7 +29,7 @@ import type { Comment, Karya, SocialLinks } from "@/lib/core/types";
 import { SocialIcon, useCreatorLinks } from "@/features/profil/SocialLinks";
 import { useAuthAction } from "@/lib/stores/intent";
 import { usePlayer } from "@/lib/stores/player";
-import { useSession, type MyComment } from "@/lib/stores/session";
+import { useMyHandle, useSession, type MyComment } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import type { Stem } from "@/lib/audio/synth";
 import { cn } from "@/lib/utils";
@@ -146,8 +147,8 @@ function NextUp({ karya: n }: { karya: Karya }) {
   const c = findCreator(n.owner);
   return (
     <Reveal className="mt-16">
-      <Link href={`/k/${n.id}`} className="group relative flex items-center gap-5 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-4 transition-shadow hover:shadow-md sm:p-5">
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-[var(--radius-md)] sm:h-28 sm:w-36">
+      <Link href={`/k/${n.id}`} className="group relative flex items-center gap-5 overflow-hidden rounded-xl border border-line bg-surface p-4 transition-shadow hover:shadow-md sm:p-5">
+        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-md sm:h-28 sm:w-36">
           <KaryaArt karya={n} ratio={1} fit="cover" className="h-full w-full transition-transform duration-700 group-hover:scale-110" grain={false} />
         </div>
         <div className="min-w-0 flex-1">
@@ -199,8 +200,9 @@ function CanvasViewer({ karya: k, showPins }: { karya: Karya; showPins: boolean 
   const pins = k.critiques.filter((c) => c.anchor && "x" in c.anchor);
   return (
     <div>
-      <div className={cn("relative overflow-hidden rounded-[var(--radius-lg)] bg-sunken p-4 sm:p-8", full && "fixed inset-0 z-[90] flex items-center justify-center rounded-none bg-night p-6")}>
-        <div className={cn("relative mx-auto", full ? "max-h-full max-w-[min(100%,80vh)]" : "max-w-[640px]")}>
+      <div className={cn("relative overflow-hidden rounded-lg bg-sunken p-4 sm:p-8", full && "fixed inset-0 z-[90] flex items-center justify-center rounded-none bg-night p-6")}>
+        <div data-protect-zone="" className={cn("relative mx-auto", full ? "max-h-full max-w-[min(100%,80vh)]" : "max-w-[640px]")}>
+          <ViewerMark owner={k.owner} enabled={k.protection?.watermark !== false} />
           <KaryaArt
             karya={k}
             priority
@@ -245,7 +247,7 @@ function CanvasViewer({ karya: k, showPins }: { karya: Karya; showPins: boolean 
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-[12.5px] font-semibold text-muted">◐ Lensa</span>
+        <span className="mr-1 text-[12px] font-semibold text-muted">◐ Lensa</span>
         {LENSES.map((l) => (
           <Chip key={l.id} as="button" active={lens === l.id} onClick={() => setLens(l.id)}>
             {l.label}
@@ -274,7 +276,7 @@ function AudioViewer({ karya: k }: { karya: Karya }) {
   const stage = useRef<HTMLDivElement>(null);
   useAudioLevel(stage, on);
   return (
-    <div className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+    <div className="overflow-hidden rounded-lg border border-line bg-surface">
       <div ref={stage} data-theme={scene.tone} data-playing={on} style={ambienceVars(k)} className="relative isolate overflow-hidden text-ink">
         <Ambience karya={k} scene={sceneId} />
         <div aria-hidden className={cn("absolute inset-0", scene.tone === "dark" ? "bg-[linear-gradient(90deg,rgba(8,6,15,0.62),rgba(8,6,15,0.4)_60%,transparent_88%)]" : "bg-[linear-gradient(90deg,rgba(255,248,230,0.75),transparent_80%)]")} />
@@ -284,7 +286,7 @@ function AudioViewer({ karya: k }: { karya: Karya }) {
             <p className="eyebrow text-accent">{CRAFT_LABEL[k.craft]} · {k.sub}</p>
             <h1 className="mt-3 font-display text-[clamp(2.2rem,5vw,3.4rem)] font-light leading-[1.02] tracking-[-0.03em]">{k.title}</h1>
             <p className="tabular mt-2 font-mono text-[13px] text-muted">{a.bpm} BPM · {a.key} · {formatDuration(a.durationSec)}</p>
-            <p className="mt-2 max-w-md text-[13.5px] text-muted"><b className="font-semibold text-ink">{scene.name}.</b> {scene.tagline}</p>
+            <p className="mt-2 max-w-md text-[13px] text-muted"><b className="font-semibold text-ink">{scene.name}.</b> {scene.tagline}</p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <Button size="lg" onClick={() => toggle(k)} icon={on ? <span className="h-3 w-3 rounded-[2px] bg-current" /> : <Headphones className="h-4 w-4" />}>
                 {on ? "Jeda" : "Putar"}
@@ -325,8 +327,8 @@ function Reader({ karya: k }: { karya: Karya }) {
   const t = k.text!;
   const poem = t.kind === "puisi";
   return (
-    <div className={cn("paper-grain rounded-[var(--radius-lg)] border border-line px-6 py-10 transition-colors duration-500 sm:px-14 sm:py-16", dark ? "bg-[#100c1c] text-[#ece8f4]" : "bg-[#fdfcf8] text-[#12131a]")}>
-      <div className="mb-10 flex items-center justify-between text-[12.5px]">
+    <div data-protect-text={`${k.title} oleh @${k.owner}`} className={cn("paper-grain rounded-lg border border-line px-6 py-10 transition-colors duration-500 sm:px-14 sm:py-16", dark ? "bg-[#100c1c] text-[#ece8f4]" : "bg-[#fdfcf8] text-[#12131a]")}>
+      <div className="mb-10 flex items-center justify-between text-[12px]">
         <span className="font-semibold opacity-60">{t.kind} · {t.readMinutes} menit baca{t.series && ` · Bab ${t.series.bab}/${t.series.total}`}</span>
         <span className="flex items-center gap-1">
           <button type="button" aria-label="Kecilkan huruf" onClick={() => setSize((s) => Math.max(15, s - 1))} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5"><Minus className="h-3.5 w-3.5" /></button>
@@ -360,12 +362,12 @@ function HealthReport() {
     ["✓", "Titik masuk: ruang tamu"],
   ];
   return (
-    <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+    <div className="rounded-lg border border-line bg-surface p-5">
       <div className="flex items-center justify-between">
         <p className="eyebrow text-muted">Laporan kesehatan pipeline import</p>
         <span className="tabular rounded-full bg-success/12 px-2.5 py-1 text-[12px] font-semibold text-success">Skor siap-HP 86/100</span>
       </div>
-      <ul className="mt-3 grid gap-x-6 gap-y-1.5 font-mono text-[12.5px] sm:grid-cols-2">
+      <ul className="mt-3 grid gap-x-6 gap-y-1.5 font-mono text-[12px] sm:grid-cols-2">
         {items.map(([i, t]) => (
           <li key={t} className="flex gap-2"><span className={i === "✓" ? "text-success" : "text-warning"}>{i}</span>{t}</li>
         ))}
@@ -379,9 +381,9 @@ function About({ karya: k }: { karya: Karya }) {
   return (
     <div className="grid gap-6 sm:grid-cols-[1fr_auto]">
       <div>
-        <p className="text-[16.5px] leading-relaxed">{k.description}</p>
+        <p className="text-[16px] leading-relaxed">{k.description}</p>
         <div className="mt-5 flex flex-wrap gap-1.5">
-          {k.tags.map((t) => <Link key={t} href={`/jelajah?q=${t}`} className="rounded-full bg-sunken px-3 py-1 text-[12.5px] font-medium text-muted hover:text-ink">#{t}</Link>)}
+          {k.tags.map((t) => <Link key={t} href={`/jelajah?q=${t}`} className="rounded-full bg-sunken px-3 py-1 text-[12px] font-medium text-muted hover:text-ink">#{t}</Link>)}
         </div>
         {k.media?.credit && (
           <p className="mt-4 text-[12px] text-faint">
@@ -413,10 +415,10 @@ function JejakTab({ karya: k }: { karya: Karya }) {
     }, 1600);
     return () => window.clearTimeout(t);
   }, [auto, i, total]);
-  if (!steps) return <p className="rounded-[var(--radius-lg)] border border-dashed border-line-strong p-8 text-center text-muted">Belum ada Jejak untuk karya ini. Proses juga konten: kreator bisa menambahkannya kapan saja.</p>;
+  if (!steps) return <p className="rounded-lg border border-dashed border-line-strong p-8 text-center text-muted">Belum ada Jejak untuk karya ini. Proses juga konten: kreator bisa menambahkannya kapan saja.</p>;
   return (
     <div className="grid gap-6 sm:grid-cols-[1fr_260px]">
-      <div className="overflow-hidden rounded-[var(--radius-lg)] bg-sunken p-4">
+      <div className="overflow-hidden rounded-lg bg-sunken p-4">
         <div className="grid">
           <AnimatePresence initial={false}>
             <motion.div key={i} className="[grid-area:1/1]" initial={{ opacity: 0, scale: 0.985, filter: "blur(4px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}>
@@ -454,7 +456,7 @@ function JejakTab({ karya: k }: { karya: Karya }) {
                 setAuto(false);
                 setI(j);
               }}
-              className={cn("w-full rounded-2xl border p-3.5 text-left transition-[border-color,background-color,transform] duration-300", j === i ? "translate-x-1 border-accent bg-tint" : "border-line hover:border-line-strong")}
+              className={cn("w-full rounded-md border p-3.5 text-left transition-[border-color,background-color,transform] duration-300", j === i ? "translate-x-1 border-accent bg-tint" : "border-line hover:border-line-strong")}
             >
               <span className="flex items-center justify-between text-[13px] font-semibold">{s.label}<span className="font-normal text-muted">{s.when}</span></span>
               <span className="mt-1 block text-[13px] text-muted">{s.note}</span>
@@ -519,14 +521,14 @@ function KritikTab({ karya: k }: { karya: Karya }) {
   return (
     <div className="space-y-4">
       {k.critiques.map((c, i) => (
-        <motion.article key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07, duration: 0.4, ease: [0.2, 0, 0, 1] }} className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+        <motion.article key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07, duration: 0.4, ease: [0.2, 0, 0, 1] }} className="rounded-lg border border-line bg-surface p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-white">{i + 1}</span>
             <Avatar handle={c.author} size={30} />
-            <p className="text-[13.5px]"><CreatorLink handle={c.author} /> <span className="text-muted">· {c.when}</span></p>
+            <p className="text-[13px]"><CreatorLink handle={c.author} /> <span className="text-muted">· {c.when}</span></p>
             {(c.useful || useful[i]) && <Pill tone="success" className="ml-auto"><Check className="h-3 w-3" /> Berguna</Pill>}
           </div>
-          <dl className="mt-4 grid gap-3 text-[14.5px] sm:grid-cols-3">
+          <dl className="mt-4 grid gap-3 text-[14px] sm:grid-cols-3">
             <div><dt className="eyebrow text-success">Berhasil</dt><dd className="mt-1.5">{c.worked}</dd></div>
             <div><dt className="eyebrow text-warning">Bisa lebih baik</dt><dd className="mt-1.5">{c.improve}</dd></div>
             <div><dt className="eyebrow text-accent">Satu saran</dt><dd className="mt-1.5">{c.suggestion}</dd></div>
@@ -538,9 +540,9 @@ function KritikTab({ karya: k }: { karya: Karya }) {
       ))}
 
       {sent ? (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-[var(--radius-lg)] border border-success/30 bg-success/5 p-5">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-lg border border-success/30 bg-success/5 p-5">
           <p className="flex items-center gap-2 font-semibold text-success"><Check className="h-4 w-4" /> Kritikmu terkirim ke {findCreator(k.owner)?.name.split(" ")[0]}</p>
-          <p className="mt-1 text-[13.5px] text-muted">Kalau ditandai berguna, kamu dapat Signal Kritik Berguna di {CRAFT_LABEL[k.craft]}.</p>
+          <p className="mt-1 text-[13px] text-muted">Kalau ditandai berguna, kamu dapat Signal Kritik Berguna di {CRAFT_LABEL[k.craft]}.</p>
         </motion.div>
       ) : (
         <form
@@ -552,7 +554,7 @@ function KritikTab({ karya: k }: { karya: Karya }) {
               toast({ title: "Kritik terkirim ✓", tone: "success" });
             });
           }}
-          className="rounded-[var(--radius-lg)] border border-line bg-surface p-5"
+          className="rounded-lg border border-line bg-surface p-5"
         >
           <div className="flex items-center justify-between">
             <p className="heading-3">Beri kritik terstruktur</p>
@@ -570,7 +572,7 @@ function KritikTab({ karya: k }: { karya: Karya }) {
                     onFocus={() => !user && run({ type: "kritik", karyaId: k.id, to: findCreator(k.owner)?.name ?? "" })}
                     placeholder={ph}
                     rows={4}
-                    className={cn("mt-1.5 w-full resize-none rounded-[var(--radius-sm)] border bg-bg p-3 text-[14px] outline-none transition-colors focus:border-accent", v ? "border-warning" : "border-line")}
+                    className={cn("mt-1.5 w-full resize-none rounded-sm border bg-bg p-3 text-[14px] outline-none transition-colors focus:border-accent", v ? "border-warning" : "border-line")}
                   />
                   {v && (
                     <span className="mt-1 flex items-start gap-1.5 text-[12px] text-warning">
@@ -599,6 +601,7 @@ function Comments({ karya: k }: { karya: Karya }) {
   const run = useAuthAction();
   const [body, setBody] = useState("");
   const mine = useSession((s) => s.comments[k.id]) ?? NO_COMMENTS;
+  const me = useMyHandle();
   const addComment = useSession((s) => s.addComment);
   const owner = findCreator(k.owner);
   return (
@@ -615,7 +618,7 @@ function Comments({ karya: k }: { karya: Karya }) {
         }}
         className="mt-4 flex gap-3"
       >
-        <Avatar handle={DEMO_HANDLE} size={36} />
+        <Avatar handle={me} size={36} />
         <div className="flex flex-1 items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-4 focus-within:border-accent">
           <label htmlFor="tulis-komentar" className="sr-only">Tulis komentar</label>
           <input id="tulis-komentar" value={body} onChange={(e) => setBody(e.target.value)} placeholder={`Satu hal yang kusuka dari karya ${owner?.name.split(" ")[0]}…`} className="h-9 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
@@ -623,11 +626,11 @@ function Comments({ karya: k }: { karya: Karya }) {
         </div>
       </form>
       <ul className="mt-6 space-y-5">
-        {([...k.comments, ...mine.map((m) => ({ author: DEMO_HANDLE, body: m.body, when: "baru saja" }))] as Comment[]).map((c, i) => (
-          <motion.li key={i} initial={c.author === DEMO_HANDLE ? { opacity: 0, y: 10, scale: 0.98 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="flex gap-3">
+        {([...k.comments, ...mine.map((m) => ({ author: me, body: m.body, when: "baru saja" }))] as Comment[]).map((c, i) => (
+          <motion.li key={i} initial={c.author === me && i >= k.comments.length ? { opacity: 0, y: 10, scale: 0.98 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="flex gap-3">
             <Avatar handle={c.author} size={36} />
             <div className="min-w-0 flex-1">
-              <p className="text-[13.5px]">
+              <p className="text-[13px]">
                 <CreatorLink handle={c.author} /> <span className="text-muted">· {c.when}</span>
                 {c.atMs != null && <span className="tabular ml-2 rounded bg-tint px-1.5 py-0.5 text-[11px] font-semibold text-accent-soft-fg">{formatDuration(c.atMs / 1000)}</span>}
               </p>
@@ -637,7 +640,7 @@ function Comments({ karya: k }: { karya: Karya }) {
                     <Avatar handle={r.author} size={26} />
                     <div>
                       <p className="text-[13px]"><CreatorLink handle={r.author} /> <span className="text-muted">· {r.when}</span></p>
-                      <p className="text-[14.5px]">{r.body}</p>
+                      <p className="text-[14px]">{r.body}</p>
                     </div>
                   </div>
                 ))}
@@ -663,12 +666,12 @@ function SidePanel({ karya: k }: { karya: Karya }) {
   const first = owner.name.split(" ")[0];
   const [burst, setBurst] = useState(0);
   return (
-    <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+    <div className="rounded-lg border border-line bg-surface p-5">
       <div className="flex items-center gap-3">
         <Link href={`/@${k.owner}`}><Avatar handle={k.owner} size={46} /></Link>
         <div className="min-w-0 flex-1">
           <CreatorLink handle={k.owner} className="text-[15px]" />
-          <p className="truncate text-[12.5px] text-muted">{owner.role} · {owner.city}</p>
+          <p className="truncate text-[12px] text-muted">{owner.role} · {owner.city}</p>
         </div>
         <Button size="sm" variant={following ? "secondary" : "outline"} onClick={() => run({ type: "ikuti", handle: k.owner, to: owner.name }, () => toggle("following", k.owner))}>
           {following ? "Diikuti" : "Ikuti"}
@@ -677,7 +680,7 @@ function SidePanel({ karya: k }: { karya: Karya }) {
       {owner.statuses.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{owner.statuses.slice(0, 2).map((s) => <StatusChip key={s} status={s} />)}</div>}
       <OwnerLinks handle={k.owner} links={owner.links} name={owner.name} />
       {k.credits && (
-        <div className="mt-4 rounded-2xl bg-sunken p-3 text-[13px]">
+        <div className="mt-4 rounded-md bg-sunken p-3 text-[13px]">
           <p className="eyebrow text-faint">Kredit</p>
           {k.credits.map((c) => (
             <p key={c.handle} className="mt-1.5 flex items-center gap-2"><Avatar handle={c.handle} size={20} /><CreatorLink handle={c.handle} /> <span className="text-muted">· {c.role}</span></p>
@@ -697,7 +700,7 @@ function SidePanel({ karya: k }: { karya: Karya }) {
               toggle("appreciated", k.id);
             })
           }
-          className={cn("relative col-span-2 flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors", appreciated ? "bg-tint text-accent-soft-fg" : "bg-accent text-on-accent hover:bg-accent-hover")}
+          className={cn("relative col-span-2 flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors", appreciated ? "bg-tint text-accent-soft-fg" : "bg-accent text-on-accent hover:bg-accent-hover")}
         >
           <Burst fire={burst} />
           <motion.span key={String(appreciated)} initial={{ scale: 0.5, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
@@ -725,10 +728,10 @@ function SidePanel({ karya: k }: { karya: Karya }) {
           Bagikan
         </Button>
       </div>
-      <p className="mt-3 text-center text-[11.5px] text-faint">Jumlah apresiasi hanya dilihat kreator. Tidak ada papan skor.</p>
+      <p className="mt-3 text-center text-[11px] text-faint">Jumlah apresiasi hanya dilihat kreator. Tidak ada papan skor.</p>
 
       {(ruang || jam) && (
-        <div className="mt-5 space-y-2 border-t border-line pt-4 text-[13.5px]">
+        <div className="mt-5 space-y-2 border-t border-line pt-4 text-[13px]">
           {ruang && <Link href={`/ruang/${ruang.slug}`} className="flex justify-between hover:text-accent"><span className="text-muted">Ada di Ruang</span><b>{ruang.name}</b></Link>}
           {jam && <Link href={`/jam/${jam.slug}`} className="flex justify-between hover:text-accent"><span className="text-muted">Entri</span><b>Jam #{jam.number} · {jam.theme}</b></Link>}
         </div>
@@ -760,7 +763,7 @@ function TitikSilangPanel({ source, crossings }: { source: Karya; crossings: Ret
   const playing = usePlayer((s) => s.playing);
   const run = useAuthAction();
   return (
-    <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-accent/25 bg-[linear-gradient(170deg,var(--surface-tint),var(--surface)_45%)] p-5">
+    <div className="relative overflow-hidden rounded-lg border border-accent/25 bg-[linear-gradient(170deg,var(--surface-tint),var(--surface)_45%)] p-5">
       <div className="flex items-center gap-3">
         <svg viewBox="0 0 100 100" className="h-10 w-10" aria-hidden>
           <motion.path d={SYMBOL_BOTTOM} fill="var(--accent)" initial={{ x: -22, y: 12 }} animate={{ x: 0, y: 0 }} transition={{ duration: 1.2, ease: [0.3, 0, 0, 1] }} />
@@ -776,7 +779,7 @@ function TitikSilangPanel({ source, crossings }: { source: Karya; crossings: Ret
           const isAudio = c.karya.format === "gelombang";
           const on = current?.id === c.karya.id && playing;
           return (
-            <motion.li key={c.karya.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9 + i * 0.08 }} className="rounded-2xl border border-line bg-surface p-3">
+            <motion.li key={c.karya.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9 + i * 0.08 }} className="rounded-md border border-line bg-surface p-3">
               <div className="flex items-center gap-3">
                 <Link href={`/k/${c.karya.id}`} className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
                   {c.karya.format === "halaman" ? (

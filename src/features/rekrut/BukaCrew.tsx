@@ -85,11 +85,11 @@ export function BukaCrew() {
         >
           <label className="block">
             <span className="text-[13px] font-semibold">Nama proyek</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 40))} placeholder="mis. Komik Pendek Pasar Malam" className="mt-1.5 h-12 w-full rounded-[var(--radius-sm)] border border-line bg-surface px-3 font-display text-[18px] outline-none focus:border-accent" />
+            <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 40))} placeholder="mis. Komik Pendek Pasar Malam" className="mt-1.5 h-11 w-full rounded-sm border border-line bg-surface px-3 font-display text-[18px] outline-none focus:border-accent" />
           </label>
           <label className="block">
             <span className="text-[13px] font-semibold">Tujuan, satu kalimat</span>
-            <textarea value={goal} onChange={(e) => setGoal(e.target.value.slice(0, 140))} rows={2} placeholder="Apa yang akan kalian rilis, dan kapan?" className="mt-1.5 w-full resize-none rounded-[var(--radius-sm)] border border-line bg-surface p-3 text-[14px] outline-none focus:border-accent" />
+            <textarea value={goal} onChange={(e) => setGoal(e.target.value.slice(0, 140))} rows={2} placeholder="Apa yang akan kalian rilis, dan kapan?" className="mt-1.5 w-full resize-none rounded-sm border border-line bg-surface p-3 text-[14px] outline-none focus:border-accent" />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -102,12 +102,12 @@ export function BukaCrew() {
             </div>
             <label className="block">
               <span className="text-[13px] font-semibold">Tenggat</span>
-              <input value={deadline} onChange={(e) => setDeadline(e.target.value.slice(0, 24))} placeholder="mis. 20 Des 2026" className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[14px] outline-none focus:border-accent" />
+              <input value={deadline} onChange={(e) => setDeadline(e.target.value.slice(0, 24))} placeholder="mis. 20 Des 2026" className="mt-1.5 h-10 w-full rounded-sm border border-line bg-surface px-3 text-[14px] outline-none focus:border-accent" />
             </label>
           </div>
           <label className="block">
             <span className="text-[13px] font-semibold">Kursimu sebagai ketua</span>
-            <input value={myRole} onChange={(e) => setMyRole(e.target.value.slice(0, 28))} className="mt-1.5 h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[14px] outline-none focus:border-accent" />
+            <input value={myRole} onChange={(e) => setMyRole(e.target.value.slice(0, 28))} className="mt-1.5 h-10 w-full max-w-sm rounded-sm border border-line bg-surface px-3 text-[14px] outline-none focus:border-accent" />
           </label>
 
           <div>
@@ -118,9 +118,9 @@ export function BukaCrew() {
             <ul className="mt-3 space-y-3">
               <AnimatePresence initial={false}>
                 {seats.map((s, i) => (
-                  <motion.li key={i} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }} className="rounded-[var(--radius-lg)] border border-dashed border-accent/50 bg-tint/30 p-4">
+                  <motion.li key={i} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }} className="rounded-lg border border-dashed border-accent/50 bg-tint/30 p-4">
                     <div className="flex items-center gap-2">
-                      <input value={s.title} onChange={(e) => patch(i, { title: e.target.value.slice(0, 28) })} aria-label={`Nama kursi ${i + 1}`} placeholder="Nama peran, mis. Pixel artist" className="h-10 flex-1 rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[14px] font-semibold outline-none focus:border-accent" />
+                      <input value={s.title} onChange={(e) => patch(i, { title: e.target.value.slice(0, 28) })} aria-label={`Nama kursi ${i + 1}`} placeholder="Nama peran, mis. Pixel artist" className="h-10 flex-1 rounded-sm border border-line bg-surface px-3 text-[14px] font-semibold outline-none focus:border-accent" />
                       <button type="button" onClick={() => setSeats((l) => l.filter((_, j) => j !== i))} aria-label={`Hapus kursi ${s.title || i + 1}`} className="rounded-full p-2 text-muted hover:bg-surface hover:text-danger"><Trash2 className="h-4 w-4" /></button>
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Craft">
@@ -135,7 +135,7 @@ export function BukaCrew() {
                       {COMMIT.map((c) => (
                         <button key={c} type="button" aria-pressed={s.commitment === c} onClick={() => patch(i, { commitment: c })} className={cn("rounded-full px-2.5 py-1 text-[12px] font-medium", s.commitment === c ? "bg-accent text-on-accent" : "bg-surface text-muted")}>{c}</button>
                       ))}
-                      <label className="ml-auto flex items-center gap-1.5 text-[12.5px] font-semibold text-success">
+                      <label className="ml-auto flex items-center gap-1.5 text-[12px] font-semibold text-success">
                         <input type="checkbox" checked={s.beginnerFriendly} onChange={(e) => patch(i, { beginnerFriendly: e.target.checked })} className="accent-[var(--success)]" /> Ramah pemula
                       </label>
                     </div>
@@ -156,22 +156,22 @@ export function BukaCrew() {
               Minta Zavai menyusunkan
             </Button>
           </div>
-          {!user && <p className="text-[12.5px] text-muted">Kamu akan diminta masuk dulu. Rancanganmu tetap di sini.</p>}
+          {!user && <p className="text-[12px] text-muted">Kamu akan diminta masuk dulu. Rancanganmu tetap di sini.</p>}
         </form>
 
         <aside className="lg:sticky lg:top-20 lg:h-fit">
-          <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="flex items-center gap-3 border-b border-line p-4">
               <Panji title={preview.title} />
               <div className="min-w-0">
                 <p className="truncate font-display text-[1.4rem] leading-tight">{preview.title}</p>
-                <p className="truncate text-[12.5px] text-muted">{nature} · {preview.deadline} · {preview.crafts.map((c) => CRAFT_LABEL[c]).join(" × ")}</p>
+                <p className="truncate text-[12px] text-muted">{nature} · {preview.deadline} · {preview.crafts.map((c) => CRAFT_LABEL[c]).join(" × ")}</p>
               </div>
             </div>
             <div className="bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_14%,var(--surface)),var(--surface-sunken))] p-4">
               <MejaBundar crew={preview} seats={seatsOf(preview)} />
             </div>
-            <p className="p-4 text-[13.5px] text-muted">{goal || "Tujuan proyekmu tampil di sini. Pendek lebih baik."}</p>
+            <p className="p-4 text-[13px] text-muted">{goal || "Tujuan proyekmu tampil di sini. Pendek lebih baik."}</p>
           </div>
           <p className="mt-2 text-center text-[12px] text-faint">Pratinjau meja bundar: begini Crew-mu terlihat oleh kreator lain.</p>
         </aside>
@@ -180,7 +180,7 @@ export function BukaCrew() {
       <AnimatePresence>
         {raised && (
           <motion.div className="fixed inset-0 z-[90] flex items-center justify-center bg-[var(--scrim)] p-6 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div className="w-full max-w-md rounded-[var(--radius-xl)] border border-line bg-surface p-6 text-center shadow-lg" initial={{ y: 30, scale: 0.96 }} animate={{ y: 0, scale: 1 }}>
+            <motion.div className="w-full max-w-md rounded-xl border border-line bg-surface p-6 text-center shadow-lg" initial={{ y: 30, scale: 0.96 }} animate={{ y: 0, scale: 1 }}>
               <div className="relative mx-auto h-44 w-40">
                 <span className="absolute bottom-0 left-6 h-full w-1.5 rounded-full bg-ink/70" />
                 <motion.div className="absolute left-7" initial={{ top: "78%" }} animate={{ top: "4%" }} transition={{ duration: 1.4, ease: [0.3, 0, 0, 1] }}>

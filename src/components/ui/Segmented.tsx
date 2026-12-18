@@ -22,7 +22,7 @@ export function Segmented<T extends string>({
 }) {
   const id = useId();
   return (
-    <div role="tablist" aria-label={label} className={cn("inline-flex rounded-full bg-tint p-1", className)}>
+    <div role="tablist" aria-label={label} className={cn("inline-flex rounded-full bg-tint p-[3px]", className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -33,8 +33,8 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative rounded-full font-semibold transition-colors duration-200",
-              size === "md" ? "h-9 px-4 text-[13.5px]" : "h-8 px-3 text-[12.5px]",
+              "relative shrink-0 whitespace-nowrap rounded-full font-semibold transition-colors duration-200",
+              size === "md" ? "h-8 px-3.5 text-[13px]" : "h-7 px-3 text-[12px]",
               active ? "text-ink" : "text-muted hover:text-ink",
             )}
           >

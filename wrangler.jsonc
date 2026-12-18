@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "avagenc-zavora",
+  "name": "zavora-web",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-04",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -8,17 +8,96 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // Satu Durable Object per ruang Studio Hours (daftar orang dan obrolan, hanya di memori).
+  // Revalidasi ISR memanggil worker ini sendiri.
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "zavora-web" }],
+  "r2_buckets": [
+    // Cache Next (halaman ISR + unstable_cache). Buat sekali: npx wrangler r2 bucket create zavora-next-cache
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "zavora-next-cache" },
+    // Media karya (turunan bertanda tangan, lihat src/lib/media). Buat sekali: npx wrangler r2 bucket create zavora-media
+    { "binding": "MEDIA", "bucket_name": "zavora-media" }
+  ],
   "durable_objects": {
-    "bindings": [{ "name": "STUDIO_ROOM", "class_name": "StudioRoom" }]
+    "bindings": [
+      // Satu Durable Object per ruang Studio Hours (WebSocket Hibernation, lihat worker/index.ts).
+      { "name": "STUDIO_ROOM", "class_name": "StudioRoom" },
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["StudioRoom"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["StudioRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"] }
+  ],
+  // Batas per menit yang berlaku untuk semua isolate (src/lib/ratelimit.ts). Gratis di Workers Paid.
+  // namespace_id cukup unik per akun; batas per jam dihitung dari database.
+  "ratelimits": [
+    { "name": "RL_ACT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_COMMENT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_AUTH", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_AI", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // Tiap jam: bangunkan Lambda zavora-jobs (tugas harian + jaring pengaman antrean).
+  // 03.00 WIB (20 UTC) juga purge_expired(). Lihat worker/index.ts → scheduled.
+  "triggers": { "crons": ["0 * * * *"] },
   "observability": {
-    "enabled": true
+    "enabled": true,
+    // Turunkan ke 0.1–0.2 bila volume log terlalu besar (lihat deployment/runbook/cloudflare.md §11).
+    "head_sampling_rate": 1
+  },
+  // Variabel non-rahasia. Rahasia lewat `wrangler secret put` (daftar: deployment/03-kontrak-web-aws.md §7):
+  //   NEON_DB_URL, AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, TURNSTILE_SECRET_KEY,
+  //   AWS_UPLOAD_ACCESS_KEY_ID, AWS_UPLOAD_SECRET_ACCESS_KEY (presigned POST + Invoke zavora-jobs), MEDIA_WEBHOOK_SECRET,
+  //   SEARCH_API_KEY, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, OTP_API_KEY, OTP_API_SECRET,
+  //   OPENROUTER_API_KEY (Zavai), OPENAI_API_KEY (Asisten Kritik).
+  // Fitur AWS baru menyala bila secret pasangannya juga ada (situs tetap jalan tanpa itu):
+  //   S3_ORIGINALS_BUCKET + JOBS_LAMBDA_NAME → AWS_UPLOAD_ACCESS_KEY_ID/SECRET
+  //   SEARCH_URL → SEARCH_API_KEY (+ CF_ACCESS_CLIENT_ID/SECRET)
+  // Bucket & Lambda di akun AWS 185402189486 (aws-backend/aws_deploy.md).
+  "vars": {
+    "APP_URL": "https://zavora.id",
+    "EMAIL_FROM": "Zavora <masuk@zavora.id>",
+    "AWS_REGION": "ap-southeast-1",
+    "S3_ORIGINALS_BUCKET": "zavora-originals-185402189486",
+    "JOBS_LAMBDA_NAME": "zavora-jobs:live",
+    "SEARCH_URL": "https://search-int.zavora.id",
+    "OTP_PROVIDER": "off"
+  },
+
+  "env": {
+    // Worker staging (rencana P0-7): Neon branch `staging`, bucket R2 terpisah, Durable Object sendiri.
+    // Deploy: pnpm exec opennextjs-cloudflare build && pnpm run cf:deploy:staging
+    // Rahasia: npx wrangler secret put <NAMA> --env staging
+    "staging": {
+      "name": "zavora-web-staging",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "zavora-web-staging" }],
+      "r2_buckets": [
+        { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "zavora-next-cache-staging" },
+        { "binding": "MEDIA", "bucket_name": "zavora-media-staging" }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "STUDIO_ROOM", "class_name": "StudioRoom" },
+          { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+          { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+        ]
+      },
+      "ratelimits": [
+        { "name": "RL_ACT", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_COMMENT", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_AUTH", "namespace_id": "2003", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_AI", "namespace_id": "2004", "simple": { "limit": 10, "period": 60 } }
+      ],
+      "triggers": { "crons": ["0 * * * *"] },
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "vars": {
+        "APP_URL": "https://staging.zavora.id",
+        "EMAIL_FROM": "Zavora Staging <masuk@zavora.id>",
+        "AWS_REGION": "ap-southeast-1",
+        "S3_ORIGINALS_BUCKET": "",
+        "JOBS_LAMBDA_NAME": "",
+        "SEARCH_URL": "",
+        "OTP_PROVIDER": "off"
+      }
+    }
   }
-  // Opsional, untuk Jev dengan LLM (tanpa kunci, Jev memakai jalur cepat lokal):
-  //   npx wrangler secret put OPENROUTER_API_KEY
-  // Opsional, untuk Asisten Kritik (tanpa kunci, penanda kalimat kabur lokal tetap jalan):
-  //   npx wrangler secret put OPENAI_API_KEY
-  // Variabel non-rahasia JEV_MODEL_FAST / JEV_MODEL_FALLBACK bisa ditambah di "vars".
 }

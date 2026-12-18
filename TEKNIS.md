@@ -33,19 +33,138 @@ JEV_MODEL_FALLBACK=...
 
 `/tentang` merangkum apa yang nyata, apa yang disimulasikan, dan apa yang sengaja belum dibangun.
 
+## Database (Neon), login, dan cache
+
+### Menyiapkan database
+
+```bash
+# .env: NEON_DB_URL (URL "-pooler"), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_SECRET
+pnpm db:schema                                             # buat tabel lewat psql (aman diulang)
+pnpm db:seed                                               # suntik katalog showcase (aman diulang)
+```
+
+Skema ada di `db/schema.sql`. Prinsipnya:
+- **Hitungan disimpan di kolom** dan dijaga trigger (`bump_counter`), jadi feed tidak pernah menjalankan `COUNT(*)`.
+- **Paginasi keyset** memakai `(published_at, id)`.
+- **Spektrum Rasa disimpan sebagai `vector(12)`** (pgvector + indeks HNSW), sehingga Titik Silang bisa dihitung di database (`similarKarya`).
+- **`phash bit(64)` dan `sha256`** di `media_assets` dipakai untuk deteksi unggah ulang.
+
+Tanpa `NEON_DB_URL` aplikasi tetap berjalan dengan katalog seed (mode showcase). Setiap query lewat `withDb` dan jatuh ke cadangan bila database gagal.
+
+### Login
+
+| Mode | Kapan | Perilaku |
+|---|---|---|
+| `live` | `NEON_DB_URL` + `GOOGLE_CLIENT_ID/SECRET` terisi | Masuk lewat **Google OAuth** (authorization code + PKCE, `src/lib/auth/google.ts`) atau **kode 6 digit ke email** (Gmail atau email lain; `api/auth/email`). Sesi tersimpan di cookie httpOnly `zv_session` selama 30 hari dan diperpanjang otomatis. Database hanya menyimpan sha256 dari tokennya. |
+| `demo` | kredensial kosong, atau `ZAVORA_AUTH=demo` (selalu di E2E) | Semua cara masuk menjadi akun Zavora Demo, dan state disimpan di localStorage. |
+
+**Google Cloud Console → Credentials → OAuth client → Authorized redirect URIs:**
+- `http://localhost:3000/api/auth/google/callback`
+- `https://zavora.id/api/auth/google/callback` (domain produksi)
+
+**Email:** isi `RESEND_API_KEY` dan `EMAIL_FROM` (domain terverifikasi di Resend). Tanpa itu, kode login ditulis ke log server. Di luar produksi, kode juga ditampilkan di soft-gate.
+
+Pengguna baru diarahkan ke `/kenalan`. Niat yang tertunda (apresiasi, ikuti, dll.) disimpan di sessionStorage, lalu dijalankan setelah kembali dari Google (`AuthSync`).
+
+### Alur data klien ↔ server
+
+- **State pribadi:** store `useSession` adalah cermin optimistis. Aksi langsung tampil, lalu `push()` mengirimnya ke `/api/v1/actions` (apresiasi, rak, ikuti, gabung Ruang, ikut Trend, aku-juga-mau) atau ke `/api/v1/karya/[id]/comments`. Bila server menolak, perubahan dibatalkan dan toast muncul.
+- **Katalog:** katalog seed tetap dibundel untuk komponen yang membacanya secara sinkron. Karya dan profil yang hanya ada di database didaftarkan ke `lib/data/registry.ts` oleh halaman server (`RegisterData`), sehingga `getKarya`/`findCreator` ikut menemukannya.
+
+### Cache (pola media sosial: baca ≫ tulis)
+
+| Lapisan | Isi | Invalidasi |
+|---|---|---|
+| L1 memo per isolate (`lib/db/cache.ts`) | Hasil query 10–15 detik. Request bersamaan berbagi satu promise. | `invalidate()` |
+| L2 Next data cache (`unstable_cache`) | Karya, profil, feed terbaru, Titik Silang, dengan tag `karya:id`, `user:handle`, `feed`. Di Cloudflare disimpan di R2, dengan Cache API regional di depannya. | `revalidateTag` setelah tulis. Pakai "max" (stale-while-revalidate), atau `expire: 0` untuk data milik penulisnya sendiri. |
+| ISR halaman | `/k/[id]` 300 dtk, `/u/[handle]` 120 dtk, `/beranda` 60 dtk | ikut tag di atas |
+| HTTP | Media bertanda tangan `max-age=3600, immutable`. Daftar komentar `s-maxage=30, stale-while-revalidate=300`. Data pribadi `private, no-store`. | URL berganti tiap jam |
+| Database | Kolom hitungan, indeks parsial untuk feed, HNSW untuk Rasa | trigger |
+
+URL media bertanda tangan dibuat **setelah** cache dibaca. Cache hanya menyimpan kunci objek, jadi data basi tidak pernah membawa URL yang sudah kedaluwarsa.
+
+### Media
+
+Dua jalur, dipilih otomatis:
+
+- **Produksi (`S3_ORIGINALS_BUCKET` diisi):** `/api/v1/upload/init` memberi presigned POST, browser mengunggah berkas asli langsung ke S3, Lambda `aws-backend/media-processor` membuat turunan (WebP 1600/960/480, kartu OG, video 720p + HLS, AAC 128 kbps + HLS) dengan tanda air dan menulisnya ke R2, lalu memanggil webhook `/api/internal/media`. Karya boleh ditayangkan sebelum media siap (`status='processing'`) dan otomatis `published` saat webhook tiba. Kontrak lengkap: [deployment/03-kontrak-web-aws.md](../deployment/03-kontrak-web-aws.md).
+- **Lokal tanpa AWS:** turunan dibuat di browser (`features/composer/process.ts`) dan diunggah ke `/api/v1/upload`.
+
+Semuanya dilayani lewat `/api/media/*` dengan URL bertanda tangan (satu operasi R2, Cache API di PoP). Uji pipeline produksi secara lokal (Docker): [deployment/local](../deployment/local/README.md). Lapisan perlindungan lengkap ada di [docs/PERLINDUNGAN-KONTEN.md](./docs/PERLINDUNGAN-KONTEN.md).
+
+## @handle, halaman tautan, dan multi-galaksi (migrasi 002)
+
+### @handle (pola Meta/Instagram)
+
+`users.id` (uuid) adalah identitas permanen dan dipakai semua relasi (ikuti, karya, anggota Ruang, planet). `handle` hanyalah alias publik: unik tanpa beda huruf besar/kecil, 3–30 karakter `a-z 0-9 . _`, tidak diawali/diakhiri titik atau garis bawah, tanpa `..`.
+
+| Aturan | Di mana |
+|---|---|
+| Bentuk & nama terlarang (rute, merek, "admin", "zavora_official", …) | `src/lib/core/handle.ts` (klien + server) dan tabel `reserved_handles` |
+| Maks 2× ganti per 14 hari | `handle_changes` |
+| @ lama ditahan 14 hari untuk pemiliknya; `/@lama` dialihkan (307) ke @ baru; lalu dilepas | `handle_history`, `purge_expired()` |
+| Ganti atomik (cek + update dalam satu transaksi) | fungsi SQL `change_handle()` |
+
+API: `GET /api/v1/handle?h=` (cek + saran + jatah), `POST /api/v1/handle`. UI: `/pengaturan`. Setelah ganti, tag cache handle lama/baru, feed, karya milik akun, dan planet tempat ia jadi asteroid ditandai basi. Pengalihan sengaja 307 (bukan 308) karena handle lama bisa menjadi milik orang lain setelah masa tahan.
+
+### Halaman tautan (link-in-bio)
+
+Satu akun boleh punya ≤ 5 halaman (`link_pages`, ≤ 30 item per halaman di `link_items`): tautan http(s), karya sendiri, atau judul bagian. Tepat satu halaman utama (indeks unik parsial).
+
+- `zavora.id/@raka`: profil utama; halaman utama tampil paling atas sebagai landing.
+- `zavora.id/@raka/komisi`: halaman mandiri yang ringan (tanpa app shell, tema sendiri) untuk ditaruh di bio Instagram/TikTok/YouTube. Rewrite `/@:handle/:page` → `/u/[handle]/[page]`.
+
+Tautan langsung ke tujuannya (bukan lewat pengalih, jadi bukan open redirect); kunjungan dan klik dihitung lewat `sendBeacon` ke `/api/v1/links/hit`. Hanya `http(s)` yang lolos (`safeLinkUrl`, juga dicek constraint database). Editor: `/pengaturan/tautan`.
+
+### Multi-galaksi
+
+| Konsep | Isi | Tabel |
+|---|---|---|
+| Galaksi | tema yang dikurasi tim kreatif (`draft` / `live` / `archived`, jendela tayang opsional) | `galaxies` |
+| Planet | komunitas (Ruang) yang mendirikan planet di galaksi itu, dengan wujud sendiri (6 gaya permukaan, warna, cincin). Opsional. | `planets` |
+| Karya pilihan | ≤ 12 karya publik dari Ruang/anggotanya, mengorbit sebagai bulan | `planet_showcase` |
+| Asteroid | anggota Ruang yang memilih tampil (`ruang_members.galaxy_visible`), beserta ≤ 4 karya terbarunya | `ruang_members` |
+
+Isolasi antar-galaksi:
+- **Rute & bundel:** `/galaksi` hanya daftar 2D (tanpa Three.js). Tiap galaksi `/galaksi/<slug>` punya Canvas sendiri, dan modul temanya (`src/features/galaksi/themes/<id>.ts`) dimuat lewat `import()` terpisah, jadi efek khusus satu galaksi tidak ikut terunduh di galaksi lain.
+- **Data & cache:** satu query + tag per galaksi (`galaksi:<slug>`); asteroid per planet (`planet:<id>`) dimuat saat planet didekati lewat `/api/v1/galaksi/<slug>/planet/<id>` (publik, `s-maxage=60`). Menulis ke satu planet hanya menandai basi galaksi itu.
+- **Tata letak:** slot planet di spiral Vogel (`src/lib/galaksi/layout.ts`); planet lama tidak pernah berpindah saat planet baru datang. Batas 24 planet per galaksi (`max_planets`).
+
+Planet Management: `/ruang/<slug>/planet` (host Ruang; API `PUT/DELETE /api/v1/ruang/<slug>/planet`). Pilihan tampil sebagai asteroid: halaman yang sama atau `/pengaturan` (`PATCH /api/v1/galaksi/asteroid`). Galaksi baru dari tim kreatif cukup satu baris di `galaxies` + (bila temanya baru) satu modul tema dan entri di `themes/index.ts`; tema yang belum dikenal memakai tema bawaan.
+
+Mode showcase (tanpa database) memakai `src/lib/galaksi/catalog.ts` + `seed.ts`; planet dan pilihan asteroid akun demo disimpan di perangkat.
+
+**Urutan rilis:** `pnpm db:migrate` (002) **sebelum** deploy Worker baru, lalu `pnpm db:seed` untuk galaksi/planet awal. Pendaftaran akun baru sudah membaca `handle_history`/`reserved_handles`.
+
 ## Deploy ke Cloudflare Workers (OpenNext)
 
-Konfigurasi sudah ada di repo: `wrangler.jsonc` (worker `avagenc-zavora`, entri `worker/index.ts`, Durable Object `StudioRoom`) dan `open-next.config.ts`. Karena semua halaman diprerender, cache dibaca dari static assets, jadi tidak perlu R2 atau KV.
+Konfigurasi sudah ada di repo: `wrangler.jsonc` (worker `zavora-web`, entri `worker/index.ts`) dan `open-next.config.ts`. Sejak data dibaca dari Neon, cache Next perlu bisa ditulis: R2 (`NEXT_INC_CACHE_R2_BUCKET`) dengan cache regional, tag cache di Durable Object (`DOShardedTagCache`), dan antrean revalidasi (`DOQueueHandler`). Media karya disimpan di bucket R2 `MEDIA`. Cron tiap jam membangunkan Lambda `zavora-jobs`, dan pukul 03.00 WIB juga memanggil `purge_expired()`.
+
+**Panduan lengkap (push → otomatis live, secrets, migrasi otomatis): [docs/DEPLOY-CLOUDFLARE.md](./docs/DEPLOY-CLOUDFLARE.md).**
+
+Sekali sebelum deploy pertama:
+
+```bash
+npx wrangler r2 bucket create zavora-next-cache
+npx wrangler r2 bucket create zavora-media
+npx wrangler secret put NEON_DB_URL
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put AUTH_SECRET        # acak ≥ 32 karakter
+npx wrangler secret put RESEND_API_KEY     # opsional, login email
+```
+
+Di dashboard Cloudflare, aktifkan juga **AI Crawl Control** (blokir crawler AI) dan **Bot Fight Mode**.
 
 Pengaturan **Workers Builds** (Settings → Build):
 
 | Kolom | Nilai |
 |-------|-------|
-| Build command | `pnpm run cf:build` |
-| Deploy command | `pnpm run cf:deploy` |
+| Build command | `pnpm run build` (migrasi otomatis bila `MIGRATE_DB_URL` diisi, lalu OpenNext) |
+| Deploy command | `npx wrangler deploy` |
 | Root directory | `/` (root repo ini) |
 
-Bawaan Cloudflare (`pnpm run build` + `npx wrangler deploy`) juga jalan. Di Workers Builds (`WORKERS_CI=1`), `pnpm run build` menjalankan `opennextjs-cloudflare build` lewat `scripts/build.mjs`. Lokal, `pnpm build` tetap `next build` biasa. `wrangler deploy` mendeteksi OpenNext lalu mendelegasikan ke `opennextjs-cloudflare deploy`. Langkah deploy itu wajib karena menyalin 85 halaman prerender ke cache static assets. Tanpanya setiap halaman dirender ulang per request dan log penuh error `Failed to set to read-only cache`.
+`pnpm run cf:build` + `pnpm run cf:deploy` juga jalan, tetapi tanpa migrasi otomatis. Di Workers Builds (`WORKERS_CI=1`), `pnpm run build` menjalankan `opennextjs-cloudflare build` lewat `scripts/build.mjs`. Lokal, `pnpm build` tetap `next build` biasa. `wrangler deploy` mendeteksi OpenNext lalu mendelegasikan ke `opennextjs-cloudflare deploy`. Langkah deploy itu wajib karena menyalin 85 halaman prerender ke cache static assets. Tanpanya setiap halaman dirender ulang per request dan log penuh error `Failed to set to read-only cache`.
 
 Kalau build gagal dengan `Could not find compiled Open Next config`, berarti langkah build hanya menjalankan `next build` dan `.open-next/` belum dibuat.
 
@@ -136,4 +255,4 @@ Hasil terakhir (Chromium headless, build produksi):
 
 ## Yang disimulasikan
 
-Data seed (bukan unggahan Founding Creators), login di klien yang selalu menjadi akun Zavora Demo (antarmuka store sama dengan Supabase Auth), model AI berat (SigLIP/CLAP diganti vektor tersimpan + analisis sinyal di browser), dan pipeline import 3D (model glTF dikompres manual, ruangannya diukur dari denah). Pembayaran, DM, moderasi penuh, dan i18n sengaja belum dibangun.
+Data seed (bukan unggahan Founding Creators) tetap dibundel sebagai katalog, dan login demo tetap tersedia saat kredensial kosong. Model AI berat (SigLIP/CLAP diganti vektor tersimpan + analisis sinyal di browser), dan pipeline import 3D (model glTF dikompres manual, ruangannya diukur dari denah). Pembayaran, DM, moderasi penuh, dan i18n sengaja belum dibangun.

@@ -117,7 +117,8 @@ test.describe("engine Buku", () => {
 test.describe("engine Dunia (kontrol manual, tanpa Zavai) @3d", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/imersif/dunia/rumah-dago");
-    await expect(page.locator("canvas")).toBeVisible({ timeout: 30_000 });
+    // Tombol orb Zavai juga memakai canvas; yang diuji adalah adegan rumah.
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 30_000 });
   });
 
   test("slider matahari mengubah jam", async ({ page }) => {

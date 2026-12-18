@@ -81,3 +81,42 @@ describe("siklus bersama", () => {
     expect(sharedCycle(SHARED_FOCUS_MS + SHARED_BREAK_MS)).toMatchObject({ phase: "fokus", left: 1500 });
   });
 });
+
+describe("ruang Studio Hours · WebSocket", () => {
+  it("peserta WebSocket (di luar RoomState) ikut terlihat, tanpa duplikat", () => {
+    const ws = [peer("w")];
+    const room = new RoomState(() => ws);
+    const reply = room.beat(beat("a"), 1000);
+    expect(reply.peers.map((p) => p.name).sort()).toEqual(["a", "w"]);
+    expect(room.beat(beat("w"), 2000).peers.filter((p) => p.name === "w")).toHaveLength(1);
+  });
+
+  it("version hanya naik saat ada yang perlu disiarkan", () => {
+    const room = new RoomState();
+    room.beat(beat("a"), 0);
+    const v = room.version;
+    room.beat(beat("a"), 4000);
+    expect(room.version).toBe(v);
+    room.beat(beat("a", {}, "istirahat"), 8000);
+    expect(room.version).toBe(v + 1);
+    room.act(peer("a", "istirahat"), { say: "halo" }, 9000, 0);
+    expect(room.version).toBe(v + 2);
+  });
+
+  it("kejadian bertahan lewat snapshot/restore (DO bangun dari hibernasi)", () => {
+    const a = new RoomState();
+    a.act(peer("a", "istirahat"), { say: "halo" }, 1000, 0);
+    const b = new RoomState();
+    b.restore(a.snapshot());
+    const r = b.reply(0, 2000);
+    expect(r.seq).toBe(1);
+    expect(r.events[0]).toMatchObject({ kind: "obrol", text: "halo" });
+  });
+
+  it("jeda minimum antar-aksi berlaku untuk jalur WebSocket juga", () => {
+    const room = new RoomState();
+    const t = room.act(peer("a", "istirahat"), { say: "satu" }, 1000, 0);
+    expect(room.act(peer("a", "istirahat"), { say: "dua" }, 1200, t)).toBe(t);
+    expect(room.snapshot().events).toHaveLength(1);
+  });
+});

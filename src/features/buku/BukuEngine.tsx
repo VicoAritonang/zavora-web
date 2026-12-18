@@ -7,12 +7,12 @@ import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Columns2, Keyboard, Lay
 import { Artwork } from "@/components/art/Artwork";
 import { ComicPage } from "@/components/art/Comic";
 import { Avatar } from "@/components/ui/primitives";
-import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
+import { findCreator } from "@/lib/data/creators";
 import type { Karya } from "@/lib/core/types";
 import { useJevContext, type BukuHandlers } from "@/features/jev/store";
 import { useAuthAction } from "@/lib/stores/intent";
 import { usePlayer } from "@/lib/stores/player";
-import { useSession } from "@/lib/stores/session";
+import { useSession, useMyHandle } from "@/lib/stores/session";
 import { cn, prefersReducedMotion } from "@/lib/utils";
 import { readProgress, saveProgress } from "./progress";
 
@@ -484,14 +484,14 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
           <p className="truncate text-[12px] text-white/45">@{k.owner} · {book.cover} · {N} halaman</p>
         </div>
         {musicNow && (
-          <button type="button" onClick={() => toggleMusic()} aria-label={musicOn ? `Jeda musik ${musicNow.title}` : `Putar musik ${musicNow.title}`} title="Musik (M)" className="ml-auto hidden h-9 max-w-[200px] items-center gap-2 rounded-full bg-white/5 px-3 text-[12.5px] font-medium text-white/80 hover:bg-white/10 md:inline-flex">
+          <button type="button" onClick={() => toggleMusic()} aria-label={musicOn ? `Jeda musik ${musicNow.title}` : `Putar musik ${musicNow.title}`} title="Musik (M)" className="ml-auto hidden h-9 max-w-[200px] items-center gap-2 rounded-full bg-white/5 px-3 text-[12px] font-medium text-white/80 hover:bg-white/10 md:inline-flex">
             {musicOn ? <Pause className="h-3.5 w-3.5 shrink-0 fill-current" /> : <Music2 className="h-3.5 w-3.5 shrink-0" />}
             <span className="truncate">{musicNow.title}</span>
           </button>
         )}
         <div role="radiogroup" aria-label="Mode baca" onKeyDown={onModeKey} className={cn("flex items-center gap-1 rounded-full bg-white/5 p-1", !musicNow && "ml-auto", musicNow && "ml-auto md:ml-0")}>
           {MODES.map(([m, Icon, label], i) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} aria-label={label} tabIndex={mode === m ? 0 : -1} onClick={() => switchMode(m)} title={`${label} (${i + 1})`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold transition-colors", mode === m ? "bg-white text-night" : "text-white/70 hover:text-white")}>
+            <button key={m} type="button" role="radio" aria-checked={mode === m} aria-label={label} tabIndex={mode === m ? 0 : -1} onClick={() => switchMode(m)} title={`${label} (${i + 1})`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold transition-colors", mode === m ? "bg-white text-night" : "text-white/70 hover:text-white")}>
               <Icon className="h-4 w-4" /> <span className="hidden md:inline">{label}</span>
             </button>
           ))}
@@ -672,7 +672,7 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
           <nav aria-label="Bab" className="mx-auto mb-1 hidden h-6 max-w-3xl pr-20 sm:block">
             <div className="relative h-full">
               {book.chapters.map((c, i) => (
-                <button key={c.title} type="button" onClick={() => jumpToPage(c.start)} aria-label={c.title} aria-current={i === chapterIdx ? "true" : undefined} className={cn("absolute top-0 -translate-x-1/2 rounded-full px-2 py-0.5 text-[11.5px] font-semibold transition-colors first:translate-x-0", i === chapterIdx ? "text-lavender" : "text-white/45 hover:text-white")} style={{ left: `${(c.start / N) * 100}%` }}>
+                <button key={c.title} type="button" onClick={() => jumpToPage(c.start)} aria-label={c.title} aria-current={i === chapterIdx ? "true" : undefined} className={cn("absolute top-0 -translate-x-1/2 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors first:translate-x-0", i === chapterIdx ? "text-lavender" : "text-white/45 hover:text-white")} style={{ left: `${(c.start / N) * 100}%` }}>
                   Bab {i + 1}
                 </button>
               ))}
@@ -698,7 +698,7 @@ export function BukuEngine({ karya: k }: { karya: Karya }) {
           />
           <span className="tabular w-16 text-right font-mono text-[13px] text-white/70">{pageNow}/{N}</span>
         </div>
-        <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between text-[12.5px] text-white/55">
+        <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between text-[12px] text-white/55">
           <button type="button" onClick={() => setDrawer(true)} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-white/10 hover:text-white">
             <MessageSquare className="h-4 w-4" /> {comments.length} komentar di halaman ini
           </button>
@@ -795,17 +795,17 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
   useDialogFocus(ref);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-4" onClick={onClose}>
-      <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="Pintasan keyboard" initial={{ y: 12, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} onClick={(e) => e.stopPropagation()} className="max-h-full w-full max-w-md overflow-y-auto rounded-[24px] border border-white/10 bg-[#141026] p-6">
+      <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="Pintasan keyboard" initial={{ y: 12, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} onClick={(e) => e.stopPropagation()} className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-white/10 bg-[#141026] p-5">
         <div className="flex items-center justify-between">
           <p className="text-[16px] font-semibold">Pintasan keyboard</p>
           <button type="button" onClick={onClose} aria-label="Tutup" className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
         <dl className="mt-4 divide-y divide-white/10">
           {SHORTCUTS.map(([keys, what]) => (
-            <div key={what + keys[0]} className="flex items-center justify-between gap-4 py-2 text-[13.5px]">
+            <div key={what + keys[0]} className="flex items-center justify-between gap-4 py-2 text-[13px]">
               <dt className="text-white/75">{what}</dt>
               <dd className="flex shrink-0 gap-1">
-                {keys.map((key) => <kbd key={key} className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-white/20 bg-white/5 px-1.5 font-mono text-[11.5px]">{key}</kbd>)}
+                {keys.map((key) => <kbd key={key} className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-white/20 bg-white/5 px-1.5 font-mono text-[11px]">{key}</kbd>)}
               </dd>
             </div>
           ))}
@@ -821,6 +821,7 @@ function CommentDrawer({ page, comments, onClose, karya: k }: { page: number; co
   const run = useAuthAction();
   const user = useSession((s) => s.user);
   const ref = useRef<HTMLElement>(null);
+  const me = useMyHandle();
   useDialogFocus(ref);
   return (
     <motion.aside ref={ref} role="dialog" aria-modal="true" aria-label={`Komentar halaman ${page}`} initial={{ x: 380 }} animate={{ x: 0 }} exit={{ x: 380 }} transition={{ type: "spring", stiffness: 320, damping: 34 }} className="absolute inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l border-white/10 bg-[#120d22]">
@@ -830,7 +831,7 @@ function CommentDrawer({ page, comments, onClose, karya: k }: { page: number; co
       </div>
       <ul className="flex-1 space-y-4 overflow-y-auto px-5">
         {comments.length === 0 && mine.length === 0 && <li className="text-[14px] text-white/50">Belum ada komentar di halaman ini. Jadilah yang pertama, {findCreator(k.owner)?.name.split(" ")[0]} akan melihat persis halaman mana yang kamu maksud.</li>}
-        {[...comments, ...mine.map((b) => ({ author: DEMO_HANDLE, body: b }))].map((c, i) => (
+        {[...comments, ...mine.map((b) => ({ author: me, body: b }))].map((c, i) => (
           <li key={i} className="flex gap-3">
             <Avatar handle={c.author} size={30} />
             <div>

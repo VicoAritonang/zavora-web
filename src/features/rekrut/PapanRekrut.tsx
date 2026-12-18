@@ -48,8 +48,8 @@ function LiveTable() {
 function KursiCard({ crew }: { crew: Crew }) {
   const open = crew.roles.filter((r) => !r.filledBy);
   return (
-    <Spotlight hue={findCreator(crew.owner)?.hue} className="h-full rounded-[var(--radius-lg)] bg-surface transition-transform duration-300 hover:-translate-y-0.5">
-      <Link href={`/crew/${crew.slug}`} className="grid h-full grid-cols-[140px_1fr] items-center gap-4 rounded-[var(--radius-lg)] border border-line p-4 transition-shadow hover:shadow-md sm:grid-cols-[170px_1fr]">
+    <Spotlight hue={findCreator(crew.owner)?.hue} className="h-full rounded-lg bg-surface transition-transform duration-300 hover:-translate-y-0.5">
+      <Link href={`/crew/${crew.slug}`} className="grid h-full grid-cols-[140px_1fr] items-center gap-4 rounded-lg border border-line p-4 transition-shadow hover:shadow-md sm:grid-cols-[170px_1fr]">
         <MejaBundar crew={crew} seats={seatsOf(crew)} compact hue={findCreator(crew.owner)?.hue} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -60,7 +60,7 @@ function KursiCard({ crew }: { crew: Crew }) {
           <p className="mt-1 line-clamp-2 text-[13px] text-muted">{crew.goal}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {open.map((r) => (
-              <span key={r.id} className="rounded-full border border-dashed border-accent/60 px-2 py-0.5 text-[11.5px] font-semibold text-accent">+ {r.title}</span>
+              <span key={r.id} className="rounded-full border border-dashed border-accent/60 px-2 py-0.5 text-[11px] font-semibold text-accent">+ {r.title}</span>
             ))}
           </div>
         </div>
@@ -91,15 +91,15 @@ export function PapanRekrut() {
               ["✉", "Kirim kartu", "Karya + alamat, disegel."],
               ["🤝", "Duduk di meja", "Ketua menerima, tim lengkap."],
             ].map(([g, t, b]) => (
-              <li key={t} className="rounded-2xl bg-sunken p-3.5">
+              <li key={t} className="rounded-md bg-sunken p-3.5">
                 <span aria-hidden className="text-[18px]">{g}</span>
-                <p className="mt-1 text-[13.5px] font-semibold">{t}</p>
-                <p className="text-[12.5px] text-muted">{b}</p>
+                <p className="mt-1 text-[13px] font-semibold">{t}</p>
+                <p className="text-[12px] text-muted">{b}</p>
               </li>
             ))}
           </ol>
         </div>
-        <div className="rounded-[var(--radius-xl)] border border-line bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_16%,var(--surface)),var(--surface-sunken))] p-5">
+        <div className="rounded-xl border border-line bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_16%,var(--surface)),var(--surface-sunken))] p-5">
           <LiveTable />
         </div>
       </section>
@@ -110,7 +110,7 @@ export function PapanRekrut() {
             <p className="eyebrow text-muted">Kursi kosong minggu ini</p>
             <h2 className="mt-2 heading-2">Crew yang sedang mengumpulkan tim</h2>
           </div>
-          <Link href="/crew" className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-accent">Semua Crew <ArrowRight className="h-3.5 w-3.5" /></Link>
+          <Link href="/crew" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent">Semua Crew <ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
         <Stagger className="mt-5 grid gap-4 md:grid-cols-2">
           {recruiting.map((c) => (
@@ -134,9 +134,9 @@ export function PapanRekrut() {
             ))}
           </Stagger>
         </FeedProvider>
-        <div className="mt-8 flex items-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-line-strong p-4">
+        <div className="mt-8 flex items-center gap-3 rounded-lg border border-dashed border-line-strong p-4">
           <AvatarStack handles={recruiting.flatMap((c) => c.roles.filter((r) => r.filledBy).map((r) => r.filledBy!)).slice(0, 5)} />
-          <p className="flex-1 text-[13.5px] text-muted">{recruiting.length} Crew dan {peluang.length} tim berbayar membuka kursi. {crews.flatMap((c) => c.crafts).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4).map((c) => CRAFT_LABEL[c]).join(", ")}, dan lainnya.</p>
+          <p className="flex-1 text-[13px] text-muted">{recruiting.length} Crew dan {peluang.length} tim berbayar membuka kursi. {crews.flatMap((c) => c.crafts).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4).map((c) => CRAFT_LABEL[c]).join(", ")}, dan lainnya.</p>
         </div>
       </section>
     </div>

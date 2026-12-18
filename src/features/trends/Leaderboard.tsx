@@ -138,11 +138,11 @@ export function Podium({ jam, skin, rows, awards }: { jam: Jam; skin: Skin; rows
                 {place === 1 && <Crown className="absolute left-2 top-2 h-5 w-5 text-[#ffd56b] drop-shadow" />}
               </Link>
               <p className="mt-2 w-full truncate text-[13px] font-semibold">{r.karya.title}</p>
-              <p className="flex w-full items-center justify-center gap-1.5 truncate text-[11.5px] text-white/60">
+              <p className="flex w-full items-center justify-center gap-1.5 truncate text-[11px] text-white/60">
                 <Avatar handle={r.karya.owner} size={16} /> {findCreator(r.karya.owner)?.name}
               </p>
               {done && awards?.get(r.karya.id)?.filter((a) => !a.startsWith("juara")).map((a) => (
-                <span key={a} className="mt-1 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--trend-accent)]">{AWARD_LABEL[a]}</span>
+                <span key={a} className="mt-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--trend-accent)]">{AWARD_LABEL[a]}</span>
               ))}
               <div className={cn("mt-2 flex w-full flex-col items-center justify-start rounded-t-xl border-x border-t border-white/10 pt-2", heights[i])} style={{ background: `linear-gradient(180deg, ${skin.accent}33, transparent)` }}>
                 <span className="font-display text-3xl font-light leading-none">{place}</span>
@@ -163,19 +163,19 @@ export function RankList({ jam, rows, last, awards, limit = 10 }: { jam: Jam; ro
     <LayoutGroup id={`list-${jam.slug}`}>
       <ol className="space-y-2" start={4}>
         {rows.slice(3, limit).map((r) => (
-          <motion.li layout key={r.karya.id} transition={{ type: "spring", stiffness: 300, damping: 30 }} className="relative flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 pr-3">
+          <motion.li layout key={r.karya.id} transition={{ type: "spring", stiffness: 300, damping: 30 }} className="relative flex items-center gap-3 rounded-md border border-white/10 bg-white/[0.04] p-2.5 pr-3">
             <span className="tabular w-7 shrink-0 text-center font-display text-xl font-light text-white/70">{r.rank}</span>
             <Link href={`/k/${r.karya.id}`} className="h-11 w-11 shrink-0 overflow-hidden rounded-lg">
               <KaryaArt karya={r.karya} ratio={1} fit="cover" sizes="44px" className="h-full w-full" grain={false} />
             </Link>
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 truncate text-[13.5px] font-semibold">
+              <p className="flex items-center gap-2 truncate text-[13px] font-semibold">
                 <span className="truncate">{r.karya.title}</span>
                 {awards?.get(r.karya.id)?.map((a) => (
                   <span key={a} className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--trend-accent)]">{AWARD_LABEL[a]}</span>
                 ))}
               </p>
-              <p className="tabular truncate text-[11.5px] text-white/55">
+              <p className="tabular truncate text-[11px] text-white/55">
                 {findCreator(r.karya.owner)?.name} · <Heart className="inline h-3 w-3" /> {formatCount(r.stats.likes)} · <Sparkles className="inline h-3 w-3" /> {formatCount(r.attraction)}
               </p>
               <ScoreBar r={r} />
@@ -196,14 +196,14 @@ export function LeaderStrip({ rows, last }: { rows: Ranked[]; last: { id: string
     <LayoutGroup id="leader-strip">
       <ol className="grid gap-2 sm:grid-cols-3">
         {rows.slice(0, 3).map((r) => (
-          <motion.li layout key={r.karya.id} className="relative flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-2.5 backdrop-blur">
+          <motion.li layout key={r.karya.id} className="relative flex items-center gap-3 rounded-md border border-white/15 bg-white/[0.07] p-2.5 backdrop-blur">
             <span className="font-display text-2xl font-light text-[var(--trend-accent)]">{r.rank}</span>
             <Link href={`/k/${r.karya.id}`} className="h-12 w-12 shrink-0 overflow-hidden rounded-lg">
               <KaryaArt karya={r.karya} ratio={1} fit="cover" sizes="48px" className="h-full w-full" grain={false} />
             </Link>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold">{r.karya.title}</p>
-              <p className="tabular text-[11.5px] text-white/60">{r.score} poin</p>
+              <p className="tabular text-[11px] text-white/60">{r.score} poin</p>
               <ScoreBar r={r} />
             </div>
             <LikeButton r={r} small />

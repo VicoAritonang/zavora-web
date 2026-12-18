@@ -31,6 +31,19 @@ export function Avatar({
   const c = findCreator(handle);
   const hue = c?.hue ?? 262;
   const initial = (c?.name ?? handle).charAt(0).toUpperCase();
+  if (c?.avatar)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={c.avatar}
+        alt=""
+        width={size}
+        height={size}
+        referrerPolicy="no-referrer"
+        className={cn("shrink-0 rounded-full object-cover", ring && "ring-2 ring-surface", className)}
+        style={{ width: size, height: size, background: `hsl(${hue} 60% 80%)` }}
+      />
+    );
   return (
     <span
       className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full", ring && "ring-2 ring-surface", className)}
@@ -96,7 +109,7 @@ export function Chip({
   icon?: ReactNode;
 }) {
   const cls = cn(
-    "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-200",
+    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium transition-[background-color,border-color,color] duration-200",
     active ? "border-accent bg-tint text-accent-soft-fg" : "border-line bg-surface text-ink hover:border-line-strong",
     className,
   );
@@ -117,7 +130,7 @@ export function Chip({
 
 export function StatusChip({ status }: { status: Status }) {
   return (
-    <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-tint px-2.5 text-[12px] font-semibold text-accent-soft-fg">
+    <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-tint px-2.5 text-[11px] font-semibold text-accent-soft-fg">
       <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
       {STATUS_LABEL[status]}
     </span>
@@ -132,7 +145,7 @@ export function Pill({ children, tone = "tint", className }: { children: ReactNo
     danger: "bg-danger/12 text-danger",
     muted: "bg-sunken text-muted",
   };
-  return <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold", tones[tone], className)}>{children}</span>;
+  return <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold", tones[tone], className)}>{children}</span>;
 }
 
 export function Progress({ value, className, label }: { value: number; className?: string; label?: string }) {
@@ -151,7 +164,7 @@ export function Progress({ value, className, label }: { value: number; className
 }
 
 export function Card({ children, className, as: As = "div" }: { children: ReactNode; className?: string; as?: "div" | "article" | "section" | "aside" }) {
-  return <As className={cn("rounded-[var(--radius-lg)] border border-line bg-surface", className)}>{children}</As>;
+  return <As className={cn("rounded-lg border border-line bg-surface", className)}>{children}</As>;
 }
 
 export function SectionHeader({
@@ -178,7 +191,7 @@ export function SectionHeader({
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line bg-surface px-1.5 font-mono text-[10.5px] font-medium text-muted">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line bg-surface px-1.5 font-mono text-[11px] font-medium text-muted">
       {children}
     </kbd>
   );
@@ -186,7 +199,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-line-strong px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong px-6 py-10 text-center">
       <svg viewBox="0 0 100 100" className="h-11 w-11 text-lavender" aria-hidden fill="currentColor">
         <path d={SYMBOL_TOP} opacity="0.5" />
         <path d={SYMBOL_BOTTOM} />

@@ -201,12 +201,16 @@ export function fastPath(input: string, ctx: JevContext | null, route?: string):
   }
 
   // Galaksi
-  if (has(s, "galaksi", "jelajah bebas", "beda-beda", "rasi", "bintang", "peta komunitas")) {
-    const mood = ["melankolis", "hangat", "tenang", "riuh", "ceria", "sunyi"].find((m) => s.includes(m));
+  if (has(s, "galaksi", "jelajah bebas", "beda-beda", "rasi", "bintang", "peta komunitas", "planet", "solarpunk", "y2k", "dreamcore", "nusantara futura", "buatan tangan")) {
+    const theme = ["solarpunk", "y2k", "dreamcore", "nusantara", "buatan"].find((m) => s.includes(m));
+    const mood = theme ?? ["melankolis", "hangat", "tenang", "riuh", "ceria", "sunyi", "organik", "futuristik", "nostalgia"].find((m) => s.includes(m));
     return {
-      say: mood ? `Terbang ke rasi yang paling ${mood}.` : "Seluruh komunitas, disusun berdasarkan rasa.",
+      say: mood ? `Terbang ke galaksi yang paling ${mood}.` : "Semua galaksi: tiap tema punya planet komunitasnya sendiri.",
       steps: [{ action: "galaksi.flyTo", mood }],
-      suggestions: [{ label: "Yang paling melankolis", utterance: "terbang ke yang paling melankolis" }],
+      suggestions: [
+        { label: "Yang paling hangat", utterance: "bawa aku ke galaksi yang paling hangat" },
+        { label: "Galaksi Solarpunk", utterance: "buka galaksi solarpunk" },
+      ],
     };
   }
 

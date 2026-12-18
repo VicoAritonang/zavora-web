@@ -162,7 +162,7 @@ function Hero({ craft, onPick }: { craft: Craft | null; onPick: (c: Craft) => vo
             <p className="mb-3 text-[13px] font-semibold text-ink">Aku suka:</p>
             <div className="flex max-w-[560px] flex-wrap gap-2" role="group" aria-label="Pilih craft yang kamu suka">
               {CRAFT_CHIPS.slice(0, 9).map((c) => (
-                <Chip key={c.id} as="button" active={craft === c.id} onClick={() => onPick(c.id)} className="h-9 px-3.5 text-[13.5px]">
+                <Chip key={c.id} as="button" active={craft === c.id} onClick={() => onPick(c.id)} className="h-9 px-3.5 text-[13px]">
                   {c.label}
                 </Chip>
               ))}
@@ -244,7 +244,7 @@ function LivePulse() {
   ];
   return (
     <div className="mt-10 flex max-w-xl items-center gap-3 overflow-hidden rounded-full border border-line bg-surface/70 py-2 pl-3 pr-1 backdrop-blur" aria-label="Aktivitas komunitas">
-      <span className="flex shrink-0 items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-success">
+      <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-success">
         <span className="h-2 w-2 rounded-full bg-success motion-safe:animate-[pulse-dot_2s_infinite]" /> Live
       </span>
       <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
@@ -281,7 +281,7 @@ function Door({
       href={href}
       data-jev={jev}
       className={cn(
-        "group relative flex min-h-[180px] flex-col justify-end overflow-hidden rounded-[var(--radius-lg)] border p-5 transition-[transform,box-shadow,border-color] duration-500 ease-[var(--ease-emphasized)] hover:-translate-y-1 hover:shadow-lg",
+        "group relative flex min-h-[180px] flex-col justify-end overflow-hidden rounded-lg border p-5 transition-[transform,box-shadow,border-color] duration-500 ease-[var(--ease-emphasized)] hover:-translate-y-1 hover:shadow-lg",
         dark ? "border-white/10 bg-night text-paper" : "border-line bg-surface hover:border-line-strong",
         className,
       )}
@@ -292,7 +292,7 @@ function Door({
           {title}
           <ArrowUpRight className="h-4 w-4 -translate-x-1 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
         </p>
-        <p className={cn("mt-0.5 text-[13.5px]", dark ? "text-white/60" : "text-muted")}>{line}</p>
+        <p className={cn("mt-0.5 text-[13px]", dark ? "text-white/60" : "text-muted")}>{line}</p>
       </div>
     </Link>
   );
@@ -319,14 +319,14 @@ function Doors() {
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-surface via-surface/70 to-transparent" />
         </Door>
 
-        <Door href="/galaksi" title="Galaksi" line="Karya sebagai rasi bintang" dark className="col-span-2">
+        <Door href="/galaksi" title="Galaksi" line="Komunitas sebagai planet, satu galaksi per tema" dark className="col-span-2">
           <StarField />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
         </Door>
 
         <Door href="/jam" title="Trends" line={`#${jam.number} “${jam.theme}”`}>
           <div className="absolute inset-x-5 top-5 flex items-start justify-between">
-            <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-success">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-success">
               <span className="h-1.5 w-1.5 rounded-full bg-success motion-safe:animate-[pulse-dot_2s_infinite]" /> Live
             </span>
             <span className="flex -space-x-3">
@@ -385,12 +385,12 @@ function Doors() {
 
         <Link
           href="/buat"
-          className="group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] bg-accent p-5 text-on-accent transition-[transform,box-shadow] duration-500 ease-[var(--ease-emphasized)] hover:-translate-y-1 hover:shadow-glow"
+          className="group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-lg bg-accent p-5 text-on-accent transition-[transform,box-shadow] duration-500 ease-[var(--ease-emphasized)] hover:-translate-y-1 hover:shadow-glow"
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-2xl font-light transition-transform duration-500 group-hover:rotate-90">+</span>
           <span>
             <span className="block text-[1.15rem] font-semibold tracking-[-0.01em]">Posting karyamu</span>
-            <span className="mt-0.5 block text-[13.5px] opacity-75">Dibalas manusia, bukan algoritma</span>
+            <span className="mt-0.5 block text-[13px] opacity-75">Dibalas manusia, bukan algoritma</span>
           </span>
         </Link>
       </div>
@@ -464,9 +464,9 @@ function MoodSection() {
               {ranked.map((k, i) => {
                 const p = moodPoint(k.rasa);
                 return (
-                  <motion.li key={k.id} layout transition={{ type: "spring", stiffness: 260, damping: 30 }} className={cn(i === 0 && "rounded-[var(--radius-md)] ring-2 ring-accent ring-offset-4 ring-offset-bg")}>
+                  <motion.li key={k.id} layout transition={{ type: "spring", stiffness: 260, damping: 30 }} className={cn(i === 0 && "rounded-md ring-2 ring-accent ring-offset-4 ring-offset-bg")}>
                     <KaryaTile karya={k} showMeta={false} />
-                    <p className="mt-1.5 flex items-center justify-between px-0.5 text-[11.5px] text-muted">
+                    <p className="mt-1.5 flex items-center justify-between px-0.5 text-[11px] text-muted">
                       <span className="truncate font-semibold text-ink">{k.title}</span>
                       <span className="shrink-0">{moodName(p.x, p.y)}</span>
                     </p>
@@ -544,7 +544,7 @@ function ProcessSection() {
           <p className="mt-4 text-[16px] text-white/60">Geser gambarnya. Lihat &ldquo;Gadis Payung&rdquo; tumbuh dari sketsa.</p>
           <div className="mt-8 flex flex-wrap gap-2">
             {steps.map((s, i) => (
-              <span key={s.label} className={cn("rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition-colors duration-300", i === idx ? "border-lavender/60 bg-lavender text-night" : i < idx ? "border-lavender/30 text-lavender" : "border-white/10 text-white/45")}>
+              <span key={s.label} className={cn("rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors duration-300", i === idx ? "border-lavender/60 bg-lavender text-night" : i < idx ? "border-lavender/30 text-lavender" : "border-white/10 text-white/45")}>
                 {s.label}
               </span>
             ))}
@@ -552,7 +552,7 @@ function ProcessSection() {
           <p className="mt-4 min-h-[3em] text-[14px] text-white/55">{steps[idx].note}</p>
         </div>
         <div className="lg:col-span-7">
-          <div className="relative mx-auto aspect-[4/5] max-w-[480px] select-none overflow-hidden rounded-[var(--radius-lg)] shadow-[0_40px_100px_-30px_rgba(107,53,255,0.5)]">
+          <div className="relative mx-auto aspect-[4/5] max-w-[480px] select-none overflow-hidden rounded-lg shadow-[0_40px_100px_-30px_rgba(107,53,255,0.5)]">
             <KaryaArt karya={k} stage={0.2} fit="cover" className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
               <KaryaArt karya={k} stage={steps[idx].stage} fit="cover" className="absolute inset-0 h-full w-full" />
@@ -625,7 +625,7 @@ function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t border-line py-5 text-center text-[12.5px] text-faint">© 2026 Zavora · Dibuat di Indonesia · Feed kami punya akhir.</div>
+      <div className="border-t border-line py-5 text-center text-[12px] text-faint">© 2026 Zavora · Dibuat di Indonesia · Feed kami punya akhir.</div>
     </footer>
   );
 }

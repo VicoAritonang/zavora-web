@@ -140,7 +140,7 @@ function Floater({ f, sx, sy }: { f: (typeof FLOATERS)[number]; sx: MotionValue<
         className="group block motion-safe:animate-[float-bob_6s_ease-in-out_infinite]"
         style={{ animationDelay: `${f.delay}s` }}
       >
-        <span className="block overflow-hidden rounded-2xl bg-surface p-1 shadow-[0_24px_48px_-20px_rgba(40,20,110,0.55)] ring-1 ring-black/5 transition-transform duration-500 ease-[var(--ease-emphasized)] group-hover:-translate-y-1.5 group-hover:scale-[1.06] dark:ring-white/10">
+        <span className="block overflow-hidden rounded-md bg-surface p-1 shadow-[0_24px_48px_-20px_rgba(40,20,110,0.55)] ring-1 ring-black/5 transition-transform duration-500 ease-[var(--ease-emphasized)] group-hover:-translate-y-1.5 group-hover:scale-[1.06] dark:ring-white/10">
           <KaryaArt karya={k} ratio={4 / 5} fit="cover" className="aspect-[4/5] w-full rounded-xl" grain={false} />
         </span>
         {"note" in f && f.note && (

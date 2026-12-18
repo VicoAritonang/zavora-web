@@ -100,14 +100,14 @@ function Controls() {
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
         {SOUNDS.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" onClick={() => sound.toggle(id)} aria-pressed={sound.kind === id} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition-colors", sound.kind === id ? "border-lavender bg-lavender/15" : "border-white/12 text-white/70 hover:bg-white/10")}>
+          <button key={id} type="button" onClick={() => sound.toggle(id)} aria-pressed={sound.kind === id} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-semibold transition-colors", sound.kind === id ? "border-lavender bg-lavender/15" : "border-white/12 text-white/70 hover:bg-white/10")}>
             <Icon className="h-3.5 w-3.5" /> {label}
           </button>
         ))}
         <button
           type="button"
           onClick={() => void openSecondMonitor(() => toast({ title: "Jendela diblokir browser", body: "Izinkan pop-up untuk situs ini, lalu coba lagi." }))}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-[12.5px] font-semibold transition-colors hover:bg-white/15"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-[12px] font-semibold transition-colors hover:bg-white/15"
         >
           <MonitorUp className="h-3.5 w-3.5" /> Monitor kedua
         </button>
@@ -125,7 +125,7 @@ function Presets() {
   return (
     <div className="mt-3 flex items-center gap-1" role="group" aria-label="Durasi fokus dan istirahat">
       {(Object.keys(PRESETS) as PresetId[]).map((p) => (
-        <button key={p} type="button" disabled={status === "jalan"} onClick={() => setPreset(p)} aria-pressed={preset === p} className={cn("tabular h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors disabled:opacity-40", preset === p ? "bg-white/15 text-white" : "text-white/50 hover:text-white")}>
+        <button key={p} type="button" disabled={status === "jalan"} onClick={() => setPreset(p)} aria-pressed={preset === p} className={cn("tabular h-8 rounded-full px-3 text-[12px] font-semibold transition-colors disabled:opacity-40", preset === p ? "bg-white/15 text-white" : "text-white/50 hover:text-white")}>
           {PRESETS[p].label}
         </button>
       ))}
@@ -144,7 +144,7 @@ function SharedSession() {
   const cycle = now == null ? null : sharedCycle(now + serverOffset);
   const joined = mode === "bersama";
   return (
-    <section className={cn("rounded-[var(--radius-lg)] border p-5 transition-colors", joined ? "border-lavender/40 bg-lavender/10" : "border-white/10 bg-white/[0.03]")}>
+    <section className={cn("rounded-lg border p-5 transition-colors", joined ? "border-lavender/40 bg-lavender/10" : "border-white/10 bg-white/[0.03]")}>
       <p className="eyebrow flex items-center gap-2 text-lavender">
         <Users className="h-3.5 w-3.5" /> Sesi bersama
       </p>
@@ -167,7 +167,7 @@ function RoomTabs() {
   return (
     <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full bg-white/5 p-1" role="group" aria-label="Pilih ruang">
       {STUDIO_ROOMS.map((r) => (
-        <button key={r.id} type="button" title={r.note} aria-pressed={room === r.id} onClick={() => setRoom(r.id)} className={cn("h-8 shrink-0 rounded-full px-3 text-[12.5px] font-semibold transition-colors", room === r.id ? "bg-white/15 text-white" : "text-white/55 hover:text-white")}>
+        <button key={r.id} type="button" title={r.note} aria-pressed={room === r.id} onClick={() => setRoom(r.id)} className={cn("h-8 shrink-0 rounded-full px-3 text-[12px] font-semibold transition-colors", room === r.id ? "bg-white/15 text-white" : "text-white/55 hover:text-white")}>
           {r.name}
         </button>
       ))}
@@ -194,7 +194,7 @@ function TimerCard() {
   const zone = useStudio((s) => s.zone);
   const setTask = useStudio((s) => s.setTask);
   return (
-    <section className="flex flex-col items-center rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.03] px-5 pb-5 pt-5 text-center">
+    <section className="flex flex-col items-center rounded-lg border border-white/10 bg-white/[0.03] px-5 pb-5 pt-5 text-center">
       <p className="eyebrow text-lavender">
         Studio Hours · {sesi > 0 ? `${sesi} sesi hari ini` : "Sesi pertama"}
       </p>
@@ -202,7 +202,7 @@ function TimerCard() {
         Kamu di {ZONE[zone].icon} {ZONE[zone].name}
       </p>
       <Timer />
-      <input value={task} onChange={(e) => setTask(e.target.value)} maxLength={80} placeholder="Sedang mengerjakan apa?" aria-label="Sedang mengerjakan" className="mt-5 h-11 w-full rounded-full border border-white/15 bg-white/5 px-5 text-center text-[14.5px] outline-none placeholder:text-white/35 focus:border-lavender" />
+      <input value={task} onChange={(e) => setTask(e.target.value)} maxLength={80} placeholder="Sedang mengerjakan apa?" aria-label="Sedang mengerjakan" className="mt-5 h-11 w-full rounded-full border border-white/15 bg-white/5 px-5 text-center text-[14px] outline-none placeholder:text-white/35 focus:border-lavender" />
       <Presets />
       <Controls />
     </section>
@@ -251,7 +251,7 @@ export function StudioHours() {
             <p className="font-display text-5xl font-light">Sesi bagus.</p>
             <p className="mt-3 text-lg text-white/60">{sesi > 0 ? `${sesi} sesi hari ini. Sampai besok.` : "Sampai besok."}</p>
             {finished.length > 0 && (
-              <ul className="mt-8 w-full space-y-1.5 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-left text-[14px]">
+              <ul className="mt-8 w-full space-y-1.5 rounded-md border border-white/10 bg-white/5 px-5 py-4 text-left text-[14px]">
                 <li className="eyebrow text-[#5fd3a2]">Beres hari ini</li>
                 {finished.map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-3">
@@ -261,7 +261,7 @@ export function StudioHours() {
                 ))}
               </ul>
             )}
-            {task && <p className="mt-4 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-[15px]">Catatanmu &ldquo;{task}&rdquo; bisa jadi entri Jejak.</p>}
+            {task && <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-5 py-4 text-[15px]">Catatanmu &ldquo;{task}&rdquo; bisa jadi entri Jejak.</p>}
             <div className="mt-8 flex gap-2">
               <Link href="/buat" className="inline-flex h-11 items-center rounded-full bg-lavender px-5 text-sm font-semibold text-night">
                 Jadikan Jejak

@@ -208,7 +208,7 @@ export function RuangDengar() {
             animate={{ x: 0, y: 0, opacity: 1 }}
             exit={{ x: 40, y: 24, opacity: 0 }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
-            className="fixed inset-x-0 bottom-0 z-[70] flex h-[88dvh] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#0d0a18]/95 text-paper shadow-[0_30px_80px_-20px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-4 sm:h-auto sm:w-[420px] sm:rounded-[28px]"
+            className="fixed inset-x-0 bottom-0 z-[70] flex h-[88dvh] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#0d0a18]/95 text-paper shadow-[0_30px_80px_-20px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-4 sm:h-auto sm:w-[420px] sm:rounded-xl"
           >
             <header className="flex items-center justify-between px-5 pb-3 pt-4">
               <p className="flex items-center gap-2 text-[15px] font-semibold">
@@ -223,18 +223,18 @@ export function RuangDengar() {
               <Deck pointerOver={ghost?.over === "play"} />
               <QueueSection pointerOver={ghost?.over === "queue"} />
               <Library bind={bind} />
-              <p className="px-1 text-[11.5px] leading-relaxed text-white/40">Tarik lagu ke piringan untuk memutar, atau ke antrean. Kartu lagu di halaman juga bisa ditarik ke sini.</p>
+              <p className="px-1 text-[11px] leading-relaxed text-white/40">Tarik lagu ke piringan untuk memutar, atau ke antrean. Kartu lagu di halaman juga bisa ditarik ke sini.</p>
             </div>
           </motion.section>
         )}
       </AnimatePresence>
       {ghost && ghostKarya && typeof document !== "undefined" &&
         createPortal(
-          <div className="pointer-events-none fixed z-[95] flex w-56 items-center gap-2.5 rounded-2xl border border-white/15 bg-[#17122a] p-2 text-paper shadow-2xl" style={{ left: ghost.x + 8, top: ghost.y + 8, transform: "rotate(-3deg)" }}>
+          <div className="pointer-events-none fixed z-[95] flex w-56 items-center gap-2.5 rounded-md border border-white/15 bg-[#17122a] p-2 text-paper shadow-2xl" style={{ left: ghost.x + 8, top: ghost.y + 8, transform: "rotate(-3deg)" }}>
             <Thumb karya={ghostKarya} size={36} />
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold">{ghostKarya.title}</p>
-              <p className="truncate text-[11.5px] text-lavender">{ghost.over === "play" ? "Lepas untuk memutar" : ghost.over === "queue" ? "Lepas untuk antre" : "Tarik ke piringan"}</p>
+              <p className="truncate text-[11px] text-lavender">{ghost.over === "play" ? "Lepas untuk memutar" : ghost.over === "queue" ? "Lepas untuk antre" : "Tarik ke piringan"}</p>
             </div>
           </div>,
           document.body,
@@ -261,7 +261,7 @@ function Deck({ pointerOver }: { pointerOver: boolean }) {
             ref={stage}
             data-playing={playing}
             style={ambienceVars(current)}
-            className={cn("relative isolate overflow-hidden rounded-[22px] transition-shadow duration-300", (over || pointerOver) ? "shadow-[0_0_0_2px_var(--zv-lavender),0_0_40px_rgba(201,184,255,0.45)]" : armed && "shadow-[0_0_0_1px_rgba(201,184,255,0.5)]")}
+            className={cn("relative isolate overflow-hidden rounded-lg transition-shadow duration-300", (over || pointerOver) ? "shadow-[0_0_0_2px_var(--zv-lavender),0_0_40px_rgba(201,184,255,0.45)]" : armed && "shadow-[0_0_0_1px_rgba(201,184,255,0.5)]")}
           >
             <Ambience karya={current} scene={sceneFor(current)} />
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,6,15,0.5),rgba(8,6,15,0.85))]" />
@@ -276,7 +276,7 @@ function Deck({ pointerOver }: { pointerOver: boolean }) {
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2.5">
-                <span className="tabular w-9 font-mono text-[11.5px] text-white/70">{formatDuration(position)}</span>
+                <span className="tabular w-9 font-mono text-[11px] text-white/70">{formatDuration(position)}</span>
                 <input
                   type="range"
                   min={0}
@@ -288,7 +288,7 @@ function Deck({ pointerOver }: { pointerOver: boolean }) {
                   aria-valuetext={`${formatDuration(position)} dari ${formatDuration(current.audio?.durationSec ?? 0)}`}
                   className="h-1 flex-1 accent-[#c9b8ff]"
                 />
-                <span className="tabular w-9 text-right font-mono text-[11.5px] text-white/70">{formatDuration(current.audio?.durationSec ?? 0)}</span>
+                <span className="tabular w-9 text-right font-mono text-[11px] text-white/70">{formatDuration(current.audio?.durationSec ?? 0)}</span>
               </div>
               <div className="mt-2 flex items-center justify-center gap-2">
                 <button type="button" onClick={prev} aria-label="Lagu sebelumnya" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white/85 hover:bg-white/10"><SkipBack className="h-[18px] w-[18px] fill-current" /></button>
@@ -302,7 +302,7 @@ function Deck({ pointerOver }: { pointerOver: boolean }) {
                   {(current.audio.stems as Stem[]).map((s) => {
                     const on = !muted.includes(s);
                     return (
-                      <button key={s} type="button" onClick={() => toggleStem(s)} aria-pressed={on} className={cn("h-7 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors", on ? "bg-white/15 text-white" : "text-white/40 line-through")}>
+                      <button key={s} type="button" onClick={() => toggleStem(s)} aria-pressed={on} className={cn("h-7 rounded-full px-2.5 text-[11px] font-semibold transition-colors", on ? "bg-white/15 text-white" : "text-white/40 line-through")}>
                         {s}
                       </button>
                     );
@@ -313,12 +313,12 @@ function Deck({ pointerOver }: { pointerOver: boolean }) {
             {(over || pointerOver) && <div className="absolute inset-0 flex items-center justify-center bg-[#0d0a18]/70 text-[15px] font-semibold text-lavender">Lepas untuk memutar</div>}
           </div>
         ) : (
-          <div className={cn("flex flex-col items-center gap-3 rounded-[22px] border border-dashed px-6 py-9 text-center transition-colors", over || pointerOver ? "border-lavender bg-white/5" : "border-white/20")}>
+          <div className={cn("flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-9 text-center transition-colors", over || pointerOver ? "border-lavender bg-white/5" : "border-white/20")}>
             <span className="relative flex h-24 w-24 items-center justify-center rounded-full [background:repeating-radial-gradient(circle,#1a1524_0_2px,#231d30_2px_3px)]">
               <span className="h-7 w-7 rounded-full bg-lavender/30" />
             </span>
-            <p className="text-[14.5px] font-semibold">{over || pointerOver ? "Lepas untuk memutar" : "Piringan masih kosong"}</p>
-            <p className="max-w-[16rem] text-[12.5px] text-white/55">Tarik lagu dari bawah atau dari halaman ke sini.</p>
+            <p className="text-[14px] font-semibold">{over || pointerOver ? "Lepas untuk memutar" : "Piringan masih kosong"}</p>
+            <p className="max-w-[16rem] text-[12px] text-white/55">Tarik lagu dari bawah atau dari halaman ke sini.</p>
           </div>
         )
       }
@@ -332,7 +332,7 @@ function QueueSection({ pointerOver }: { pointerOver: boolean }) {
   return (
     <DropZone kind="queue" pointerOver={pointerOver}>
       {(over, armed) => (
-        <section aria-label="Antrean" className={cn("rounded-[20px] p-1 transition-colors", (over || pointerOver) && "bg-white/[0.06]", armed && !over && "bg-white/[0.02]")}>
+        <section aria-label="Antrean" className={cn("rounded-lg p-1 transition-colors", (over || pointerOver) && "bg-white/[0.06]", armed && !over && "bg-white/[0.02]")}>
           <div className="flex items-center justify-between px-2 py-1.5">
             <p className="text-[13px] font-semibold">Berikutnya <span className="tabular font-normal text-white/45">{queue.length}</span></p>
             {queue.length > 1 && (
@@ -347,7 +347,7 @@ function QueueSection({ pointerOver }: { pointerOver: boolean }) {
               {queue.map((id, i) => <QueueItem key={id} id={id} index={i} />)}
             </Reorder.Group>
           ) : (
-            <p className={cn("rounded-2xl border border-dashed px-3 py-4 text-center text-[12.5px]", over || pointerOver ? "border-lavender text-lavender" : "border-white/15 text-white/45")}>
+            <p className={cn("rounded-md border border-dashed px-3 py-4 text-center text-[12px]", over || pointerOver ? "border-lavender text-lavender" : "border-white/15 text-white/45")}>
               {over || pointerOver ? "Lepas untuk antre" : "Antrean kosong. Tarik lagu ke sini."}
             </p>
           )}
@@ -372,7 +372,7 @@ function QueueItem({ id, index }: { id: string; index: number }) {
     reorder(next);
   };
   return (
-    <Reorder.Item value={id} dragListener={false} dragControls={controls} className="flex items-center gap-2 rounded-2xl bg-white/[0.05] p-1.5 pr-2" whileDrag={{ scale: 1.02, boxShadow: "0 12px 30px -10px rgba(0,0,0,0.6)" }}>
+    <Reorder.Item value={id} dragListener={false} dragControls={controls} className="flex items-center gap-2 rounded-md bg-white/[0.05] p-1.5 pr-2" whileDrag={{ scale: 1.02, boxShadow: "0 12px 30px -10px rgba(0,0,0,0.6)" }}>
       <button
         type="button"
         onPointerDown={(e) => controls.start(e)}
@@ -389,8 +389,8 @@ function QueueItem({ id, index }: { id: string; index: number }) {
       </button>
       <Thumb karya={k} size={38} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13.5px] font-semibold">{k.title}</p>
-        <p className="truncate text-[11.5px] text-white/50">{findCreator(k.owner)?.name}</p>
+        <p className="truncate text-[13px] font-semibold">{k.title}</p>
+        <p className="truncate text-[11px] text-white/50">{findCreator(k.owner)?.name}</p>
       </div>
       <button type="button" onClick={() => play(k)} aria-label={`Putar ${k.title} sekarang`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"><Play className="h-3.5 w-3.5 fill-current" /></button>
       <button type="button" onClick={() => dequeue(id)} aria-label={`Hapus ${k.title} dari antrean`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><X className="h-3.5 w-3.5" /></button>
@@ -427,12 +427,12 @@ function Library({ bind }: { bind: ReturnType<typeof useGhostDrag>["bind"] }) {
             const isCurrent = currentId === k.id;
             const queued = queue.includes(k.id);
             return (
-              <li key={k.id} {...bind(k.id)} className={cn("group flex cursor-grab select-none items-center gap-2 rounded-2xl p-1.5 pr-2 transition-colors hover:bg-white/[0.06] active:cursor-grabbing", isCurrent && "bg-white/[0.08]")}>
+              <li key={k.id} {...bind(k.id)} className={cn("group flex cursor-grab select-none items-center gap-2 rounded-md p-1.5 pr-2 transition-colors hover:bg-white/[0.06] active:cursor-grabbing", isCurrent && "bg-white/[0.08]")}>
                 <span data-grip className="inline-flex h-9 w-5 shrink-0 touch-none items-center justify-center text-white/25 group-hover:text-white/60"><GripVertical className="h-4 w-4" /></span>
                 <Thumb karya={k} size={38} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-semibold">{k.title}</p>
-                  <p className="truncate text-[11.5px] text-white/50">{findCreator(k.owner)?.name} · {note}</p>
+                  <p className="truncate text-[13px] font-semibold">{k.title}</p>
+                  <p className="truncate text-[11px] text-white/50">{findCreator(k.owner)?.name} · {note}</p>
                 </div>
                 <button type="button" onClick={() => sendTrack(k.id, "play")} aria-label={`Putar ${k.title}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"><Play className="h-3.5 w-3.5 fill-current" /></button>
                 <button type="button" disabled={isCurrent || queued} onClick={() => sendTrack(k.id, "queue")} aria-label={`Tambah ${k.title} ke antrean`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-30"><ListPlus className="h-4 w-4" /></button>
@@ -441,7 +441,7 @@ function Library({ bind }: { bind: ReturnType<typeof useGhostDrag>["bind"] }) {
           })}
         </ul>
       ) : (
-        <p className="mt-2.5 rounded-2xl border border-dashed border-white/15 px-3 py-5 text-center text-[12.5px] text-white/45">
+        <p className="mt-2.5 rounded-md border border-dashed border-white/15 px-3 py-5 text-center text-[12px] text-white/45">
           {tab === "temuan" ? "Lagu yang kamu lewati saat scroll akan terkumpul di sini." : "Simpan lagu ke Rak, lalu putar dari sini."}
         </p>
       )}
@@ -464,15 +464,15 @@ export function DropDock() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 24, opacity: 0 }}
           transition={{ type: "spring", stiffness: 380, damping: 32 }}
-          className="fixed inset-x-3 bottom-[148px] z-[75] mx-auto max-w-md rounded-[22px] border border-white/10 bg-[#0d0a18]/95 p-3 text-paper shadow-2xl backdrop-blur-xl lg:bottom-24"
+          className="fixed inset-x-3 bottom-[148px] z-[75] mx-auto max-w-md rounded-lg border border-white/10 bg-[#0d0a18]/95 p-3 text-paper shadow-2xl backdrop-blur-xl lg:bottom-24"
           data-theme="dark"
         >
-          <p className="truncate px-1 pb-2 text-[12.5px] text-white/60">Menarik <b className="text-white">{k.title}</b></p>
+          <p className="truncate px-1 pb-2 text-[12px] text-white/60">Menarik <b className="text-white">{k.title}</b></p>
           <div className="grid grid-cols-2 gap-2">
             {([["play", "Putar sekarang", Play], ["queue", "Tambah ke antrean", ListPlus]] as const).map(([kind, label, Icon]) => (
               <DropZone key={kind} kind={kind}>
                 {(over) => (
-                  <div className={cn("flex h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed text-[13px] font-semibold transition-colors", over ? "border-lavender bg-lavender/20 text-lavender" : "border-white/25 text-white/80")}>
+                  <div className={cn("flex h-20 flex-col items-center justify-center gap-1.5 rounded-md border border-dashed text-[13px] font-semibold transition-colors", over ? "border-lavender bg-lavender/20 text-lavender" : "border-white/25 text-white/80")}>
                     <Icon className="h-5 w-5" /> {label}
                   </div>
                 )}

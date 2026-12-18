@@ -2,6 +2,7 @@ import { z } from "zod";
 import { JevPlan, stepSchemaFor, validatePlan, type JevContext } from "@/features/jev/actions";
 import { clientKey, memo, rateLimit } from "@/lib/ai/guard";
 import { karya } from "@/lib/data/karya";
+import { perMinute } from "@/lib/ratelimit";
 
 /**
  * /api/jev: perencana LLM (plan/17 §4.4).
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return Response.json({ error: "no-llm" }, { status: 503 });
 
-  if (!rateLimit(`jev:${clientKey(req)}`, 30, 3_600_000)) return Response.json({ error: "rate-limited" }, { status: 429 });
+  if (!rateLimit(`jev:${clientKey(req)}`, 30, 3_600_000) || !(await perMinute("ai", clientKey(req)))) return Response.json({ error: "rate-limited" }, { status: 429 });
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad-request" }, { status: 400 });

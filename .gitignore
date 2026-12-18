@@ -48,3 +48,6 @@ next-env.d.ts
 /.open-next/
 /.wrangler/
 .dev.vars*
+
+# data lokal (media unggahan dev, bundel skrip db)
+/.data/

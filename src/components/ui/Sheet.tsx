@@ -82,7 +82,7 @@ export function Sheet({
               "relative w-full overflow-hidden border border-line bg-surface shadow-lg",
               side === "right"
                 ? "h-full max-w-md rounded-l-[var(--radius-xl)]"
-                : "max-h-[92dvh] overflow-y-auto rounded-t-[var(--radius-xl)] sm:max-w-md sm:rounded-[var(--radius-xl)]",
+                : "max-h-[92dvh] overflow-y-auto rounded-t-[var(--radius-xl)] sm:max-w-md sm:rounded-xl",
               className,
             )}
             initial={side === "right" ? { x: 40, opacity: 0 } : { y: 40, opacity: 0, scale: 0.98 }}

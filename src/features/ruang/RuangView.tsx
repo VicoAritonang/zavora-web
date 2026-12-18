@@ -3,19 +3,20 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type CSSProperties } from "react";
-import { CalendarDays, Flag, Pin, Sparkles } from "lucide-react";
+import { CalendarDays, Flag, Orbit, Pin, Sparkles } from "lucide-react";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, CreatorLink, EmptyState, Pill } from "@/components/ui/primitives";
-import { DEMO_HANDLE } from "@/lib/data/creators";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { CountUp, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/motion";
 import { findRuang } from "@/lib/data/community";
 import { findCreator } from "@/lib/data/creators";
 import { karya } from "@/lib/data/karya";
+import { seedGalaxies } from "@/lib/galaksi/catalog";
+import { seedPlanetsOfRuang } from "@/lib/galaksi/seed";
 import type { Thread } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
-import { useSession } from "@/lib/stores/session";
+import { useSession, useMyHandle } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
 import { Bendera } from "./Bendera";
 import { JoinRuangButton } from "./JoinRuangButton";
@@ -51,11 +52,13 @@ export function RuangView({ slug }: { slug: string }) {
   const run = useAuthAction();
   const user = useSession((s) => s.user);
   const completeStep = useSession((s) => s.completeStep);
+  const me = useMyHandle();
   const works = karya.filter((k) => k.ruang === slug || r.crafts.includes(k.craft)).slice(0, 8);
+  const orbits = seedPlanetsOfRuang(slug).map((p) => ({ p, g: seedGalaxies.find((g) => g.slug === p.galaxy)! }));
 
   return (
     <div
-      className={cn("ruang-theme mx-auto max-w-[1000px] rounded-[var(--radius-xl)] px-2 pb-8 pt-2 sm:px-3", `ruang-huruf-${id.huruf}`, id.latar !== "polos" && `ruang-latar-${id.latar}`)}
+      className={cn("ruang-theme mx-auto max-w-[1000px] rounded-xl px-2 pb-8 pt-2 sm:px-3", `ruang-huruf-${id.huruf}`, id.latar !== "polos" && `ruang-latar-${id.latar}`)}
       style={{ "--ruang-h": id.hue } as CSSProperties}
     >
       <ScrollProgress />
@@ -75,7 +78,20 @@ export function RuangView({ slug }: { slug: string }) {
                 {studio ? "Selesai menata" : "Atur identitas"}
               </Button>
             )}
+            <Link href={`/ruang/${slug}/planet`} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-[14px] font-semibold hover:border-line-strong">
+              <Orbit className="h-4 w-4" /> Planet
+            </Link>
           </div>
+          {orbits.length > 0 && (
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+              Mengorbit di
+              {orbits.map(({ p, g }) => (
+                <Link key={p.id} href={`/galaksi/${g.slug}?planet=${p.id}`} className="font-semibold text-ink hover:text-accent">
+                  {g.name} <span className="font-normal text-muted">({p.name})</span>
+                </Link>
+              ))}
+            </p>
+          )}
         </Sampul>
       </header>
       <AnimatePresence initial={false}>
@@ -90,14 +106,14 @@ export function RuangView({ slug }: { slug: string }) {
       <Blok r={r} id={id} />
       <Sambutan show={cheer} id={id} name={r.name} n={r.members + 1} />
 
-      <div className="mt-5 rounded-[var(--radius-lg)] border border-accent/20 bg-tint/50 p-4">
+      <div className="mt-5 rounded-lg border border-accent/20 bg-tint/50 p-4">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-accent-soft-fg"><Sparkles className="h-4 w-4" /> Yang kamu lewatkan minggu ini</p>
         <ul className="mt-2 space-y-1 text-[14px]">
           <li>• Critique Night Jumat ini membedah 5 karya WIP, daftar di thread Pengumuman.</li>
           <li>• Diskusi &ldquo;gaya sendiri&rdquo; sepakat: gaya lahir dari keterbatasan yang diterima.</li>
           <li>• 3 pendatang baru belum disapa. Satu sapaan darimu berarti banyak.</li>
         </ul>
-        <p className="mt-2 text-[11.5px] text-faint">Dirapikan dengan AI · disetujui host · tautan ke balasan asli tersedia</p>
+        <p className="mt-2 text-[11px] text-faint">Dirapikan dengan AI · disetujui host · tautan ke balasan asli tersedia</p>
       </div>
 
       <div className="mt-6">
@@ -108,7 +124,7 @@ export function RuangView({ slug }: { slug: string }) {
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-5">
           {tab === "obrolan" &&
             (r.threads.length ? (
-              <Stagger as="ul" className="divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+              <Stagger as="ul" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {r.threads.map((t) => (
                   <StaggerItem as="li" key={t.id}>
                     <button type="button" onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id} className={cn("flex w-full gap-4 p-5 text-left transition-colors hover:bg-sunken/60", t.pinned && "bg-success/[0.04]")}>
@@ -117,10 +133,10 @@ export function RuangView({ slug }: { slug: string }) {
                         <div className="flex flex-wrap items-center gap-2">
                           {t.pinned && <Pin className="h-3.5 w-3.5 text-success" />}
                           <Pill tone={TYPE_TONE[t.type]}>{t.type}</Pill>
-                          <span className="text-[12.5px] text-muted">{findCreator(t.author)?.name} · {t.lastActive}</span>
+                          <span className="text-[12px] text-muted">{findCreator(t.author)?.name} · {t.lastActive}</span>
                         </div>
-                        <p className="mt-1.5 text-[15.5px] font-semibold leading-snug">{t.title}</p>
-                        <p className="mt-1 line-clamp-1 text-[13.5px] text-muted">{t.excerpt}</p>
+                        <p className="mt-1.5 text-[15px] font-semibold leading-snug">{t.title}</p>
+                        <p className="mt-1 line-clamp-1 text-[13px] text-muted">{t.excerpt}</p>
                       </div>
                       <span className="tabular flex shrink-0 items-center gap-1.5 self-center text-[13px] text-muted">
                         {t.replies} balasan
@@ -137,20 +153,20 @@ export function RuangView({ slug }: { slug: string }) {
                                 {["sari", "dimas.px"].map((h) => (
                                   <div key={h} className="flex gap-3">
                                     <Avatar handle={h} size={30} />
-                                    <div className="rounded-2xl bg-surface p-3 text-[14px]">
+                                    <div className="rounded-md bg-surface p-3 text-[14px]">
                                       <b>{findCreator(h)?.name}</b> <span className="text-[12px] text-success">🌱 baru</span>
                                       <p>{h === "sari" ? "Halo! Aku Sari, karyawan di Jakarta, baru mulai gambar 2 bulan. Lagi belajar menggambar tangan." : "Halo semua, aku Dimas dari Medan. Pixel artist, mau cari tim game jam."}</p>
-                                      <p className="mt-1.5 text-[12.5px] text-accent">↳ {findCreator(r.hosts[0])?.name} (host) membalas</p>
+                                      <p className="mt-1.5 text-[12px] text-accent">↳ {findCreator(r.hosts[0])?.name} (host) membalas</p>
                                     </div>
                                   </div>
                                 ))}
                                 {posted ? (
                                   <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3">
-                                    <Avatar handle={DEMO_HANDLE} size={30} />
-                                    <div className="rounded-2xl border border-accent/30 bg-tint p-3 text-[14px]">
+                                    <Avatar handle={me} size={30} />
+                                    <div className="rounded-md border border-accent/30 bg-tint p-3 text-[14px]">
                                       <b>{user?.name ?? "Kamu"}</b> <span className="text-[12px] text-success">🌱 baru saja</span>
                                       <p>{intro}</p>
-                                      <p className="mt-1.5 text-[12.5px] text-muted">Host sudah diberi tahu. Biasanya dibalas dalam beberapa jam.</p>
+                                      <p className="mt-1.5 text-[12px] text-muted">Host sudah diberi tahu. Biasanya dibalas dalam beberapa jam.</p>
                                     </div>
                                   </motion.div>
                                 ) : (
@@ -193,8 +209,8 @@ export function RuangView({ slug }: { slug: string }) {
                 ["15", "NOV", "Critique Night", "Jumat · 20.00 WIB · online", 42],
                 ["23", "NOV", "Kopdar & Sketsa Bareng", "Sabtu · 10.00 · Taman Lansia Bandung", 18],
               ].map(([d, m, t, w, n]) => (
-                <li key={t as string} className="flex items-center gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-4">
-                  <span className="flex w-16 flex-col items-center rounded-2xl bg-tint py-2 text-accent-soft-fg"><span className="tabular text-2xl font-light">{d}</span><span className="eyebrow">{m}</span></span>
+                <li key={t as string} className="flex items-center gap-4 rounded-lg border border-line bg-surface p-4">
+                  <span className="flex w-16 flex-col items-center rounded-md bg-tint py-2 text-accent-soft-fg"><span className="tabular text-2xl font-light">{d}</span><span className="eyebrow">{m}</span></span>
                   <div className="flex-1"><p className="font-semibold">{t}</p><p className="text-[13px] text-muted">{w}</p></div>
                   <span className="tabular hidden text-[13px] text-muted sm:block">{n} hadir</span>
                   <Button size="sm" variant="outline" icon={<CalendarDays className="h-4 w-4" />} onClick={() => run({ type: "gabung-ruang", slug, name: r.name })}>RSVP</Button>
@@ -203,7 +219,7 @@ export function RuangView({ slug }: { slug: string }) {
             </ul>
           )}
           {tab === "tentang" && (
-            <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+            <div className="rounded-lg border border-line bg-surface p-5">
               <p className="heading-3">Aturan Ruang</p>
               <ol className="mt-3 space-y-2">
                 {r.rules.map((x, i) => <li key={x} className="flex gap-3 text-[15px]"><span className="tabular font-semibold text-accent">{i + 1}.</span>{x}</li>)}

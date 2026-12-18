@@ -3,7 +3,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/primitives";
-import { DEMO_HANDLE } from "@/lib/data/creators";
 import type { ZoneId } from "@/lib/studio/protocol";
 import { cn } from "@/lib/utils";
 import { useSeats, useSlowNow, WaveFlash, type Seat } from "./parts";
@@ -11,6 +10,7 @@ import { useStudio } from "./store";
 import { useAmbient } from "./useAmbient";
 import { myPeerId, sendWave } from "./useStudioRoom";
 import { DESKS, MAP_H, MAP_W, placeSeats, skyAt, TABLES, ZONE, ZONES, type Pt } from "./zones";
+import { useMyHandle } from "@/lib/stores/session";
 
 /**
  * Denah Studio: satu lantai yang hidup. Kamu adalah avatar yang berjalan
@@ -116,6 +116,7 @@ export function Floorplan() {
   const onBreak = useOnBreak();
   const now = useSlowNow();
   const seats = useSeats(room, now);
+  const myself = useMyHandle();
   const { kind } = useAmbient();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [myId, setMyId] = useState("");
@@ -124,7 +125,7 @@ export function Floorplan() {
     return () => window.clearTimeout(t);
   }, []);
 
-  const me: Seat = useMemo(() => ({ id: myId || "me", name: "Kamu", handle: DEMO_HANDLE, task, focus: focusing, live: true, me: true, zone }), [myId, task, focusing, zone]);
+  const me: Seat = useMemo(() => ({ id: myId || "me", name: "Kamu", handle: myself, task, focus: focusing, live: true, me: true, zone }), [myId, myself, task, focusing, zone]);
   const { placed, overflow } = useMemo(() => placeSeats(seats, { zone, spot, seat: me }), [seats, zone, spot, me]);
   const bubbles = useBubbles(placed);
   const hour = now == null ? 12 : new Date(now).getHours();
@@ -178,7 +179,7 @@ export function Floorplan() {
 
         <AnimatePresence>
           {nudge && (
-            <motion.div key={nudge.to} initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="absolute left-1/2 top-3 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-[#0f0b1e]/90 py-1 pl-3.5 pr-1 text-[12.5px] text-white/80 shadow-lg backdrop-blur">
+            <motion.div key={nudge.to} initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="absolute left-1/2 top-3 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-[#0f0b1e]/90 py-1 pl-3.5 pr-1 text-[12px] text-white/80 shadow-lg backdrop-blur">
               {nudge.text}
               <button type="button" onClick={() => setZone(nudge.to)} className="h-7 rounded-full bg-lavender px-3 text-[12px] font-semibold text-night">
                 {nudge.cta}
@@ -221,7 +222,7 @@ const Person = memo(function Person({ seat, at, size, bubble, dim }: { seat: Sea
         <WaveFlash seatId={seat.id} />
         {seat.me && <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 rounded-full bg-lavender px-1.5 text-[9.5px] font-bold leading-[1.5] text-night">Kamu</span>}
         {hover && !bubble && (
-          <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/80 px-2 py-1 text-[10.5px] font-medium text-white">
+          <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/80 px-2 py-1 text-[11px] font-medium text-white">
             {label}
             {canWave && <span className="text-lavender"> · klik untuk sapa</span>}
           </span>
@@ -235,7 +236,7 @@ const Person = memo(function Person({ seat, at, size, bubble, dim }: { seat: Sea
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 320, damping: 22 }}
-            className="pointer-events-none absolute bottom-full left-1/2 mb-2 max-w-[150px] -translate-x-1/2 truncate whitespace-nowrap rounded-2xl rounded-bl-sm bg-white px-2.5 py-1 text-[10.5px] font-medium text-night shadow-lg"
+            className="pointer-events-none absolute bottom-full left-1/2 mb-2 max-w-[150px] -translate-x-1/2 truncate whitespace-nowrap rounded-md rounded-bl-sm bg-white px-2.5 py-1 text-[11px] font-medium text-night shadow-lg"
           >
             {bubble.text}
           </motion.span>

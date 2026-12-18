@@ -20,7 +20,7 @@ export const KaryaTile = memo(function KaryaTile({ karya: k, className, showMeta
   const href = k.format === "dunia" ? `/k/${k.id}` : `/k/${k.id}`;
   return (
     <div className={cn("world-lit group relative", className)}>
-      <Link href={href} data-jev={`karya-${k.id}`} className="world-tilt block overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md">
+      <Link href={href} data-jev={`karya-${k.id}`} className="world-tilt block overflow-hidden rounded-md border border-line bg-surface transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md">
         <div className="world-art transition-transform duration-700 ease-[var(--ease-standard)] group-hover:scale-[1.025]">
           <TileFace karya={k} />
         </div>
@@ -31,7 +31,7 @@ export const KaryaTile = memo(function KaryaTile({ karya: k, className, showMeta
             <Link href={href} className="block truncate text-[14px] font-semibold text-ink">
               {k.title}
             </Link>
-            <Link href={`/@${k.owner}`} className="block truncate text-[12.5px] text-muted hover:text-ink">
+            <Link href={`/@${k.owner}`} className="block truncate text-[12px] text-muted hover:text-ink">
               {owner?.name} · {CRAFT_LABEL[k.craft]}
             </Link>
           </div>
@@ -51,7 +51,7 @@ function TileFace({ karya: k }: { karya: Karya }) {
         <div className="paper-grain flex aspect-[4/5] flex-col bg-[#fdfcf8] p-5 text-[#12131a] dark:bg-[#15111f] dark:text-paper">
           <p className="eyebrow text-[#71737d]">{k.text?.kind} · {k.text?.readMinutes} mnt baca</p>
           <p className="mt-3 font-display text-[1.45rem] leading-[1.12]">{k.title}</p>
-          <p className={cn("mt-3 line-clamp-6 font-display text-[13.5px] leading-relaxed opacity-75", k.text?.kind === "puisi" && "italic")}>{k.text?.body.filter(Boolean).slice(0, 3).join(" ")}</p>
+          <p className={cn("mt-3 line-clamp-6 font-display text-[13px] leading-relaxed opacity-75", k.text?.kind === "puisi" && "italic")}>{k.text?.body.filter(Boolean).slice(0, 3).join(" ")}</p>
         </div>
       );
     case "repo":
@@ -103,7 +103,7 @@ function TileFace({ karya: k }: { karya: Karya }) {
       return (
         <div className="relative">
           <KaryaArt karya={k} ratio={16 / 10} fit="cover" className="block aspect-[16/10] h-auto w-full" />
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-night/85 px-2 py-0.5 text-[10.5px] font-semibold text-paper">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-night/85 px-2 py-0.5 text-[11px] font-semibold text-paper">
             {k.craft === "game" ? <Gamepad2 className="h-3 w-3" /> : <Globe2 className="h-3 w-3" />} {k.site?.host}
           </span>
         </div>
@@ -112,7 +112,7 @@ function TileFace({ karya: k }: { karya: Karya }) {
       return (
         <div className="relative [clip-path:polygon(16px_0,100%_0,100%_100%,0_100%,0_16px)]">
           <Artwork scene="pixel" seed={k.art.seed} palette={k.palette} ratio={16 / 10} fit="cover" className="block aspect-[16/10] h-auto w-full" />
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-[#7bc8a4] px-2 py-0.5 font-mono text-[10.5px] font-bold uppercase text-[#12131a]"><Gamepad2 className="h-3 w-3" /> Main</span>
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-[#7bc8a4] px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-[#12131a]"><Gamepad2 className="h-3 w-3" /> Main</span>
         </div>
       );
     case "dunia":
@@ -178,7 +178,7 @@ function AudioFace({ karya: k }: { karya: Karya }) {
             <span key={i} className={cn("flex-1 rounded-full", i / peaks.length < prog ? "bg-lavender" : "bg-white/55")} style={{ height: `${p * 100}%` }} />
           ))}
         </div>
-        <p className="tabular mt-1.5 font-mono text-[10.5px] text-white/80">
+        <p className="tabular mt-1.5 font-mono text-[11px] text-white/80">
           {k.audio?.bpm} BPM · {k.audio?.key} · {formatDuration(k.audio?.durationSec ?? 0)}
         </p>
       </div>

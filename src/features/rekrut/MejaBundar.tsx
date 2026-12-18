@@ -51,7 +51,7 @@ export function MejaBundar({ crew, seats, onSeat, hue = 262, className, compact 
       {!compact && (
         <div className="pointer-events-none absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2 text-center">
           <p className="tabular font-display text-[clamp(1.1rem,4vw,1.6rem)] leading-none text-white drop-shadow">{filled}/{n}</p>
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/75">kursi terisi</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">kursi terisi</p>
         </div>
       )}
 
@@ -116,7 +116,7 @@ export function MejaBundar({ crew, seats, onSeat, hue = 262, className, compact 
                     </motion.span>
                   )}
                 </AnimatePresence>
-                {s.cards > 0 && !s.occupant && <span className="tabular absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10.5px] font-bold text-on-accent">{s.cards}</span>}
+                {s.cards > 0 && !s.occupant && <span className="tabular absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-on-accent">{s.cards}</span>}
               </span>
               {!compact && (
                 <span className={cn("mt-1 max-w-[110px] truncate rounded-full px-2 py-0.5 text-[11px] font-semibold", s.occupant ? "bg-surface/90 text-ink" : "bg-tint text-accent-soft-fg")}>

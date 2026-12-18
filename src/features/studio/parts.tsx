@@ -93,14 +93,14 @@ export const Desk = memo(function Desk({ seat, quiet }: { seat: Seat; quiet?: bo
     return () => window.clearTimeout(t);
   }, [sent]);
   return (
-    <li className={cn("group relative flex items-center gap-3 rounded-2xl border p-3.5 transition-colors duration-700", seat.me ? "border-lavender/40 bg-lavender/10" : seat.focus ? "border-[#f2c46d]/15 bg-[#f2c46d]/[0.04]" : "border-white/8 bg-white/[0.03]")}>
+    <li className={cn("group relative flex items-center gap-3 rounded-md border p-3.5 transition-colors duration-700", seat.me ? "border-lavender/40 bg-lavender/10" : seat.focus ? "border-[#f2c46d]/15 bg-[#f2c46d]/[0.04]" : "border-white/8 bg-white/[0.03]")}>
       <span className="relative">
         <Avatar handle={seat.handle} size={36} />
         <span className={cn("absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-night transition-colors duration-700", seat.focus ? "bg-[#f2c46d] shadow-[0_0_10px_#f2c46d]" : "bg-white/30")} />
         <WaveFlash seatId={seat.id} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[13.5px] font-semibold">
+        <span className="flex items-center gap-1.5 text-[13px] font-semibold">
           <span className="truncate">{seat.name}</span>
           {seat.live && !seat.me && <span className="shrink-0 rounded-full bg-[#5fd3a2]/15 px-1.5 text-[10px] font-semibold text-[#5fd3a2]">langsung</span>}
         </span>

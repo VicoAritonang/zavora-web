@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Buat" };
 export default function BuatPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="skeleton h-96 rounded-[var(--radius-lg)]" />}>
+      <Suspense fallback={<div className="skeleton h-96 rounded-lg" />}>
         <Composer />
       </Suspense>
     </AppShell>

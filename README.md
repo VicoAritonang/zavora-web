@@ -31,7 +31,7 @@ Tanpa kunci API pun aplikasi tetap jalan. Untuk AI penuh, isi `OPENROUTER_API_KE
 - **Feed Untukmu:** skor dihitung dari kecocokan craft, diskusi yang bermakna, pendatang baru, dan usia karya. Hasilnya disusun ulang supaya format tidak berurutan, dan feed punya akhir.
 - **Spektrum Rasa & Titik Silang:** setiap karya punya vektor 12 dimensi. Kemiripan lintas medium dihitung dengan cosine similarity, lengkap dengan alasannya.
 - **Mood Pad:** posisi yang digeser menjadi target Rasa, lalu karya tersusun ulang dan lagu paling cocok diputar.
-- **Galaksi:** komunitas tampil sebagai rasi bintang. Posisi tiap bintang berasal dari Rasa, klik untuk terbang ke karyanya.
+- **Galaksi:** beberapa galaksi bertema (Nusantara Futura, Kamar Hangat, Kilau Y2K, Solarpunk, Dreamcore, Buatan Tangan) yang dikurasi tim kreatif. Planet = komunitas dengan karya pilihannya, asteroid = anggota yang memilih tampil. Tiap galaksi dimuat dan dicache terpisah.
 
 **Menikmati karya**
 
@@ -53,6 +53,7 @@ Tanpa kunci API pun aplikasi tetap jalan. Untuk AI penuh, isi `OPENROUTER_API_KE
 - **Peluang sebagai Crew:** ketua mengibarkan panji dan membuka kursi di meja bundar (`/crew/buka`). Kreator mengirim kartu kreator (karya di depan, alamat di belakang) yang disegel dalam amplop dan terbang ke meja ketua. Di Markas Ketua (`/crew/markas`) kartu digeser kanan untuk diterima ke kursi, kiri untuk disimpan.
 - **Rumah Kreator (profil):** profil berupa rumah dengan empat ruangan yang digeser seperti lobi game: Studio (pemilik terlihat bekerja di meja saat online, mengikuti Studio Hours), Galeri, Rak Prestasi (piala Trend + medali Signal), dan Ruang Tamu (buku tamu, benda yang membuka Spotify/YouTube/Instagram/TikTok). Pemilik menata dinding, lantai, jendela, cahaya, perabot, bingkai, penghuni, dan urutan ruangan.
 - **Profil:** kreator bisa menautkan Spotify, YouTube, Instagram, dan TikTok.
+- **@handle & halaman tautan:** @ bisa diganti seperti Instagram (identitas akun tetap uuid, @ lama ditahan 14 hari dan dialihkan). Beberapa halaman link-in-bio per akun (`zavora.id/@raka/komisi`); halaman utama tampil sebagai landing di profil.
 
 **Sistem**
 
@@ -62,7 +63,7 @@ Tanpa kunci API pun aplikasi tetap jalan. Untuk AI penuh, isi `OPENROUTER_API_KE
 
 ## Yang masih simulasi
 
-Data kreator dan login masih seed atau simulasi di browser. Model AI berat diganti vektor tersimpan dan analisis sinyal di browser. Pembayaran, DM, dan moderasi penuh belum dibangun. Rinciannya ada di halaman `/tentang`.
+Login (Google + kode email), unggahan karya, dan interaksi tersimpan di Neon bila `.env` diisi (lihat [TEKNIS.md](./TEKNIS.md#database-neon-login-dan-cache)). Tanpa itu aplikasi berjalan sebagai showcase dengan akun demo. Katalog kreator dan karya contoh masih berupa seed. Model AI berat diganti vektor tersimpan dan analisis sinyal di browser. Pembayaran, DM, dan moderasi penuh belum dibangun. Rinciannya ada di halaman `/tentang`.
 
 ## Kredit
 

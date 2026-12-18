@@ -65,14 +65,14 @@ function Row({ t, active, onActive }: { t: Todo; active: boolean; onActive: () =
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: 24, transition: { duration: 0.2 } }}
-      className={cn("group relative flex items-start gap-2 rounded-2xl border px-2.5 py-2.5 transition-colors", active ? "border-lavender/45 bg-lavender/12 shadow-[0_0_24px_-8px_rgba(201,184,255,0.6)]" : "border-white/8 bg-white/[0.03] hover:bg-white/[0.06]")}
+      className={cn("group relative flex items-start gap-2 rounded-md border px-2.5 py-2.5 transition-colors", active ? "border-lavender/45 bg-lavender/12 shadow-[0_0_24px_-8px_rgba(201,184,255,0.6)]" : "border-white/8 bg-white/[0.03] hover:bg-white/[0.06]")}
     >
       <button type="button" aria-label={`Geser ${t.text}`} onPointerDown={(e) => controls.start(e)} className="mt-0.5 cursor-grab touch-none text-white/25 hover:text-white/60 active:cursor-grabbing">
         <GripVertical className="h-4 w-4" />
       </button>
       <button type="button" role="checkbox" aria-checked={false} aria-label={`Selesaikan ${t.text}`} onClick={() => toggle(t.id)} className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 border-white/35 transition-colors hover:border-lavender hover:bg-lavender/20" />
       <button type="button" onClick={onActive} className="min-w-0 flex-1 text-left" aria-label={active ? `${t.text}, sedang dikerjakan` : `Kerjakan ${t.text}`}>
-        <span className="block text-[13.5px] font-medium leading-snug">{t.text}</span>
+        <span className="block text-[13px] font-medium leading-snug">{t.text}</span>
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/45">
           {active && <span className="font-semibold text-lavender">● sedang dikerjakan</span>}
           {tag && <span className="truncate">{tag}</span>}
@@ -137,10 +137,10 @@ export function DaftarSesi() {
   };
 
   return (
-    <section aria-label="Daftar sesi" className="rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.03] p-4">
+    <section aria-label="Daftar sesi" className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
       <div className="flex items-baseline justify-between gap-2">
         <p className="eyebrow text-lavender">Daftar sesi</p>
-        <p className="tabular text-[11.5px] text-white/50">
+        <p className="tabular text-[11px] text-white/50">
           {done.length}/{items.length} selesai · {spent} sesi
         </p>
       </div>
@@ -149,15 +149,15 @@ export function DaftarSesi() {
       <AnimatePresence>
         {prompt && creditedTask && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="mt-3 rounded-2xl border border-[#5fd3a2]/35 bg-[#5fd3a2]/10 p-3" role="status">
+            <div className="mt-3 rounded-md border border-[#5fd3a2]/35 bg-[#5fd3a2]/10 p-3" role="status">
               <p className="text-[13px] font-semibold">Satu sesi tuntas{phase === "istirahat" ? ", saatnya rehat" : ""}.</p>
-              <p className="mt-0.5 flex items-center gap-2 text-[12.5px] text-white/70">
+              <p className="mt-0.5 flex items-center gap-2 text-[12px] text-white/70">
                 <span className="truncate">{creditedTask.text}</span>
                 <Dots t={creditedTask} size="sm" />
               </p>
               <div className="mt-2.5 flex gap-2">
-                <button type="button" onClick={() => toggle(creditedTask.id)} className="h-8 rounded-full bg-[#5fd3a2] px-3 text-[12.5px] font-semibold text-night">Tandai selesai</button>
-                <button type="button" onClick={dismissCredit} className="h-8 rounded-full px-3 text-[12.5px] font-semibold text-white/70 hover:bg-white/10">
+                <button type="button" onClick={() => toggle(creditedTask.id)} className="h-8 rounded-full bg-[#5fd3a2] px-3 text-[12px] font-semibold text-night">Tandai selesai</button>
+                <button type="button" onClick={dismissCredit} className="h-8 rounded-full px-3 text-[12px] font-semibold text-white/70 hover:bg-white/10">
                   {creditedTask.spent >= creditedTask.est ? "Butuh satu sesi lagi" : "Lanjut nanti"}
                 </button>
               </div>
@@ -174,12 +174,12 @@ export function DaftarSesi() {
         }}
       >
         <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pl-4 pr-1 focus-within:border-lavender">
-          <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={90} placeholder="Tambah tugas…" aria-label="Tugas baru" className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-white/35" />
+          <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={90} placeholder="Tambah tugas…" aria-label="Tugas baru" className="h-8 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-white/35" />
           <button type="submit" aria-label="Tambah ke daftar" disabled={!draft.trim()} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lavender text-night transition-opacity disabled:opacity-30">
             <Plus className="h-4 w-4" />
           </button>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 px-1 text-[11.5px] text-white/50">
+        <div className="mt-2 flex flex-wrap items-center gap-2 px-1 text-[11px] text-white/50">
           <span className="flex items-center gap-1" role="group" aria-label="Perkiraan sesi">
             {[1, 2, 3, 4].map((n) => (
               <button key={n} type="button" aria-pressed={est === n} onClick={() => setEstDraft(n)} className={cn("tabular h-6 min-w-6 rounded-full px-1.5 font-semibold transition-colors", est === n ? "bg-white/15 text-white" : "hover:text-white")}>
@@ -189,7 +189,7 @@ export function DaftarSesi() {
             <span className="ml-0.5">sesi</span>
           </span>
           {tags.length > 0 && (
-            <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Untuk proyek" className="h-6 max-w-[150px] rounded-full border border-white/12 bg-transparent px-2 text-[11.5px] text-white/70 outline-none [&>option]:text-ink">
+            <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Untuk proyek" className="h-6 max-w-[150px] rounded-full border border-white/12 bg-transparent px-2 text-[11px] text-white/70 outline-none [&>option]:text-ink">
               <option value="">Pribadi</option>
               {tags.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
@@ -206,7 +206,7 @@ export function DaftarSesi() {
           </AnimatePresence>
         </Reorder.Group>
       ) : (
-        <p className="mt-4 rounded-2xl border border-dashed border-white/12 px-4 py-5 text-center text-[12.5px] text-white/45">
+        <p className="mt-4 rounded-md border border-dashed border-white/12 px-4 py-5 text-center text-[12px] text-white/45">
           {done.length ? "Semua tugas beres. Istirahat yang layak." : "Tulis 1 sampai 3 hal untuk sesi ini. Tambah ~2 di akhir untuk perkiraan 2 sesi."}
         </p>
       )}
@@ -225,12 +225,12 @@ export function DaftarSesi() {
                     <button type="button" role="checkbox" aria-checked aria-label={`Batalkan selesai ${t.text}`} onClick={() => toggle(t.id)} className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#5fd3a2] text-night">
                       <Check className="h-3 w-3" strokeWidth={3} />
                     </button>
-                    <span className="min-w-0 flex-1 truncate text-[12.5px] text-white/50 line-through">{t.text}</span>
+                    <span className="min-w-0 flex-1 truncate text-[12px] text-white/50 line-through">{t.text}</span>
                     <Dots t={t} size="sm" />
                   </li>
                 ))}
                 <li>
-                  <button type="button" onClick={clearFinished} className="mt-1 text-[11.5px] font-semibold text-white/45 hover:text-white">Bersihkan yang selesai</button>
+                  <button type="button" onClick={clearFinished} className="mt-1 text-[11px] font-semibold text-white/45 hover:text-white">Bersihkan yang selesai</button>
                 </li>
               </motion.ul>
             )}
