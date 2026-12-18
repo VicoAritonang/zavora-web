@@ -5,6 +5,8 @@ import { PertanyaanCard, SesiCard } from "@/components/feed/CommunityCards";
 import { Eyebrow } from "@/components/ui/primitives";
 import { Spotlight, Stagger, StaggerItem } from "@/components/ui/motion";
 import { learnRequests, sesi } from "@/lib/data/community";
+import { Penjelas } from "@/components/poligon/Penjelas";
+import { belajarScript } from "@/features/belajar/penjelas";
 
 export const metadata: Metadata = { title: "Belajar", description: "Minta belajar, beri kritik, ikut sesi dengan mentor komunitas." };
 
@@ -32,6 +34,9 @@ export default function BelajarPage() {
             </FeedProvider>
           </section>
           <aside className="space-y-8">
+            <section className="rounded-lg border border-line bg-surface p-4">
+              <Penjelas script={belajarScript} compact />
+            </section>
             <section>
               <h2 className="heading-3">Sesi minggu ini</h2>
               <FeedProvider>
@@ -52,10 +57,6 @@ export default function BelajarPage() {
                   </StaggerItem>
                 ))}
               </Stagger>
-            </section>
-            <section className="rounded-lg border border-accent/25 bg-tint/50 p-5">
-              <p className="heading-3">Kritik terstruktur</p>
-              <p className="mt-2 text-[14px] text-muted">Berhasil · Bisa lebih baik · Satu saran. Penerima menandai &ldquo;Berguna&rdquo;, dan pemberi mendapat Signal per craft.</p>
             </section>
           </aside>
         </div>

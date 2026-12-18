@@ -7,6 +7,8 @@ import { viewerState } from "@/lib/db/repo";
 import { enqueue } from "@/lib/jobs";
 import { otpEnabled } from "@/lib/auth/otp";
 import { pipelineEnabled } from "@/lib/media/pipeline";
+import { normalizeSocial, SOCIAL_ORDER } from "@/lib/core/social";
+import type { SocialPlatform } from "@/lib/core/types";
 
 const PRIVATE = { "cache-control": "private, no-store" };
 
@@ -31,7 +33,13 @@ const Patch = z.object({
   rooms: z.array(z.string().max(60)).max(12).optional(),
   city: z.string().trim().max(60).optional(),
   bio: z.string().trim().max(280).optional(),
-  links: z.record(z.enum(["spotify", "youtube", "instagram", "tiktok"]), z.string().url().max(300)).optional(),
+  // hanya platform yang dikenal, dan setiap URL harus lolos normalizeSocial (domain resmi, https).
+  // partialRecord: di Zod 4, record dengan kunci enum mewajibkan SEMUA kunci, padahal kreator
+  // biasanya hanya mengisi beberapa platform.
+  links: z
+    .partialRecord(z.enum(SOCIAL_ORDER as [SocialPlatform, ...SocialPlatform[]]), z.string().url().max(300))
+    .refine((l) => Object.entries(l).every(([p, url]) => !url || normalizeSocial(p as SocialPlatform, url)), "Tautan tidak valid")
+    .optional(),
   protection: z.object({ watermark: z.boolean(), allowDownload: z.boolean(), aiTraining: z.boolean() }).optional(),
   onboarded: z.literal(true).optional(),
 });

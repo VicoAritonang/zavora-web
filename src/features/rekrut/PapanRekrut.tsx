@@ -8,6 +8,8 @@ import { PeluangCard } from "@/components/feed/CommunityCards";
 import { FeedProvider } from "@/components/feed/FeedContext";
 import { ButtonLink } from "@/components/ui/Button";
 import { AvatarStack, Eyebrow, Pill } from "@/components/ui/primitives";
+import { Penjelas } from "@/components/poligon/Penjelas";
+import { crewScript } from "./penjelas";
 import { Spotlight, Stagger, StaggerItem } from "@/components/ui/motion";
 import { crews, peluang } from "@/lib/data/community";
 import { creators, DEMO_HANDLE, findCreator } from "@/lib/data/creators";
@@ -85,19 +87,9 @@ export function PapanRekrut() {
             <ButtonLink href="/crew/buka" icon={<Plus className="h-4 w-4" />}>Kumpulkan Crew</ButtonLink>
             <ButtonLink href="/crew/markas" variant="outline" icon={<Crown className="h-4 w-4" />}>Markas Ketua</ButtonLink>
           </div>
-          <ol className="mt-8 grid max-w-xl gap-3 sm:grid-cols-3">
-            {[
-              ["⚑", "Kibarkan panji", "Tulis proyek, buka kursi."],
-              ["✉", "Kirim kartu", "Karya + alamat, disegel."],
-              ["🤝", "Duduk di meja", "Ketua menerima, tim lengkap."],
-            ].map(([g, t, b]) => (
-              <li key={t} className="rounded-md bg-sunken p-3.5">
-                <span aria-hidden className="text-[18px]">{g}</span>
-                <p className="mt-1 text-[13px] font-semibold">{t}</p>
-                <p className="text-[12px] text-muted">{b}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-8 max-w-xl rounded-lg border border-line bg-surface p-4">
+            <Penjelas script={crewScript} compact />
+          </div>
         </div>
         <div className="rounded-xl border border-line bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_16%,var(--surface)),var(--surface-sunken))] p-5">
           <LiveTable />

@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type CSSProperties } from "react";
-import { ArrowUpRight, Copy, Link2, Settings2 } from "lucide-react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { ArrowUpRight, Check, Settings2, Share2 } from "lucide-react";
+import { MorphPath } from "@/components/poligon/Penjelas";
+import { radar } from "@/components/poligon/geometry";
 import { KaryaArt } from "@/components/art/KaryaArt";
 import { ZavoraSymbol } from "@/components/brand/Brand";
 import { Avatar } from "@/components/ui/primitives";
 import { SocialIcon, useCreatorLinks } from "@/features/profil/SocialLinks";
+import { EmbedTile } from "@/features/profil/Bento";
+import { rasaOf } from "@/features/profil/art";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { LINK_PRESETS, linkHost, pageHref, safeLinkUrl, type LinkItem, type LinkPage, type LinkTheme } from "@/lib/core/links";
-import { SOCIAL } from "@/lib/core/social";
+import { embedOf, SOCIAL } from "@/lib/core/social";
 import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
-import { getKarya } from "@/lib/data/karya";
+import { getKarya, karyaBy } from "@/lib/data/karya";
 import { useSession } from "@/lib/stores/session";
-import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
 import { linkHit, useHydrateLocalLinks, useLocalLinks } from "./store";
 
@@ -29,8 +32,6 @@ const themeVars = (t: LinkTheme): CSSProperties => {
   return { "--lk-bg": p.bg, "--lk-fg": p.fg, "--lk-muted": p.muted, "--lk-btn": p.btn, "--lk-btn-fg": p.btnFg, "--lk-line": p.line } as CSSProperties;
 };
 
-/** Di profil, tombol tautan memakai token situs (terang/gelap) alih-alih tema halaman. */
-const SITE_VARS = { "--lk-btn": "var(--surface)", "--lk-btn-fg": "var(--text)", "--lk-line": "var(--border)", "--lk-muted": "var(--text-muted)" } as CSSProperties;
 
 /** Halaman milik sendiri di mode demo hidup di perangkat; di mode live dari server. */
 export function useLinkPages(handle: string, server: LinkPage[]) {
@@ -86,15 +87,59 @@ function Socials({ handle }: { handle: string }) {
   const links = useCreatorLinks(handle, c?.links);
   if (!links.length) return null;
   return (
-    <ul className="mt-4 flex items-center justify-center gap-2">
+    <ul className="mt-5 flex flex-wrap items-center justify-center gap-2">
       {links.map(([p, url]) => (
         <li key={p}>
-          <a href={url} target="_blank" rel="noopener noreferrer me" aria-label={`${c?.name ?? handle} di ${SOCIAL[p].label}`} className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition-transform hover:-translate-y-0.5" style={{ borderColor: "var(--lk-line)", color: "var(--lk-fg)" }}>
-            <SocialIcon platform={p} className="h-4 w-4" />
+          <a href={url} target="_blank" rel="noopener noreferrer me" aria-label={`${c?.name ?? handle} di ${SOCIAL[p].label}`} title={SOCIAL[p].label} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-0.5" style={{ background: SOCIAL[p].color }}>
+            <SocialIcon platform={p} className="h-[18px] w-[18px]" />
           </a>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Pemutar pertama dari tautan profil (Spotify/YouTube/SoundCloud/Apple Music), dimuat setelah diklik. */
+function Player({ handle }: { handle: string }) {
+  const c = findCreator(handle);
+  const links = useCreatorLinks(handle, c?.links);
+  const first = links.map(([p, url]) => ({ p, url, embed: embedOf(p, url) })).find((x) => x.embed);
+  if (!first) return null;
+  return (
+    <div className="mt-6 grid h-[248px] auto-rows-fr grid-cols-2">
+      <EmbedTile platform={first.p} url={first.url} embed={first.embed!} owner={c?.name ?? handle} />
+    </div>
+  );
+}
+
+/** Sidik Rasa kreator sebagai lingkaran cahaya di belakang avatar: tiap halaman tautan punya bentuk sendiri. */
+function Halo({ handle }: { handle: string }) {
+  const works = useMemo(() => karyaBy(handle), [handle]);
+  const poly = useMemo(() => radar(rasaOf(handle, works).values, 100, 100, 98, 0), [handle, works]);
+  return (
+    <svg viewBox="0 0 200 200" aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[180px] w-[180px] -translate-x-1/2 -translate-y-1/2" style={{ color: "var(--lk-fg)" }}>
+      <MorphPath poly={poly} style={{ fill: "currentColor", opacity: 0.12 }} />
+    </svg>
+  );
+}
+
+function ShareButton({ handle, page }: { handle: string; page: LinkPage }) {
+  const [done, setDone] = useState(false);
+  const share = async () => {
+    const url = `${location.origin}${pageHref(handle, page, { standalone: true })}`;
+    try {
+      if (navigator.share) await navigator.share({ title: page.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setDone(true);
+        window.setTimeout(() => setDone(false), 1600);
+      }
+    } catch {}
+  };
+  return (
+    <button type="button" onClick={share} aria-label="Bagikan halaman ini" className="absolute right-0 top-0 inline-flex h-10 w-10 items-center justify-center rounded-full border transition-transform hover:-translate-y-0.5" style={{ borderColor: "var(--lk-line)", color: "var(--lk-fg)" }}>
+      {done ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+    </button>
   );
 }
 
@@ -128,13 +173,19 @@ export function LinkPageBody({ handle, page, others, isOwn, preview }: { handle:
   return (
     <main data-theme={dark ? "dark" : "light"} className={cn("px-4 pb-14 pt-12", !preview && "min-h-dvh", page.theme.preset === "kawung" && "tautan-kawung")} style={{ ...themeVars(page.theme), background: "var(--lk-bg)", color: "var(--lk-fg)" }}>
       <div className="mx-auto w-full max-w-[560px]">
-        <header className="flex flex-col items-center text-center">
-          <Avatar handle={handle} size={88} className="ring-4 ring-white/20" />
+        <header className="relative flex flex-col items-center text-center">
+          {!preview && <ShareButton handle={handle} page={page} />}
+          <div className="relative">
+            <Halo handle={handle} />
+            <Avatar handle={handle} size={88} className="relative ring-4 ring-white/20" />
+          </div>
           <h1 className="mt-4 text-[1.5rem] font-semibold tracking-[-0.02em]">{page.title || c?.name}</h1>
           <p className="mt-0.5 text-[13px] font-medium" style={{ color: "var(--lk-muted)" }}>@{handle}</p>
           {(page.bio || c?.bio) && <p className="mt-3 max-w-sm text-[15px] leading-relaxed">{page.bio || c?.bio}</p>}
           {page.showSocial && <Socials handle={handle} />}
         </header>
+
+        {page.showSocial && !preview && <Player handle={handle} />}
 
         <ul className="mt-8 space-y-3">
           {page.items.filter((i) => i.enabled).map((it) => (
@@ -167,73 +218,5 @@ export function LinkPageBody({ handle, page, others, isOwn, preview }: { handle:
         </footer>
       </div>
     </main>
-  );
-}
-
-/**
- * Landing di profil utama: tautan dari halaman utama, langsung di bawah bio.
- * Pengunjung dari bio Instagram (zavora.id/@raka) langsung melihat tautan
- * yang dicari, lalu bisa terus menjelajah profilnya.
- */
-export function LinkHub({ handle, name, serverPages }: { handle: string; name: string; serverPages: LinkPage[] }) {
-  const pages = useLinkPages(handle, serverPages);
-  const isOwn = useSession((s) => s.user?.handle === handle);
-  const toast = useUI((s) => s.toast);
-  const primary = pages.find((p) => p.primary);
-  const items = primary?.items.filter((i) => i.enabled && i.kind !== "header") ?? [];
-  const others = pages.filter((p) => !p.primary);
-
-  useEffect(() => {
-    if (primary && !isOwn) linkHit(handle, primary.slug);
-  }, [handle, primary, isOwn]);
-
-  if (!primary && !isOwn) return null;
-
-  const copy = async (path: string) => {
-    try {
-      await navigator.clipboard.writeText(`${location.origin}${path}`);
-      toast({ title: "Tautan disalin", body: `${location.host}${path}`, tone: "success" });
-    } catch {
-      toast({ title: "Tidak bisa menyalin", body: `${location.host}${path}` });
-    }
-  };
-
-  return (
-    <section aria-label={`Tautan ${name}`} className="mb-5">
-      {primary && (
-        <div className="mb-3 flex items-center gap-2.5">
-          <Avatar handle={handle} size={32} />
-          <p className="min-w-0 truncate text-[14px]">
-            <b>{primary.title || name}</b> <span className="text-muted">@{handle}</span>
-          </p>
-        </div>
-      )}
-      {primary && items.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" style={SITE_VARS}>
-          {items.map((it) => (
-            <li key={it.id}>
-              <ItemRow item={it} theme={primary.theme} onHit={() => !isOwn && linkHit(handle, primary.slug, it.id)} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
-        {others.map((p) => (
-          <Link key={p.slug} href={pageHref(handle, p)} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sunken px-3 font-semibold text-ink hover:bg-tint">
-            <Link2 className="h-3.5 w-3.5 text-faint" /> {p.title}
-          </Link>
-        ))}
-        {isOwn && (
-          <>
-            <button type="button" onClick={() => copy(`/@${handle}`)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-semibold text-muted hover:bg-sunken">
-              <Copy className="h-3.5 w-3.5" /> Salin tautan bio
-            </button>
-            <Link href="/pengaturan/tautan" className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-semibold text-accent hover:bg-tint">
-              <Settings2 className="h-3.5 w-3.5" /> {pages.length ? "Atur halaman tautan" : "Buat halaman tautan"}
-            </Link>
-          </>
-        )}
-      </div>
-    </section>
   );
 }

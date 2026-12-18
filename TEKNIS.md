@@ -136,6 +136,22 @@ Mode showcase (tanpa database) memakai `src/lib/galaksi/catalog.ts` + `seed.ts`;
 
 **Urutan rilis:** `pnpm db:migrate` (002) **sebelum** deploy Worker baru, lalu `pnpm db:seed` untuk galaksi/planet awal. Pendaftaran akun baru sudah membaca `handle_history`/`reserved_handles`.
 
+## Penjelas Poligon
+
+Animasi penjelas ditulis sebagai data, bukan video (gaya Claude Motion: bentuk datar, tanpa garis tepi, tanpa gradien). Mesinnya di `src/components/poligon/`:
+
+| Berkas | Isi |
+|---|---|
+| `geometry.ts` | Bentuk dasar (`ngon`, `star`, `rect`, `wedge`, `radar`, `bar`) dan `resample()`: setiap poligon dibagi menjadi 48 titik berjarak sama dengan titik awal dan arah putaran yang disamakan, jadi bentuk apa pun bisa berubah wujud menjadi bentuk lain tanpa pustaka morphing. |
+| `shapes.ts` | Bentuk gabungan: tetes, permata, piala, panji, balon bicara, amplop, "orang" (6 bentuk untuk craft berbeda). |
+| `Penjelas.tsx` | Pemutar. Naskah = adegan `{ caption, shapes, labels }`. Bentuk dengan id yang sama di dua adegan berubah wujud, yang baru tumbuh dari pusatnya, yang hilang menyusut. Satu loop rAF menulis atribut `d` langsung (tanpa render ulang React), berhenti di luar layar dan di tab tersembunyi, tidak berputar sendiri untuk reduced motion, dan berhenti di adegan terakhir. `MorphPath` = satu poligon yang berubah wujud saat datanya berganti. |
+
+Palet `--pg-a … --pg-e`, `--pg-ink`, `--pg-soft`, `--pg-line`, `--pg-bg` di `globals.css` ikut terang/gelap. Naskah tinggal di samping fiturnya (`features/*/penjelas.ts`) supaya hanya dimuat di halaman itu. Koordinat di-render lewat `pathOf()` (satu desimal), karena `Math.sin` di server dan browser bisa berbeda di digit terakhir dan memicu hydration mismatch.
+
+**Kristal Fokus** (`features/studio/kristal-bentuk.ts`, `Kristal.tsx`): 20 faset dari dua cincin titik yang digoyang (benih = tanggal + urutan sesi). Perlengkapan tab (`TabKit.tsx`): favicon kanvas, Document Picture-in-Picture (Chrome/Edge 116+, tombolnya disembunyikan di browser lain), notifikasi hanya dari jendela pemimpin (Web Lock), Mode Layar, dan pintasan.
+
+**Kartu Story & QR** (`features/profil/ShareProfile.tsx`, `lib/core/qr.ts`): kartu digambar di canvas 1080×1920 dengan fungsi seni yang sama dengan SVG profil (`features/profil/art.ts`). Pembuat QR ditulis sendiri (mode byte, tingkat M, versi 1–10) supaya Worker tidak bertambah pustaka; sudah diuji didekode dengan jsQR.
+
 ## Deploy ke Cloudflare Workers (OpenNext)
 
 Konfigurasi sudah ada di repo: `wrangler.jsonc` (worker `zavora-web`, entri `worker/index.ts`) dan `open-next.config.ts`. Sejak data dibaca dari Neon, cache Next perlu bisa ditulis: R2 (`NEXT_INC_CACHE_R2_BUCKET`) dengan cache regional, tag cache di Durable Object (`DOShardedTagCache`), dan antrean revalidasi (`DOQueueHandler`). Media karya disimpan di bucket R2 `MEDIA`. Cron tiap jam membangunkan Lambda `zavora-jobs`, dan pukul 03.00 WIB juga memanggil `purge_expired()`.

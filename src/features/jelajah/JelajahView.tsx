@@ -3,8 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Orbit, Pause, Play, Search, SlidersHorizontal, X } from "lucide-react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { HelpCircle, Orbit, Pause, Play, Search, SlidersHorizontal, X } from "lucide-react";
+import { MorphPath, Penjelas } from "@/components/poligon/Penjelas";
+import { ngon, pathOf, radar } from "@/components/poligon/geometry";
+import { Sheet } from "@/components/ui/Sheet";
 import { Artwork } from "@/components/art/Artwork";
 import { KaryaArt } from "@/components/art/KaryaArt";
 import { KaryaTile } from "@/components/karya/KaryaTile";
@@ -17,7 +21,10 @@ import type { Layout } from "@/features/jev/actions";
 import { findCreator } from "@/lib/data/creators";
 import { karya } from "@/lib/data/karya";
 import { CRAFT_CHIPS, CRAFT_LABEL, FORMAT_LABEL, formatDuration } from "@/lib/core/labels";
-import { moodName, moodRank } from "@/lib/core/rasa";
+import { moodName, moodRank, rasaLabel, topDims } from "@/lib/core/rasa";
+import { RASA_DIMS } from "@/lib/core/types";
+import { getKarya } from "@/lib/data/karya";
+import { jelajahScript } from "./penjelas";
 import type { Craft, Karya, KaryaFormat } from "@/lib/core/types";
 import { usePlayer } from "@/lib/stores/player";
 import { cn } from "@/lib/utils";
@@ -194,6 +201,7 @@ export function JelajahView() {
           <div className="lg:sticky lg:top-24 lg:h-fit">
             <MoodPad value={mood ?? { x: 0, y: 0 }} onChange={setMood} onCommit={(v) => set({ mood: `${v.x.toFixed(2)},${v.y.toFixed(2)}` })} className="mx-auto max-w-[260px]" />
             {mood && <button type="button" onClick={() => { setMood(null); set({ mood: null }); }} className="mx-auto mt-1 block text-[12px] font-semibold text-muted hover:text-ink">Reset rasa</button>}
+            <RasaLive list={results} />
           </div>
         )}
         <div className="min-w-0">
@@ -217,6 +225,61 @@ export function JelajahView() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+const NO_RASA = RASA_DIMS.map(() => 0.5);
+const RASA_GRID = [1, 0.5].map((k) => pathOf(ngon(12, 130, 92, 74 * k)));
+
+/**
+ * Bentuk rasa dari 8 karya teratas: poligon 12 sisi yang berubah wujud
+ * setiap kali Mood Pad digeser, jadi pengguna melihat "rasa" yang sedang
+ * mereka cari, bukan hanya urutan yang berubah.
+ */
+function RasaLive({ list }: { list: Karya[] }) {
+  const [help, setHelp] = useState(false);
+  const close = useCallback(() => setHelp(false), []);
+  // kunci = id 8 karya teratas: bentuk hanya berubah bila urutannya benar-benar berubah
+  const key = list.slice(0, 8).map((k) => k.id).join();
+  const values = useMemo(() => {
+    const top = list.slice(0, 8);
+    return top.length ? RASA_DIMS.map((d) => top.reduce((s, k) => s + k.rasa[d], 0) / top.length) : NO_RASA;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const poly = useMemo(() => radar(values, 130, 92, 74), [values]);
+  const strongest = useMemo(() => topDims(Object.fromEntries(RASA_DIMS.map((d, i) => [d, values[i]])) as Karya["rasa"], 3), [values]);
+  const script = useMemo(() => {
+    const a = getKarya("k-gadis-payung");
+    const b = getKarya("m-senja-kaliurang");
+    return a && b ? jelajahScript(a, b) : null;
+  }, []);
+  return (
+    <div className="mx-auto mt-5 max-w-[260px] rounded-lg border border-line bg-surface p-3">
+      <p className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">
+        Bentuk rasa
+        {script && (
+          <button type="button" onClick={() => setHelp(true)} className="inline-flex items-center gap-1 normal-case tracking-normal text-accent hover:underline">
+            <HelpCircle className="h-3.5 w-3.5" /> Cara kerja
+          </button>
+        )}
+      </p>
+      <svg viewBox="0 0 260 184" className="mt-1 block h-auto w-full text-ink" aria-hidden>
+        {RASA_GRID.map((d, i) => <path key={i} d={d} fill={i ? "none" : "var(--pg-bg)"} stroke="var(--pg-line)" strokeWidth={1} />)}
+        <MorphPath poly={poly} duration={500} style={{ fill: "var(--pg-a)", opacity: 0.85 }} />
+      </svg>
+      <p className="text-center text-[12px] text-muted">Paling terasa: <b className="text-ink">{strongest.map(rasaLabel).join(", ")}</b></p>
+      {/* lewat portal: kolom Mood Pad sticky membuat konteks tumpukan sendiri, jadi lembar di dalamnya akan tertutup kisi karya */}
+      {script &&
+        help &&
+        createPortal(
+          <Sheet open={help} onClose={close} label="Cara kerja Spektrum Rasa" className="sm:!max-w-lg">
+            <div className="p-6 pt-12">
+              <Penjelas script={script} />
+            </div>
+          </Sheet>,
+          document.body,
+        )}
     </div>
   );
 }

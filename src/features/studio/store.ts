@@ -96,6 +96,9 @@ function loadSesi() {
 function saveSesi(sesi: number) {
   try {
     localStorage.setItem("zavora-studio-day", JSON.stringify({ day: dayKey(), sesi }));
+    // hari-hari dengan sesi tuntas (Kristal Fokus: hitungan beruntun); cukup 120 hari terakhir
+    const days: string[] = JSON.parse(localStorage.getItem("zavora-studio-days") ?? "[]");
+    if (!days.includes(dayKey())) localStorage.setItem("zavora-studio-days", JSON.stringify([...days, dayKey()].slice(-120)));
   } catch {}
 }
 

@@ -18,6 +18,8 @@ import type { Thread } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, useMyHandle } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
+import { Penjelas } from "@/components/poligon/Penjelas";
+import { ruangScript } from "./penjelas";
 import { Bendera } from "./Bendera";
 import { JoinRuangButton } from "./JoinRuangButton";
 import { Blok, Sambutan, Sampul } from "./Sampul";
@@ -219,6 +221,10 @@ export function RuangView({ slug }: { slug: string }) {
             </ul>
           )}
           {tab === "tentang" && (
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="rounded-lg border border-line bg-surface p-4">
+              <Penjelas script={ruangScript} compact />
+            </div>
             <div className="rounded-lg border border-line bg-surface p-5">
               <p className="heading-3">Aturan Ruang</p>
               <ol className="mt-3 space-y-2">
@@ -226,6 +232,7 @@ export function RuangView({ slug }: { slug: string }) {
               </ol>
               <p className="mt-6 text-[13px] text-muted">Ruang yang terlalu besar akan disarankan dipecah per sub-minat atau kota, supaya tetap terasa dekat.</p>
               <Link href="/ruang" className="mt-3 inline-block text-sm font-semibold text-accent">Lihat Ruang lain →</Link>
+            </div>
             </div>
           )}
         </motion.div>

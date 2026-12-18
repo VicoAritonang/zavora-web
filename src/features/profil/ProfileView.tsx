@@ -2,27 +2,33 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useState } from "react";
-import { Coffee, MapPin, MessageCircle } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { Coffee, HelpCircle, MapPin, MessageCircle } from "lucide-react";
 import { KaryaArt } from "@/components/art/KaryaArt";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, AvatarStack, EmptyState, Pill, StatusChip } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
+import { Penjelas } from "@/components/poligon/Penjelas";
 import { CountUp, Stagger, StaggerItem } from "@/components/ui/motion";
 import { crews, ruang } from "@/lib/data/community";
 import { DEMO_HANDLE, getCreator } from "@/lib/data/creators";
 import { karyaBy } from "@/lib/data/karya";
 import { CRAFT_LABEL, formatCount } from "@/lib/core/labels";
-import { RASA_DIMS } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, type MyPost } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { rng } from "@/lib/utils";
 import { Rumah } from "@/features/rumah/Rumah";
-import { LinkHub } from "@/features/tautan/LinkPageView";
+import { useLinkPages } from "@/features/tautan/LinkPageView";
 import type { LinkPage } from "@/lib/core/links";
-import { SocialLinksRow } from "./SocialLinks";
+import { rasaOf } from "./art";
+import { Bento } from "./Bento";
+import { sidikScript } from "./penjelas";
+import { ShareProfile } from "./ShareProfile";
+import { SidikRasa } from "./SidikRasa";
+import { useCreatorLinks } from "./SocialLinks";
 
 type Tab = "karya" | "jejak" | "crew" | "rak" | "tentang";
 
@@ -44,36 +50,6 @@ function MyPostTile({ post }: { post: MyPost }) {
       <p className="mt-2 truncate text-[14px] font-semibold text-ink">{post.title}</p>
       <p className="text-[12px] text-muted">{CRAFT_LABEL[post.craft]} · baru tayang</p>
     </div>
-  );
-}
-
-/** Sidik Jari Kreatif (plan/12 §3.17): dua elips dari rata-rata Vektor Rasa karya. Bukan logo yang direkolor. */
-function SidikJari({ handle }: { handle: string }) {
-  const list = karyaBy(handle);
-  const c = getCreator(handle);
-  const avg = useMemo(() => {
-    const v: Record<string, number> = {};
-    for (const d of RASA_DIMS) v[d] = list.reduce((s, k) => s + k.rasa[d], 0) / Math.max(1, list.length);
-    return v;
-  }, [list]);
-  const warm = (avg.hangat ?? 0.5) - (avg.futuristik ?? 0.3);
-  const soft = avg.lembut ?? 0.5;
-  const tilt = -18 - (avg.riuh ?? 0.3) * 30;
-  const hue = c.hue;
-  return (
-    <svg viewBox="0 0 400 200" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <defs>
-        <radialGradient id={`sj-${handle}`} cx="0.5" cy="0.5">
-          <stop offset="0" stopColor={`hsl(${hue} 90% ${82 + warm * 6}%)`} stopOpacity="0.9" />
-          <stop offset="1" stopColor={`hsl(${(hue + 40) % 360} 70% 70%)`} stopOpacity="0" />
-        </radialGradient>
-        <filter id={`sjb-${handle}`}><feGaussianBlur stdDeviation={18 + soft * 20} /></filter>
-      </defs>
-      <g filter={`url(#sjb-${handle})`} transform={`rotate(${tilt} 300 100)`}>
-        <ellipse cx="310" cy="70" rx="120" ry={40 + soft * 20} fill={`url(#sj-${handle})`} />
-        <ellipse cx="280" cy="125" rx="120" ry={40 + soft * 20} fill={`hsl(${(hue + 25) % 360} 85% 78%)`} opacity="0.6" />
-      </g>
-    </svg>
   );
 }
 
@@ -123,38 +99,63 @@ export function ProfileView({ handle, linkPages = NO_PAGES }: { handle: string; 
   const mine = useSession((s) => s.user?.handle ?? DEMO_HANDLE);
   const posts = handle === mine ? myPosts : NO_POSTS;
 
+  const rasa = useMemo(() => rasaOf(handle, karyaBy(handle)), [handle]);
+  const socials = useCreatorLinks(handle, c.links);
+  const pages = useLinkPages(handle, linkPages);
+  const isOwn = useSession((s) => s.user?.handle === handle);
+  const first = c.name.split(" ")[0];
+  const crafts = c.crafts.map((cr) => CRAFT_LABEL[cr]).join(" · ");
+  const [aboutRasa, setAboutRasa] = useState(false);
+  const closeRasa = useCallback(() => setAboutRasa(false), []);
+  const script = useMemo(() => {
+    const works = karyaBy(handle);
+    return sidikScript(getCreator(handle).name, works, rasaOf(handle, works));
+  }, [handle]);
+  const copyBio = async () => {
+    const url = `${location.origin}/@${handle}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: "Tautan bio disalin", body: `${location.host}/@${handle} · tempel di bio Instagram, TikTok, atau YouTube.`, tone: "success" });
+    } catch {
+      toast({ title: "Tidak bisa menyalin", body: url });
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[1100px]">
-      {/* Landing link-in-bio: pengunjung dari bio Instagram/TikTok langsung melihat tautannya. */}
-      <LinkHub handle={handle} name={c.name} serverPages={linkPages} />
-      <Rumah handle={handle} />
-      <header className="relative mt-5 overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="relative h-28 sm:h-32">
-          <SidikJari handle={handle} />
-          <span className="absolute bottom-3 right-4 rounded-full bg-surface/70 px-2.5 py-1 text-[11px] font-semibold text-muted backdrop-blur">Sidik Jari Kreatif · dari rasa karyanya</span>
-        </div>
-        <div className="px-5 pb-6 sm:px-8">
-          <div className="-mt-12 flex flex-wrap items-end gap-4">
-            <Avatar handle={handle} size={96} className="ring-4 ring-surface" />
-            <div className="ml-auto flex flex-wrap gap-2 pb-1">
-              <Button variant={following ? "secondary" : "primary"} onClick={() => run({ type: "ikuti", handle, to: c.name }, () => toggle("following", handle))}>{following ? "Diikuti" : "Ikuti"}</Button>
-              <Button variant="outline" icon={<MessageCircle className="h-4 w-4" />} onClick={() => run({ type: "ikuti", handle, to: c.name }, () => toast({ title: "Pesan langsung", body: "DM tidak dibangun di showcase (lihat dokumen arsitektur)." }))}>Pesan</Button>
-              <Button variant="outline" icon={<Coffee className="h-4 w-4" />} onClick={() => toast({ title: `Traktir ${c.name.split(" ")[0]}`, body: "QRIS / e-wallet via Midtrans, disimulasikan." })}>Traktir</Button>
+      {/* Poster identitas: siapa dia lebih dulu, lalu ke mana saja karyanya, lalu rumahnya. */}
+      <header className="relative overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="grid lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
+          <div className="relative order-2 flex flex-col p-6 sm:p-8 lg:order-1 lg:p-10">
+            <div className="-mt-16 flex items-end gap-3 lg:mt-0">
+              <Avatar handle={handle} size={92} className="ring-4 ring-surface" />
+              {c.statuses.length > 0 && <div className="mb-1 flex flex-wrap gap-1.5">{c.statuses.map((st) => <StatusChip key={st} status={st} />)}</div>}
+            </div>
+            <h1 className="mt-5 text-balance font-display text-[clamp(2.5rem,5.6vw,4.4rem)] font-light leading-[0.95] tracking-[-0.035em]">{c.name}</h1>
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted">
+              <span className="font-semibold text-ink">@{c.handle}</span>
+              {isOwn && <Link href="/pengaturan" className="text-[12px] font-semibold text-accent hover:underline">Ubah @</Link>}
+              <span aria-hidden>·</span> {crafts} <span aria-hidden>·</span>
+              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {c.city}</span>
+            </p>
+            <p className="mt-5 max-w-xl text-pretty font-display text-[1.3rem] leading-snug">&ldquo;{c.bio}&rdquo;</p>
+            {c.isNew && <p className="mt-3 text-[13px] text-success">🌱 Perjalanan dimulai {c.joined}. Sapa dia!</p>}
+            <div className="mt-7 flex flex-wrap gap-2">
+              {!isOwn && <Button variant={following ? "secondary" : "primary"} onClick={() => run({ type: "ikuti", handle, to: c.name }, () => toggle("following", handle))}>{following ? "Diikuti" : "Ikuti"}</Button>}
+              {!isOwn && <Button variant="outline" icon={<MessageCircle className="h-4 w-4" />} onClick={() => run({ type: "ikuti", handle, to: c.name }, () => toast({ title: "Pesan langsung", body: "DM tidak dibangun di showcase (lihat dokumen arsitektur)." }))}>Pesan</Button>}
+              {!isOwn && <Button variant="outline" icon={<Coffee className="h-4 w-4" />} onClick={() => toast({ title: `Traktir ${first}`, body: "QRIS / e-wallet via Midtrans, disimulasikan." })}>Traktir</Button>}
+              <ShareProfile handle={handle} isOwn={isOwn} />
             </div>
           </div>
-          <h1 className="mt-4 text-[1.9rem] font-medium tracking-[-0.025em]">
-            {c.name} <span className="text-[1rem] font-normal text-muted">@{c.handle}</span>
-            {handle === mine && <Link href="/pengaturan" className="ml-2 align-middle text-[12px] font-semibold text-accent hover:underline">Ubah @</Link>}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
-            {c.crafts.map((cr) => CRAFT_LABEL[cr]).join(" · ")} <span>·</span> <MapPin className="h-3.5 w-3.5" /> {c.city}
-          </p>
-          <p className="mt-3 max-w-2xl font-display text-[1.25rem] leading-snug">&ldquo;{c.bio}&rdquo;</p>
-          {c.statuses.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{c.statuses.map((s) => <StatusChip key={s} status={s} />)}</div>}
-          <SocialLinksRow handle={handle} links={c.links} name={c.name} />
-          {c.isNew && <p className="mt-4 text-[13px] text-success">🌱 Perjalanan dimulai {c.joined}. Sapa dia!</p>}
-
-          <button type="button" onClick={() => setSignalOpen((o) => !o)} aria-expanded={signalOpen} className="mt-6 flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-y border-line py-4 text-left">
+          <div className="relative order-1 h-[240px] text-ink sm:h-[300px] lg:order-2 lg:h-auto lg:min-h-[420px]">
+            <SidikRasa handle={handle} hue={c.hue} rasa={rasa} className="absolute inset-0 h-full w-full" />
+            <button type="button" onClick={() => setAboutRasa(true)} className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-surface/80 lg:left-3 lg:right-auto px-3 py-1.5 text-[12px] font-semibold text-ink backdrop-blur transition-colors hover:bg-surface">
+              Sidik Rasa · dari {list.length || "contoh"} karya <HelpCircle className="h-3.5 w-3.5 text-muted" />
+            </button>
+          </div>
+        </div>
+        <div className="border-t border-line px-6 sm:px-8 lg:px-10">
+          <button type="button" onClick={() => setSignalOpen((o) => !o)} aria-expanded={signalOpen} className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 py-4 text-left">
             <span className="eyebrow text-accent">Signal</span>
             <span className="tabular text-[14px]"><b>✦ <CountUp value={c.signal.minggu} /></b> mgg berkarya</span>
             <span className="tabular text-[14px]"><b><CountUp value={c.signal.kritikBerguna} /></b> kritik berguna</span>
@@ -166,7 +167,7 @@ export function ProfileView({ handle, linkPages = NO_PAGES }: { handle: string; 
           <AnimatePresence>
             {signalOpen && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                <div className="grid gap-6 py-5 md:grid-cols-[1fr_1.2fr]">
+                <div className="grid gap-6 pb-6 md:grid-cols-[1fr_1.2fr]">
                   <div className="space-y-3">
                     {c.crafts.map((cr, i) => (
                       <div key={cr} className="rounded-md bg-sunken p-4">
@@ -187,7 +188,23 @@ export function ProfileView({ handle, linkPages = NO_PAGES }: { handle: string; 
         </div>
       </header>
 
-      <div className="mt-6">
+      <Bento handle={handle} name={c.name} socials={socials} pages={pages} isOwn={isOwn} onCopy={copyBio} />
+
+      <section aria-label={`Rumah ${c.name}`} className="mt-10">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <h2 className="heading-2">Rumah {first}</h2>
+          <p className="text-[13px] text-muted">Geser atau pakai panah untuk berkeliling ruangannya.</p>
+        </div>
+        <Rumah handle={handle} />
+      </section>
+
+      <Sheet open={aboutRasa} onClose={closeRasa} label="Tentang Sidik Rasa" className="sm:!max-w-lg">
+        <div className="p-6 pt-12">
+          <Penjelas script={script} eyebrow="Apa itu Sidik Rasa?" />
+        </div>
+      </Sheet>
+
+      <div className="mt-10">
         <Segmented
           label="Bagian profil"
           value={tab}

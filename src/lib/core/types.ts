@@ -71,7 +71,27 @@ export interface Signal {
 }
 
 /** Profil kreator di platform lain. Zavora bukan satu-satunya tempat mereka berkarya. */
-export type SocialPlatform = "spotify" | "youtube" | "instagram" | "tiktok";
+export type SocialPlatform =
+  | "spotify"
+  | "applemusic"
+  | "soundcloud"
+  | "bandcamp"
+  | "youtube"
+  | "tiktok"
+  | "twitch"
+  | "instagram"
+  | "facebook"
+  | "x"
+  | "threads"
+  | "linkedin"
+  | "behance"
+  | "dribbble"
+  | "pinterest"
+  | "github"
+  | "karyakarsa"
+  | "saweria"
+  | "trakteer"
+  | "website";
 export type SocialLinks = Partial<Record<SocialPlatform, string>>;
 
 export interface Creator {

@@ -20,6 +20,8 @@ import { TrendStage } from "./Stage";
 import { useHydrateTrendPrefs, useTrendPrefs } from "./store";
 import { THEMES, TIER_LABEL, skinOf } from "./themes";
 import { Trophy } from "./Trophy";
+import { Penjelas } from "@/components/poligon/Penjelas";
+import { trendsScript } from "./penjelas";
 
 const CALENDAR = byCalendar(jams);
 
@@ -138,27 +140,37 @@ function HowToWin() {
         <h2 className="heading-2">Cara menang</h2>
         <p className="text-[14px] text-muted">Transparan, tanpa juri rahasia.</p>
       </Reveal>
-      <Stagger className="mt-6 grid gap-3 sm:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <StaggerItem key={s.title} className="relative overflow-hidden rounded-lg border border-line bg-surface p-5">
-            <span className="absolute -right-2 -top-6 font-display text-[6rem] font-light leading-none text-tint">{i + 1}</span>
-            <s.icon className="relative h-5 w-5 text-accent" />
-            <p className="relative mt-4 font-semibold">{s.title}</p>
-            <p className="relative mt-1 text-[13px] text-muted">{s.body}</p>
-          </StaggerItem>
-        ))}
-      </Stagger>
-      <Reveal className="mt-4 rounded-lg border border-line bg-surface p-5">
-        <p className="text-[13px] font-semibold">Skor klasemen</p>
-        <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-sunken">
-          <motion.span className="h-full bg-accent" initial={{ width: 0 }} whileInView={{ width: "55%" }} viewport={{ once: true }} transition={{ duration: 1, ease: [0.3, 0, 0, 1] }} />
-          <motion.span className="h-full bg-accent/40" initial={{ width: 0 }} whileInView={{ width: "45%" }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.3, ease: [0.3, 0, 0, 1] }} />
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <Reveal className="rounded-lg border border-line bg-surface p-5">
+          <Penjelas script={trendsScript} eyebrow={null} />
+        </Reveal>
+        <div className="flex flex-col gap-3">
+          <Stagger as="ol" className="space-y-3">
+            {STEPS.map((s, i) => (
+              <StaggerItem as="li" key={s.title} className="relative flex gap-4 overflow-hidden rounded-lg border border-line bg-surface p-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tint text-accent-soft-fg">
+                  <s.icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold"><span className="tabular mr-1.5 text-faint">{i + 1}.</span>{s.title}</span>
+                  <span className="mt-0.5 block text-[13px] text-muted">{s.body}</span>
+                </span>
+              </StaggerItem>
+            ))}
+          </Stagger>
+          <Reveal className="rounded-lg border border-line bg-surface p-5">
+            <p className="text-[13px] font-semibold">Skor klasemen</p>
+            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-sunken">
+              <motion.span className="h-full bg-accent" initial={{ width: 0 }} whileInView={{ width: "55%" }} viewport={{ once: true }} transition={{ duration: 1, ease: [0.3, 0, 0, 1] }} />
+              <motion.span className="h-full bg-accent/40" initial={{ width: 0 }} whileInView={{ width: "45%" }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.3, ease: [0.3, 0, 0, 1] }} />
+            </div>
+            <p className="mt-2 flex flex-wrap justify-between gap-2 text-[12px] text-muted">
+              <span><b className="text-ink">55% Suka</b> · dibandingkan entri dengan suka terbanyak</span>
+              <span><b className="text-ink">45% Daya Tarik</b> · simpan ×4 + bagikan ×6 + kunjungan ÷20</span>
+            </p>
+          </Reveal>
         </div>
-        <p className="mt-2 flex flex-wrap justify-between gap-2 text-[12px] text-muted">
-          <span><b className="text-ink">55% Suka</b> · dibandingkan entri dengan suka terbanyak</span>
-          <span><b className="text-ink">45% Daya Tarik</b> · simpan ×4 + bagikan ×6 + kunjungan ÷20</span>
-        </p>
-      </Reveal>
+      </div>
     </section>
   );
 }

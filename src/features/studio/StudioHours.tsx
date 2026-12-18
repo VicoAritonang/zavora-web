@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo } from "react";
-import { ArrowLeft, BookOpen, CloudRain, Coffee, MonitorUp, Pause, Play, RotateCcw, Users, Wind } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Bell, BellOff, BookOpen, CloudRain, Coffee, Expand, MonitorUp, Pause, PictureInPicture2, Play, RotateCcw, Users, Wind } from "lucide-react";
+import { Penjelas } from "@/components/poligon/Penjelas";
 import { isZoneId, STUDIO_ROOMS, sharedCycle } from "@/lib/studio/protocol";
 import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
 import { DaftarSesi } from "./DaftarSesi";
 import { Floorplan } from "./Floorplan";
+import { KristalFokus } from "./Kristal";
+import { studioScript } from "./penjelas";
+import { LayarFokus, PipPortal, useLiveFavicon, useNotifyPref, usePhaseNotifications, usePip, useStudioShortcuts } from "./TabKit";
 import { formatLeft, phaseLabel, TimerRing, usePresenceCount, useSlowNow } from "./parts";
 import { PRESETS, useStudio, type PresetId } from "./store";
 import { useTodo } from "./todo";
@@ -70,7 +74,15 @@ function Timer() {
   );
 }
 
-function Controls() {
+interface Tools {
+  onLayar: () => void;
+  onPip: () => void;
+  pipSupported: boolean;
+  pipOpen: boolean;
+}
+
+function Controls({ tools }: { tools: Tools }) {
+  const notify = useNotifyPref();
   const status = useStudio((s) => s.status);
   const mode = useStudio((s) => s.mode);
   const { start, pause, reset, finish, leaveShared } = useStudio.getState();
@@ -112,6 +124,34 @@ function Controls() {
           <MonitorUp className="h-3.5 w-3.5" /> Monitor kedua
         </button>
       </div>
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+        <button type="button" onClick={tools.onLayar} title="Mode Layar (L)" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-[12px] font-semibold transition-colors hover:bg-white/15">
+          <Expand className="h-3.5 w-3.5" /> Mode Layar
+        </button>
+        {tools.pipSupported && (
+          <button type="button" onClick={tools.onPip} aria-pressed={tools.pipOpen} title="Timer mengambang di atas aplikasi lain (M)" className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold transition-colors", tools.pipOpen ? "bg-lavender/20 text-lavender" : "bg-white/10 hover:bg-white/15")}>
+            <PictureInPicture2 className="h-3.5 w-3.5" /> Mengambang
+          </button>
+        )}
+        <button
+          type="button"
+          aria-pressed={notify.on}
+          title="Kabari saat sesi selesai meski tab ini tidak dibuka"
+          onClick={async () => {
+            const r = await notify.toggle();
+            if (r === "denied") toast({ title: "Notifikasi diblokir", body: "Izinkan notifikasi untuk situs ini di pengaturan browser." });
+            else if (r === "unsupported") toast({ title: "Browser ini belum mendukung notifikasi" });
+            else if (r === "on") toast({ title: "Kamu akan dikabari saat fase berganti", tone: "success" });
+          }}
+          className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold transition-colors", notify.on ? "bg-lavender/20 text-lavender" : "bg-white/10 hover:bg-white/15")}
+        >
+          {notify.on ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />} Kabari aku
+        </button>
+      </div>
+      <p className="mt-3 text-[11px] text-white/35">
+        <kbd className="rounded bg-white/10 px-1">Spasi</kbd> mulai/jeda · <kbd className="rounded bg-white/10 px-1">R</kbd> ulangi · <kbd className="rounded bg-white/10 px-1">L</kbd> layar
+        {tools.pipSupported && <> · <kbd className="rounded bg-white/10 px-1">M</kbd> mengambang</>}
+      </p>
     </>
   );
 }
@@ -188,7 +228,7 @@ function PresenceLabel() {
   );
 }
 
-function TimerCard() {
+function TimerCard({ tools }: { tools: Tools }) {
   const task = useStudio((s) => s.task);
   const sesi = useStudio((s) => s.sesi);
   const zone = useStudio((s) => s.zone);
@@ -204,7 +244,7 @@ function TimerCard() {
       <Timer />
       <input value={task} onChange={(e) => setTask(e.target.value)} maxLength={80} placeholder="Sedang mengerjakan apa?" aria-label="Sedang mengerjakan" className="mt-5 h-11 w-full rounded-full border border-white/15 bg-white/5 px-5 text-center text-[14px] outline-none placeholder:text-white/35 focus:border-lavender" />
       <Presets />
-      <Controls />
+      <Controls tools={tools} />
     </section>
   );
 }
@@ -226,6 +266,16 @@ export function StudioHours() {
   useStudioRoom();
   useAmbientEngine();
   useZoneFromUrl();
+  useLiveFavicon();
+  usePhaseNotifications();
+  const [layar, setLayar] = useState(false);
+  const pip = usePip();
+  const toggleLayar = useCallback(() => setLayar((v) => !v), []);
+  const closeLayar = useCallback(() => setLayar(false), []);
+  const openPip = pip.open;
+  const togglePip = useCallback(() => void openPip(), [openPip]);
+  useStudioShortcuts({ onLayar: toggleLayar, onPip: togglePip });
+  const tools: Tools = { onLayar: toggleLayar, onPip: togglePip, pipSupported: pip.supported, pipOpen: !!pip.win };
   const ended = useStudio((s) => s.ended);
   const running = useStudio((s) => s.status === "jalan" || s.mode === "bersama");
   const task = useStudio((s) => s.task);
@@ -279,9 +329,15 @@ export function StudioHours() {
                 <Floorplan />
                 <ZoneTabs />
                 <p className="mt-2 px-1 text-[12px] text-white/35">Klik zona di denah untuk berjalan ke sana. Klik meja bundar untuk duduk di topik itu.</p>
+                <div className="mt-6 grid gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                  <KristalFokus />
+                  <section className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
+                    <Penjelas script={studioScript} />
+                  </section>
+                </div>
               </div>
               <div className="order-1 space-y-4 lg:order-2">
-                <TimerCard />
+                <TimerCard tools={tools} />
                 <DaftarSesi />
                 <SharedSession />
               </div>
@@ -290,6 +346,8 @@ export function StudioHours() {
           </motion.main>
         )}
       </AnimatePresence>
+      <LayarFokus open={layar} onClose={closeLayar} />
+      <PipPortal win={pip.win} />
     </div>
   );
 }

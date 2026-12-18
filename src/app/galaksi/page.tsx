@@ -3,6 +3,8 @@ import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { Eyebrow } from "@/components/ui/primitives";
 import { themePreview } from "@/features/galaksi/themes";
+import { Penjelas } from "@/components/poligon/Penjelas";
+import { galaksiScript } from "@/features/galaksi/penjelas";
 import { listGalaxies } from "@/lib/galaksi/repo";
 
 export const revalidate = 300;
@@ -17,11 +19,18 @@ export default async function GalaksiIndex() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px]">
-        <Eyebrow>Galaksi</Eyebrow>
-        <h1 className="mt-3 heading-1">Satu tema, satu galaksi.</h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-muted">
-          Setiap galaksi adalah tema yang dikurasi tim kreatif. Komunitas mendirikan planet di galaksi yang paling cocok dan memamerkan karya pilihannya; anggotanya mengorbit sebagai asteroid.
-        </p>
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <div>
+            <Eyebrow>Galaksi</Eyebrow>
+            <h1 className="mt-3 heading-1">Satu tema, satu galaksi.</h1>
+            <p className="mt-2 max-w-2xl text-[15px] text-muted">
+              Setiap galaksi adalah tema yang dikurasi tim kreatif. Komunitas mendirikan planet di galaksi yang paling cocok dan memamerkan karya pilihannya; anggotanya mengorbit sebagai asteroid.
+            </p>
+          </div>
+          <div className="rounded-lg border border-line bg-surface p-4">
+            <Penjelas script={galaksiScript} compact />
+          </div>
+        </div>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {galaxies.map((g) => {
             const look = themePreview(g.theme);

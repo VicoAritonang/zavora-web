@@ -7,6 +7,8 @@ import { ruang } from "@/lib/data/community";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { JoinRuangButton } from "@/features/ruang/JoinRuangButton";
 import { RuangFlag } from "@/features/ruang/RuangFlag";
+import { Penjelas } from "@/components/poligon/Penjelas";
+import { ruangScript } from "@/features/ruang/penjelas";
 
 export const metadata: Metadata = { title: "Ruang", description: "Komunitas kecil per craft, kota, dan minat. Setiap Ruang punya host." };
 
@@ -14,9 +16,16 @@ export default function RuangIndex() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px]">
-        <Eyebrow>Ruang</Eyebrow>
-        <h1 className="mt-3 heading-1">Ruang kecil, bukan satu obrolan raksasa.</h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-muted">Pilih Ruang berdasarkan craft atau kotamu. Tiap Ruang punya bendera, salam, dan wajahnya sendiri. Host akan menyapamu di thread Sambutan, dan karya pertamamu dijamin dibalas manusia dalam 24 jam.</p>
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <div>
+            <Eyebrow>Ruang</Eyebrow>
+            <h1 className="mt-3 heading-1">Ruang kecil, bukan satu obrolan raksasa.</h1>
+            <p className="mt-2 max-w-2xl text-[15px] text-muted">Pilih Ruang berdasarkan craft atau kotamu. Tiap Ruang punya bendera, salam, dan wajahnya sendiri. Host akan menyapamu di thread Sambutan, dan karya pertamamu dijamin dibalas manusia dalam 24 jam.</p>
+          </div>
+          <div className="rounded-lg border border-line bg-surface p-4">
+            <Penjelas script={ruangScript} compact />
+          </div>
+        </div>
         <Stagger className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ruang.map((r) => (
             <StaggerItem key={r.slug} className="h-full">

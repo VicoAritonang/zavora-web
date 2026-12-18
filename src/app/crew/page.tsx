@@ -7,6 +7,8 @@ import { crews } from "@/lib/data/community";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { CrewDraftButton } from "@/features/crew/CrewDraftButton";
 import { ButtonLink } from "@/components/ui/Button";
+import { Penjelas } from "@/components/poligon/Penjelas";
+import { crewScript } from "@/features/rekrut/penjelas";
 
 export const metadata: Metadata = { title: "Crew", description: "Tim proyek lintas disiplin dengan slot peran terbuka." };
 
@@ -26,6 +28,14 @@ export default function CrewIndex() {
             <CrewDraftButton />
           </div>
         </div>
+        <section className="mt-8 grid items-center gap-6 rounded-xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <Penjelas script={crewScript} />
+          <ul className="space-y-4 text-[14px]">
+            <li><b className="block text-ink">Lintas disiplin</b><span className="text-muted">Ilustrator, musisi, penulis, dan developer di satu meja. Setiap kursi punya peran yang jelas.</span></li>
+            <li><b className="block text-ink">Karya sebagai bukti</b><span className="text-muted">Kartu kreator menampilkan karya dulu, baru nama. Tidak ada CV.</span></li>
+            <li><b className="block text-ink">Ramah pemula</b><span className="text-muted">Kursi bertanda Ramah Pemula terbuka untuk yang baru mulai.</span></li>
+          </ul>
+        </section>
         <Stagger className="mt-8 grid gap-4 md:grid-cols-2">
           {crews.map((c) => {
             const open = c.roles.filter((r) => !r.filledBy);

@@ -91,8 +91,10 @@ test.describe("karya web dan tautan kreator", () => {
   test("kreator bisa mengatur tautannya sendiri, isian salah ditolak", async ({ page, loginAs }) => {
     await loginAs();
     await page.goto("/@zavora.demo");
-    await page.getByRole("button", { name: "Tambah tautan" }).click();
+    await page.getByRole("button", { name: /Hubungkan Spotify/ }).click();
     const dialog = page.getByRole("dialog", { name: "Atur tautan profil" });
+    // editor mulai dari pilihan platform; kolom muncul setelah platformnya dipilih
+    await dialog.getByRole("button", { name: "Spotify", exact: true }).click();
     await dialog.getByRole("textbox").first().fill("https://contoh.com/saya");
     await dialog.getByRole("button", { name: "Simpan" }).click();
     await expect(dialog.getByText("bukan tautan Spotify")).toBeVisible();

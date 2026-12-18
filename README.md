@@ -48,11 +48,14 @@ Tanpa kunci API pun aplikasi tetap jalan. Untuk AI penuh, isi `OPENROUTER_API_KE
 - **Daftar Sesi:** to-do di samping timer Studio Hours. Tiap tugas punya perkiraan jumlah sesi (`~3` saat mengetik), satu tugas aktif menjadi "sedang mengerjakan" yang terlihat orang lain, sesi fokus yang tuntas otomatis menambah titik ke tugas itu, ada perkiraan jam selesai, dan tugas yang belum beres terbawa ke besok.
 - **Saku (rail beranda):** dompet kartu berisi semua yang kamu ikuti (Ruang, Crew yang kamu pimpin/ikuti/lamar, Trend, Studio Hours). Satu kartu terbuka, sisanya strip ringkas dengan status hidup; timer yang berjalan (termasuk dari tab lain) ikut tampil. Di layar sempit tampil sebagai deret kartu di atas feed.
 - **Studio Hours:** timer fokus bersama yang dihitung dari jam dinding. Kehadiran dan sapaan disinkronkan per ruang lewat server, dan mode monitor kedua mengikuti jendela utama lewat BroadcastChannel.
+- **Kristal Fokus & tab yang dibiarkan terbuka:** selama fokus, satu kristal low-poly tumbuh faset demi faset (20 per sesi); sesi tuntas masuk Kebun hari ini dan dihitung hari beruntunnya. Favicon menjadi cincin progres, judul tab menghitung mundur, ada jendela mengambang (Document Picture-in-Picture), notifikasi saat fase berganti, Mode Layar, dan pintasan (Spasi, R, L, M).
 - **Komunitas:** Ruang (komunitas kecil), Crew (tim proyek), Jam (tantangan mingguan), Belajar, dan Peluang.
 - **Identitas Ruang:** tiap Ruang punya bendera (bentuk, pola, warna, lambang), warna halaman, tekstur latar, huruf judul, gaya sampul, motto, salam penyambut, sebutan anggota & host, lagu tema, dan urutan blok sendiri. Diatur lewat Studio Identitas; bendera ikut tampil di daftar Ruang dan rail.
 - **Peluang sebagai Crew:** ketua mengibarkan panji dan membuka kursi di meja bundar (`/crew/buka`). Kreator mengirim kartu kreator (karya di depan, alamat di belakang) yang disegel dalam amplop dan terbang ke meja ketua. Di Markas Ketua (`/crew/markas`) kartu digeser kanan untuk diterima ke kursi, kiri untuk disimpan.
 - **Rumah Kreator (profil):** profil berupa rumah dengan empat ruangan yang digeser seperti lobi game: Studio (pemilik terlihat bekerja di meja saat online, mengikuti Studio Hours), Galeri, Rak Prestasi (piala Trend + medali Signal), dan Ruang Tamu (buku tamu, benda yang membuka Spotify/YouTube/Instagram/TikTok). Pemilik menata dinding, lantai, jendela, cahaya, perabot, bingkai, penghuni, dan urutan ruangan.
-- **Profil:** kreator bisa menautkan Spotify, YouTube, Instagram, dan TikTok.
+- **Profil:** poster identitas (nama, bio, Sidik Rasa), lalu Bento tautan ke 20 platform (Spotify, Apple Music, SoundCloud, Bandcamp, YouTube, TikTok, Twitch, Instagram, Facebook, X, Threads, LinkedIn, Behance, Dribbble, Pinterest, GitHub, KaryaKarsa, Saweria, Trakteer, situs sendiri). Tautan ke lagu, album, atau video menjadi pemutar di tempat, dimuat setelah diklik.
+- **Bagikan profil:** kartu Story Instagram 1080×1920 dibuat di browser (Sidik Rasa + kode QR), tombol bagikan bawaan HP, tautan ke WhatsApp/X/Facebook/Threads/Telegram/LinkedIn, dan langkah menaruh tautan di bio Instagram.
+- **Sidik Rasa:** tanda tangan profil berupa poligon 12 sisi dari rata-rata Spektrum Rasa karya, di atas latar low-poly dari hue kreator. Bentuk yang sama tampil di halaman tautan dan kartu Story.
 - **@handle & halaman tautan:** @ bisa diganti seperti Instagram (identitas akun tetap uuid, @ lama ditahan 14 hari dan dialihkan). Beberapa halaman link-in-bio per akun (`zavora.id/@raka/komisi`); halaman utama tampil sebagai landing di profil.
 
 **Sistem**
@@ -60,6 +63,7 @@ Tanpa kunci API pun aplikasi tetap jalan. Untuk AI penuh, isi `OPENROUTER_API_KE
 - **Zavai (Ctrl+K):** asisten yang menjalankan aksi, bukan menulis paragraf. Perintah umum ditangani parser lokal, sisanya oleh LLM yang menghasilkan rencana aksi tervalidasi. Daftar ruangan masuk ke schema, jadi AI tidak bisa mengarang ruangan.
 - **Akun demo:** semua cara masuk langsung menjadi **Zavora Demo**. Aksi yang tertunda saat masih tamu dijalankan otomatis setelah masuk.
 - **Logo Hidup:** piksel asli logo dipisah menjadi dua bentuk dan dianimasikan tanpa WebGL.
+- **Penjelas Poligon:** animasi penjelas yang ditulis sebagai kode (gaya Claude Motion) di Studio Hours, Trends, Jelajah, Profil, Ruang, Crew, Peluang, dan Belajar. Setiap adegan berisi bentuk datar ber-id; bentuk dengan id sama berubah wujud antar adegan. Lihat [TEKNIS.md](./TEKNIS.md#penjelas-poligon).
 
 ## Yang masih simulasi
 
