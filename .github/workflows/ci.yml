@@ -1,0 +1,68 @@
+# CI untuk zavora-web. CD tidak di sini: Cloudflare Workers Builds men-deploy setiap push
+# ke `main` (docs/DEPLOY-CLOUDFLARE.md §3), dan build di sana sudah menjalankan gerbang
+# typecheck + unit test (scripts/build.mjs). Workflow ini menambah yang terlalu berat
+# untuk build Cloudflare: lint, ukuran Worker, dan E2E (khusus PR).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec next typegen
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  ukuran-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build OpenNext
+        run: pnpm run cf:build
+        env: { ZAVORA_AUTH: demo, NEON_DB_URL: "" }
+      - name: Ukur ukuran Worker (dry-run, tanpa deploy)
+        # OPEN_NEXT_DEPLOY mencegah wrangler mendelegasikan perintah ini ke `opennextjs-cloudflare deploy`.
+        # Batas plan: Free 3 MB, Paid 10 MB (gzip). Produksi saat ini di plan Free.
+        run: |
+          OPEN_NEXT_DEPLOY=true pnpm exec wrangler deploy --dry-run --outdir .wrangler/dry 2>&1 | tee dry.log
+          GZ=$(grep -oE 'gzip: [0-9.]+ KiB' dry.log | grep -oE '[0-9.]+' | tail -1)
+          if [ -z "$GZ" ]; then echo "::error::Ukuran tidak terbaca dari keluaran wrangler"; exit 1; fi
+          MB=$(awk "BEGIN { printf \"%.2f\", $GZ / 1024 }")
+          echo "### Ukuran Worker: ${MB} MB (gzip)" >> "$GITHUB_STEP_SUMMARY"
+          if awk "BEGIN { exit !($GZ > 3072) }"; then echo "::error::Worker ${MB} MB > 3 MB: tidak muat di Workers Free (deploy akan ditolak)"; exit 1; fi
+          if awk "BEGIN { exit !($GZ > 2560) }"; then echo "::warning::Worker ${MB} MB, mendekati batas 3 MB Workers Free"; fi
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: mutu
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # playwright.config.ts memaksa ZAVORA_AUTH=demo dan NEON_DB_URL kosong untuk server uji.
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }

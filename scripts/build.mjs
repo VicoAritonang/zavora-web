@@ -11,10 +11,22 @@
  * diterapkan dijalankan SEBELUM build. Migrasi selalu "expand", jadi Worker
  * versi lama tetap jalan bila build sesudahnya gagal. Branch lain (preview)
  * tidak pernah memigrasi, karena preview memakai database produksi.
+ *
+ * Gerbang mutu (CI/CD, docs/DEPLOY-CLOUDFLARE.md §3): di Workers Builds, typecheck
+ * dan unit test dijalankan PALING AWAL. Gagal = build berhenti, migrasi tidak jalan,
+ * versi yang sedang live tidak tersentuh. Lint & E2E ada di GitHub Actions
+ * (.github/workflows/ci.yml). Darurat: build variable SKIP_CHECKS=1.
  */
 import { execSync } from "node:child_process";
 
 const ci = !!process.env.WORKERS_CI;
+
+if (ci && process.env.SKIP_CHECKS !== "1") {
+  console.log("Gerbang mutu: typegen → typecheck → unit test");
+  execSync("next typegen", { stdio: "inherit" });
+  execSync("tsc --noEmit", { stdio: "inherit" });
+  execSync("vitest run", { stdio: "inherit" });
+}
 
 if (ci && process.env.MIGRATE_DB_URL) {
   const branch = process.env.WORKERS_CI_BRANCH;

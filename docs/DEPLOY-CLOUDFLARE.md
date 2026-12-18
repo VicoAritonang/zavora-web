@@ -37,14 +37,25 @@ Settings → Build → **Variables and secrets**. Nilai ini hanya dibaca saat bu
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | bila Turnstile dipakai | site key Turnstile (publik, ditanam ke bundel) |
 | `MIGRATE_DB_URL` | disarankan | URL Neon role **owner** (`neondb_owner`), host **tanpa** `-pooler`. Simpan sebagai *secret*. Kosong = migrasi manual (§3). |
 
-## 3. Migrasi database
+## 3. CI/CD dan migrasi database
+
+Setiap `git push` ke `main` otomatis menjadi deploy produksi. Build di Workers Builds (`scripts/build.mjs`) berjalan dengan urutan:
+
+1. **Gerbang mutu:** `next typegen` → `tsc --noEmit` → `vitest run`. Gagal = build berhenti, migrasi tidak jalan, dan versi yang live tidak tersentuh. Untuk darurat, build variable `SKIP_CHECKS=1` melewati gerbang ini.
+2. **Migrasi** (hanya branch `main`, bila `MIGRATE_DB_URL` terisi).
+3. **Build OpenNext**, lalu `wrangler deploy`.
+
+GitHub Actions (`.github/workflows/ci.yml`) berjalan paralel untuk setiap push dan PR: typecheck, **lint**, unit test, **ukuran Worker** (gagal bila > 3 MB gzip, batas Workers Free), dan **E2E** (khusus PR). Workflow ini tidak men-deploy. Gunanya untuk menangkap hal yang terlalu berat bagi build Cloudflare, dan sebagai pemeriksaan status di PR.
+
+Deploy ulang tanpa push (mis. setelah mengganti secret yang dibaca saat build): `aws-backend/cloudflare.ps1 -Action build`.
+
+### Migrasi
 - **Otomatis:** dengan `MIGRATE_DB_URL` terisi, setiap build `main` menjalankan `node scripts/db/migrate.mjs` sebelum OpenNext. Migrasi yang sudah ada di `schema_migrations` dilewati, dan checksum-nya diperiksa. Build gagal bila migrasi gagal (di-rollback per file), jadi Worker lama tetap melayani.
-- **Manual:** dari laptop, `MIGRATE_DB_URL=<url owner> pnpm db:migrate`. Cek dulu dengan `pnpm db:migrate --status`.
-- **Push berikutnya butuh migrasi `002_handle_galaksi_tautan`** (@handle, galaksi, halaman tautan). Isi `MIGRATE_DB_URL` sebelum push, atau jalankan migrasinya manual lebih dulu. Tanpa itu, halaman profil, galaksi, dan tautan galat di produksi.
+- **Manual:** `aws-backend/neon.ps1 -Action migrate` (URL owner dibaca dari `.secrets/neon.env`), atau `MIGRATE_DB_URL=<url owner> pnpm db:migrate`. Cek dulu dengan `neon.ps1` / `pnpm db:migrate --status`.
 - Aturan: migrasi hanya boleh **expand** (tabel atau kolom baru dengan default). Penghapusan kolom dilakukan di rilis berikutnya. Dengan begitu, Worker versi lama dan rollback tetap jalan.
 
 ## 4. Secrets Worker (sekali, bertahan di setiap deploy)
-`npx wrangler secret put <NAMA>` dari folder ini, atau dashboard → Settings → Variables and Secrets → *Secret*. Deploy dari push tidak menghapus secrets.
+Dikelola oleh `aws-backend/cloudflare.ps1 -Action secrets` (sumber nilainya dirujuk di `aws-backend/backend.yaml` → `cloudflare.secrets`; hanya yang berubah yang dikirim, dalam satu versi). Manual: `npx wrangler secret put <NAMA>` atau dashboard → Settings → Variables and Secrets → *Secret*. Deploy dari push tidak menghapus secrets.
 
 **Tahap 1, situs jalan tanpa AWS:**
 
