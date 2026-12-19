@@ -2,61 +2,67 @@
 
 import { create } from "zustand";
 import { useTodo } from "./todo";
-import { sharedCycle, type BeatReply, type Peer, type PeerStatus, type RoomEvent, type RoomId, type ZoneId } from "@/lib/studio/protocol";
+import { jadwalTempat, RUMAH_AWAL, timerRumah, type BeatReply, type Peer, type RoomEvent, type RoomId, type RumahTimer, type TempatId, type TimerCmd, type ZoneId, type AturCmd } from "@/lib/studio/protocol";
 
 /**
- * State Studio Hours. Timer memakai waktu berakhir absolut, bukan hitung mundur
- * per detik, sehingga tetap tepat di tab yang di-throttle dan bisa dibagi antar
- * jendela: layar utama dan monitor kedua selalu menunjukkan angka yang sama.
+ * State Studio Hours. Tidak ada hitung mundur per detik yang bisa melenceng:
+ * fase selalu dihitung dari jam (server) dan sebuah jangkar.
+ *  - Tempat umum: jangkarnya jam dinding, jadwal ditentukan tempat (bukan pengguna).
+ *  - Rumah: jangkarnya timer milik rumah yang dikirim Durable Object, diatur tuan rumah.
+ * State dibagi ke jendela lain (monitor kedua, Saku) lewat BroadcastChannel.
  */
 
-export const PRESETS = {
-  "25": { focus: 25 * 60, rest: 5 * 60, label: "25 / 5" },
-  "50": { focus: 50 * 60, rest: 10 * 60, label: "50 / 10" },
-  "90": { focus: 90 * 60, rest: 20 * 60, label: "90 / 20" },
-} as const;
-export type PresetId = keyof typeof PRESETS;
 export type Phase = "fokus" | "istirahat";
 export type RunStatus = "siap" | "jalan" | "jeda";
+export type Mode = "tempat" | "rumah";
+
+export interface RumahSesi {
+  kode: string;
+  nama: string;
+  pemilik: { handle: string; name: string };
+  kunci: boolean;
+  tiket: string;
+  aku: { handle: string; name: string };
+}
 
 interface Shared {
-  mode: "sendiri" | "bersama";
-  preset: PresetId;
+  mode: Mode;
+  /** tempat umum terakhir yang dipilih; dipakai lagi saat kembali dari rumah */
+  tempat: TempatId;
+  room: RoomId;
   phase: Phase;
   status: RunStatus;
-  endsAt: number | null;
   left: number;
   total: number;
   sesi: number;
   task: string;
-  room: RoomId;
-  /** Zona tempat avatar-mu berada, dan meja/kursi spesifik di zona itu (mis. meja diskusi). */
+  /** meja di rumah (belajar/kerja); "umum" di tempat umum */
   zone: ZoneId;
-  spot: string | null;
   ended: boolean;
+  /** timer rumah terakhir yang diketahui (dibagi ke monitor kedua) */
+  timer: RumahTimer;
+  serverOffset: number;
+  /** halaman Studio Hours sedang terbuka di jendela ini (Saku hanya menampilkan timer bila ada yang hadir) */
+  hadir: boolean;
 }
 
 interface StudioState extends Shared {
-  serverOffset: number;
   peers: Peer[];
   events: RoomEvent[];
   online: boolean;
-  start: () => void;
-  pause: () => void;
-  reset: () => void;
+  rumah: BeatReply["rumah"] | null;
+  sesiRumah: RumahSesi | null;
   finish: () => void;
   restart: () => void;
-  setPreset: (p: PresetId) => void;
   setTask: (t: string) => void;
-  setRoom: (r: RoomId) => void;
-  setZone: (z: ZoneId, spot?: string | null) => void;
-  joinShared: () => void;
-  leaveShared: () => void;
+  setTempat: (t: TempatId) => void;
+  masukRumah: (s: RumahSesi) => void;
+  keluarRumah: () => void;
+  setZone: (z: ZoneId) => void;
   tick: () => void;
   receive: (r: BeatReply) => void;
 }
 
-const FOCUS = PRESETS["25"].focus;
 const CHANNEL = "zavora-studio";
 
 let channel: BroadcastChannel | null = null;
@@ -64,8 +70,19 @@ let applyingRemote = false;
 export type StudioMessage =
   | { type: "shared"; state: Shared }
   | { type: "hello" }
+  | { type: "pergi" }
   | { type: "room"; reply: BeatReply }
-  | { type: "action"; wave?: string; say?: string };
+  | { type: "action"; action: Aksi };
+
+/** Semua yang bisa dikirim ke ruang selain detak biasa. */
+export interface Aksi {
+  wave?: string;
+  say?: string;
+  timer?: TimerCmd;
+  atur?: AturCmd;
+  terima?: string;
+  tolak?: string;
+}
 const listeners = new Set<(m: StudioMessage) => void>();
 
 export function postStudio(m: StudioMessage) {
@@ -80,8 +97,8 @@ export function onStudioMessage(fn: (m: StudioMessage) => void) {
 }
 
 function pick(s: StudioState): Shared {
-  const { mode, preset, phase, status, endsAt, left, total, sesi, task, room, zone, spot, ended } = s;
-  return { mode, preset, phase, status, endsAt, left, total, sesi, task, room, zone, spot, ended };
+  const { mode, tempat, room, phase, status, left, total, sesi, task, zone, ended, timer, serverOffset, hadir } = s;
+  return { mode, tempat, room, phase, status, left, total, sesi, task, zone, ended, timer, serverOffset, hadir };
 }
 
 const dayKey = () => new Date().toISOString().slice(0, 10);
@@ -100,6 +117,15 @@ function saveSesi(sesi: number) {
     const days: string[] = JSON.parse(localStorage.getItem("zavora-studio-days") ?? "[]");
     if (!days.includes(dayKey())) localStorage.setItem("zavora-studio-days", JSON.stringify([...days, dayKey()].slice(-120)));
   } catch {}
+}
+const TEMPAT_KEY = "zavora-studio-tempat";
+const MEJA_KEY = "zavora-studio-meja";
+function mejaTersimpan(): ZoneId {
+  try {
+    return localStorage.getItem(MEJA_KEY) === "kerja" ? "kerja" : "belajar";
+  } catch {
+    return "belajar";
+  }
 }
 
 export function chime() {
@@ -121,8 +147,22 @@ export function chime() {
   } catch {}
 }
 
+/**
+ * Sudahkah fase di store diselaraskan dengan jadwal? Detak pertama setelah
+ * halaman dibuka hanya menyelaraskan: kalau tempat sedang istirahat saat kamu
+ * datang, itu bukan sesi fokus yang kamu tuntaskan.
+ */
+let selaras = false;
+
 /** Jendela pemegang kunci yang membunyikan lonceng, supaya dua layar tidak berbunyi dobel. */
 export const leadership = { isLeader: false };
+
+/** Fase saat ini dari state (tanpa efek samping): dipakai tick, Saku, dan monitor. */
+export function fasePada(s: Pick<Shared, "mode" | "tempat" | "timer" | "serverOffset">, now: number) {
+  const t = now + s.serverOffset;
+  if (s.mode === "tempat") return { status: "jalan" as RunStatus, ...jadwalTempat(s.tempat, t) };
+  return timerRumah(s.timer, t);
+}
 
 export const useStudio = create<StudioState>()((set, get) => {
   const share = () => {
@@ -132,115 +172,120 @@ export const useStudio = create<StudioState>()((set, get) => {
     set(patch);
     share();
   };
-  const preset = () => PRESETS[get().preset];
-
-  const beginPhase = (phase: Phase, total: number) => apply({ phase, total, left: total, status: "jalan", endsAt: Date.now() + total * 1000 });
-
-  const completePhase = () => {
-    if (leadership.isLeader) chime();
-    const s = get();
-    if (s.phase === "fokus") {
-      const sesi = s.sesi + 1;
-      saveSesi(sesi);
-      set({ sesi });
-      // satu jendela saja yang mencatat sesi ke Daftar Sesi
-      if (leadership.isLeader) useTodo.getState().credit();
-      beginPhase("istirahat", preset().rest);
-    } else apply({ phase: "fokus", total: preset().focus, left: preset().focus, status: "siap", endsAt: null });
+  /** Selaraskan fase dengan jangkar sekarang tanpa menghitung sesi (dipakai saat pindah ruang). */
+  const sync = () => {
+    selaras = true;
+    const f = fasePada(get(), Date.now());
+    set({ phase: f.phase, left: f.left, total: f.total, status: f.status });
   };
 
   return {
-    mode: "sendiri",
-    preset: "25",
+    mode: "tempat",
+    tempat: "perpustakaan",
+    room: "perpustakaan",
     phase: "fokus",
-    status: "siap",
-    endsAt: null,
-    left: FOCUS,
-    total: FOCUS,
+    status: "jalan",
+    left: 50 * 60,
+    total: 50 * 60,
     sesi: 0,
     task: "",
-    room: "meja-bersama",
-    zone: "kerja",
-    spot: null,
+    zone: "umum",
     ended: false,
+    timer: RUMAH_AWAL.timer,
     serverOffset: 0,
+    hadir: false,
     peers: [],
     events: [],
     online: false,
+    rumah: null,
+    sesiRumah: null,
 
-    start: () => {
-      const s = get();
-      apply({ status: "jalan", endsAt: Date.now() + s.left * 1000 });
-    },
-    pause: () => {
-      const s = get();
-      if (s.mode === "bersama") return;
-      apply({ status: "jeda", endsAt: null, left: s.endsAt ? Math.max(0, Math.ceil((s.endsAt - Date.now()) / 1000)) : s.left });
-    },
-    reset: () => {
-      if (get().mode === "bersama") return;
-      apply({ phase: "fokus", status: "siap", endsAt: null, left: preset().focus, total: preset().focus });
-    },
-    finish: () => apply({ status: "siap", endsAt: null, ended: true, mode: "sendiri" }),
-    restart: () => apply({ ended: false, phase: "fokus", status: "siap", endsAt: null, left: preset().focus, total: preset().focus }),
-    setPreset: (p) => apply({ preset: p, phase: "fokus", status: "siap", endsAt: null, left: PRESETS[p].focus, total: PRESETS[p].focus, mode: "sendiri" }),
+    finish: () => apply({ ended: true }),
+    restart: () => apply({ ended: false }),
     setTask: (task) => apply({ task }),
-    setRoom: (room) => {
-      if (room === get().room) return;
-      apply({ room });
-      set({ peers: [], events: [] });
+    setTempat: (tempat) => {
+      try {
+        localStorage.setItem(TEMPAT_KEY, tempat);
+      } catch {}
+      if (get().mode === "tempat" && get().room === tempat) return;
+      set({ mode: "tempat", tempat, room: tempat, zone: "umum", peers: [], events: [], rumah: null, sesiRumah: null, ended: false });
+      sync();
+      share();
     },
-    setZone: (zone, spot = null) => {
-      const s = get();
-      if (zone === s.zone && spot === s.spot) return;
-      apply({ zone, spot });
+    masukRumah: (s) => {
+      const room = `rumah-${s.kode}` as RoomId;
+      const same = get().room === room;
+      set({ mode: "rumah", room, sesiRumah: s, zone: get().zone === "umum" ? mejaTersimpan() : get().zone, ended: false, ...(same ? {} : { peers: [], events: [], rumah: null, timer: RUMAH_AWAL.timer }) });
+      sync();
+      share();
     },
-    joinShared: () => {
-      const c = sharedCycle(Date.now() + get().serverOffset);
-      apply({ mode: "bersama", phase: c.phase, left: c.left, total: c.total, status: "jalan", endsAt: null });
+    keluarRumah: () => get().setTempat(get().tempat),
+    setZone: (zone) => {
+      if (zone === get().zone) return;
+      try {
+        if (zone !== "umum") localStorage.setItem(MEJA_KEY, zone);
+      } catch {}
+      apply({ zone });
     },
-    leaveShared: () => apply({ mode: "sendiri", phase: "fokus", status: "siap", endsAt: null, left: preset().focus, total: preset().focus }),
 
     tick: () => {
+      if (!selaras) return sync();
       const s = get();
-      if (s.mode === "bersama") {
-        const c = sharedCycle(Date.now() + s.serverOffset);
-        if (c.phase !== s.phase) {
-          if (leadership.isLeader) chime();
-          if (s.phase === "fokus") {
-            const sesi = s.sesi + 1;
-            saveSesi(sesi);
-            set({ sesi });
-            if (leadership.isLeader) useTodo.getState().credit();
-          }
-          set({ phase: c.phase, total: c.total, left: c.left });
-        } else if (c.left !== s.left) set({ left: c.left });
-        return;
+      const f = fasePada(s, Date.now());
+      if (f.phase !== s.phase && f.status === "jalan" && s.status === "jalan") {
+        if (leadership.isLeader) chime();
+        // Satu sesi fokus tuntas = satu kristal. Hanya jendela pemimpin yang mencatat ke Daftar Sesi.
+        if (s.phase === "fokus") {
+          const sesi = s.sesi + 1;
+          saveSesi(sesi);
+          set({ sesi });
+          if (leadership.isLeader) useTodo.getState().credit();
+        }
       }
-      if (s.status !== "jalan" || s.endsAt == null) return;
-      const left = Math.max(0, Math.ceil((s.endsAt - Date.now()) / 1000));
-      if (left <= 0) completePhase();
-      else if (left !== s.left) set({ left });
+      if (f.phase !== s.phase || f.left !== s.left || f.status !== s.status || f.total !== s.total) set({ phase: f.phase, left: f.left, total: f.total, status: f.status });
     },
 
     receive: (r) => {
       const seen = new Set(get().events.map((e) => e.seq));
       const fresh = r.events.filter((e) => !seen.has(e.seq));
+      const timer = r.rumah?.timer;
+      const timerBerubah = !!timer && JSON.stringify(timer) !== JSON.stringify(get().timer);
       set({
         peers: r.peers,
         serverOffset: r.now - Date.now(),
         online: true,
-        events: fresh.length ? [...get().events, ...fresh].slice(-40) : get().events,
+        rumah: r.rumah ?? null,
+        events: fresh.length ? [...get().events, ...fresh].slice(-120) : get().events,
+        ...(timerBerubah && { timer }),
       });
+      if (timerBerubah) {
+        // Perintah timer (mulai/jeda/atur) bukan akhir fase: jangan hitung sebagai sesi tuntas.
+        sync();
+        share();
+      }
     },
   };
 });
 
 /** Status yang dilihat orang lain di meja kita. */
-export function peerStatusOf(s: Pick<Shared, "phase" | "status" | "mode">): PeerStatus {
-  if (s.mode === "bersama") return s.phase;
+export function peerStatusOf(s: Pick<Shared, "phase" | "status">) {
   if (s.status === "jalan") return s.phase;
-  return s.status === "jeda" ? "jeda" : "siap";
+  return s.status === "jeda" ? ("jeda" as const) : ("siap" as const);
+}
+
+/** Kabari jendela lain bahwa Studio Hours di jendela ini ditutup (Saku berhenti menampilkan timernya). */
+export function umumkanPergi() {
+  postStudio({ type: "pergi" });
+}
+
+/** Tempat terakhir yang dipilih di peramban ini. */
+export function tempatTersimpan(): TempatId | null {
+  try {
+    const v = localStorage.getItem(TEMPAT_KEY);
+    return v === "perpustakaan" || v === "kafe" || v === "taman" || v === "kereta" ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Sambungkan store ke BroadcastChannel. Mengembalikan fungsi lepas. */
@@ -254,6 +299,7 @@ export function connectStudioChannel() {
       applyingRemote = true;
       useStudio.setState(m.state);
       applyingRemote = false;
+      selaras = true;
     } else if (m.type === "hello") {
       postStudio({ type: "shared", state: pick(useStudio.getState()) });
     }

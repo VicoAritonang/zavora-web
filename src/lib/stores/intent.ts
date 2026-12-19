@@ -39,6 +39,12 @@ function idOf(i: Intent): string {
       return i.handle;
     case "buka-crew":
       return i.title;
+    case "tiru-tata":
+      return i.handle;
+    case "beli-barang":
+      return i.id;
+    case "buka-rumah":
+      return i.kode ?? "rumahku";
   }
 }
 
@@ -68,6 +74,12 @@ export function intentDoneCopy(i: Intent): string {
       return `Kartu kreatormu siap dikirim ke ${i.crewTitle}`;
     case "buka-crew":
       return "Markasmu siap. Lanjut susun kursinya.";
+    case "tiru-tata":
+      return `Tata letak ${i.to} siap kamu ubah`;
+    case "beli-barang":
+      return `Membeli ${i.nama}…`;
+    case "buka-rumah":
+      return i.kode ? `Membuka pintu ${i.to}…` : "Tinggal beri nama rumahmu, lalu bangun";
   }
 }
 
@@ -97,6 +109,12 @@ export function gateCopy(i: Intent): { title: string; body: string } {
       return { title: `Kursi ${i.role} di ${i.crewTitle} masih kosong.`, body: "Gabung dulu, lalu kartu kreatormu langsung dikirim ke ketua." };
     case "buka-crew":
       return { title: "Kumpulkan Crew-mu sendiri.", body: "Gabung dulu supaya kartu kreator yang masuk sampai ke mejamu." };
+    case "tiru-tata":
+      return { title: `Pakai tata letak ${i.to} untuk profilmu.`, body: "Gaya dan susunannya ikut, isinya kamu isi sendiri." };
+    case "beli-barang":
+      return { title: `${i.nama} menunggu di Toko.`, body: "Gabung dulu: setiap akun baru mendapat 500 Koin Zavora." };
+    case "buka-rumah":
+      return i.kode ? { title: `Belajar bareng di ${i.to}.`, body: "Gabung dulu supaya tuan rumah tahu siapa yang mengetuk pintunya." } : { title: "Bangun rumah belajarmu.", body: "Meja belajar, meja kerja, dan teman yang kamu undang sendiri." };
   }
 }
 
@@ -105,7 +123,7 @@ export function executeIntent(i: Intent) {
   if (key) useSession.getState().toggle(key, idOf(i), true);
   if (i.type === "lamar-crew") useSession.getState().apply(i.crew, i.role);
   if (i.type === "komentar") useSession.getState().addComment(i.karyaId, i.body);
-  if (i.type === "buku-tamu" || i.type === "kirim-kartu") window.dispatchEvent(new CustomEvent("zavora:intent", { detail: i }));
+  if (i.type === "buku-tamu" || i.type === "kirim-kartu" || i.type === "tiru-tata" || i.type === "beli-barang" || i.type === "buka-rumah") window.dispatchEvent(new CustomEvent("zavora:intent", { detail: i }));
   useUI.getState().toast({ title: intentDoneCopy(i), tone: "success" });
 }
 

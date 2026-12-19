@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, JetBrains_Mono, Manrope } from "next/font/google";
+import { Bricolage_Grotesque, Caveat, DM_Serif_Display, Fraunces, Instrument_Serif, JetBrains_Mono, Manrope, Silkscreen, Space_Grotesk, Syne, Unbounded } from "next/font/google";
 import { GlobalLayer } from "@/components/global/GlobalLayer";
 import "./globals.css";
 
@@ -11,6 +11,17 @@ const fraunces = Fraunces({
   axes: ["SOFT", "opsz"],
 });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+
+// Huruf pilihan Tata Profil. preload: false: berkasnya baru diunduh bila sebuah profil memakainya.
+const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument", display: "swap", preload: false });
+const dmserif = DM_Serif_Display({ subsets: ["latin"], weight: "400", variable: "--font-dmserif", display: "swap", preload: false });
+const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk", display: "swap", preload: false });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap", preload: false });
+const syne = Syne({ subsets: ["latin"], variable: "--font-syne", display: "swap", preload: false });
+const unbounded = Unbounded({ subsets: ["latin"], variable: "--font-unbounded", display: "swap", preload: false });
+const caveat = Caveat({ subsets: ["latin"], variable: "--font-caveat", display: "swap", preload: false });
+const piksel = Silkscreen({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-piksel", display: "swap", preload: false });
+const pilihan = [instrument, dmserif, grotesk, bricolage, syne, unbounded, caveat, piksel].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://zavora.id"),
@@ -47,7 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="id"
       data-theme="light"
       suppressHydrationWarning
-      className={`${manrope.variable} ${fraunces.variable} ${mono.variable}`}
+      className={`${manrope.variable} ${fraunces.variable} ${mono.variable} ${pilihan}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

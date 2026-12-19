@@ -1,74 +1,112 @@
+import type { Browser } from "@playwright/test";
 import { expect, test } from "../fixtures";
+import { mockSession, MOCK_USER } from "../mock-data";
 
-test.describe("Studio Hours bersama", () => {
-  test("dua orang di dua peramban saling melihat dan bisa saling sapa", async ({ browser }) => {
+/** Peramban terpisah yang sudah masuk sebagai akun demo tertentu (untuk alur dua orang). */
+async function sebagai(browser: Browser, handle: string, name: string) {
+  const ctx = await browser.newContext();
+  const value = mockSession({ user: { ...MOCK_USER, handle, name } });
+  await ctx.addInitScript((v) => {
+    if (sessionStorage.getItem("__zavora_seeded")) return;
+    localStorage.setItem("zavora-session", v);
+    sessionStorage.setItem("__zavora_seeded", "1");
+  }, value);
+  return { ctx, page: await ctx.newPage() };
+}
+
+test.describe("Studio Hours · tempat umum", () => {
+  test("dua orang di tempat yang sama saling melihat dan bisa mengangguk", async ({ browser }) => {
     const a = await browser.newContext();
     const b = await browser.newContext();
     const pa = await a.newPage();
     const pb = await b.newPage();
-    await pa.goto("/studio-hours");
+    await pa.goto("/studio-hours?tempat=taman");
     await pa.getByLabel("Sedang mengerjakan").fill("sketsa poster");
-    await pb.goto("/studio-hours");
+    await pb.goto("/studio-hours?tempat=taman");
 
-    await expect(pb.getByText("langsung").first()).toBeVisible({ timeout: 15_000 });
-    await expect(pb.getByText("sketsa poster").or(pb.getByText("istirahat")).first()).toBeVisible();
-    await expect(pa.getByText(/2 tersambung langsung/)).toBeVisible({ timeout: 15_000 });
+    await expect(pb.locator('[title*="sketsa poster"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(pa.getByText(/\d+ tersambung langsung/).first()).toBeVisible({ timeout: 15_000 });
 
-    await pb.getByRole("button", { name: /^Sapa / }).first().click();
-    await expect(pa.getByText(/menyapamu/)).toBeVisible({ timeout: 15_000 });
+    await pb.getByRole("button", { name: /^Angguk ke / }).first().click();
+    await expect(pa.getByText(/mengangguk padamu/)).toBeVisible({ timeout: 15_000 });
 
     await a.close();
     await b.close();
   });
 
-  test("monitor kedua mengikuti timer di layar utama", async ({ context, page }) => {
+  test("tidak ada obrolan dan tidak ada tombol timer: jadwal milik tempat", async ({ page }) => {
+    await page.goto("/studio-hours?tempat=perpustakaan");
+    await expect(page.getByText("Jadwal Perpustakaan: fokus 50 · istirahat 10 menit")).toBeVisible();
+    await expect(page.getByRole("timer").first()).toContainText(/\d\d:\d\d/);
+    await expect(page.getByText(/bersama$/).first()).toBeVisible();
+    await expect(page.getByLabel(/Tulis pesan/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Mulai|Jeda)$/ })).toHaveCount(0);
+  });
+
+  test("pindah tempat mengganti suasana dan jadwal", async ({ page }) => {
     await page.goto("/studio-hours");
+    await page.getByRole("group", { name: "Pilih tempat" }).getByRole("button", { name: /Kafe/ }).click();
+    await expect(page.locator('[data-suasana="kafe"]')).toBeVisible();
+    await expect(page.getByText("Jadwal Kafe: fokus 25 · istirahat 5 menit")).toBeVisible();
+    await page.getByRole("group", { name: "Pilih tempat" }).getByRole("button", { name: /Kereta Malam/ }).click();
+    await expect(page.locator('[data-suasana="kereta"]')).toBeVisible();
+    await expect(page.getByLabel(/Denah Kereta Malam/)).toBeVisible();
+  });
+
+  test("monitor kedua mengikuti tempat dan jamnya", async ({ context, page }) => {
+    await page.goto("/studio-hours?tempat=kafe");
+    await page.getByLabel("Sedang mengerjakan").fill("mixing bab dua");
     const monitor = await context.newPage();
     await monitor.goto("/studio-hours/monitor");
-    await expect(monitor.getByRole("timer")).toContainText("25:00");
-
-    await page.getByLabel("Sedang mengerjakan").fill("mixing bab dua");
-    await page.getByRole("button", { name: "Mulai" }).click();
-    await expect(monitor.getByRole("timer")).toContainText(/24:5\d/, { timeout: 8_000 });
+    await expect(monitor.getByText(/^Kafe ·/)).toBeVisible({ timeout: 15_000 });
+    await expect(monitor.getByRole("timer")).toContainText(/\d\d:\d\d/);
     await expect(monitor.getByText("mixing bab dua")).toBeVisible();
   });
+});
 
-  test("obrolan terkunci selama fokus, terbuka saat tidak fokus", async ({ page }) => {
-    await page.goto("/studio-hours");
-    await expect(page.getByLabel("Tulis pesan untuk ruang")).toBeVisible();
-    await page.getByRole("button", { name: "Mulai" }).click();
-    await expect(page.getByText("Obrolan dibuka saat istirahat.")).toBeVisible();
+test.describe("Studio Hours · rumah", () => {
+  test("tanpa masuk, tamu diminta masuk dulu sebelum mengetuk", async ({ page }) => {
+    await page.goto("/studio-hours/rumah/abcde23456");
+    await expect(page.getByText("Siapa yang mengetuk?")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("zona: perpustakaan hening, meja diskusi tetap bisa ngobrol saat fokus", async ({ page }) => {
-    await page.goto("/studio-hours");
-    await page.getByRole("button", { name: "Mulai" }).click();
-    const zones = page.getByRole("group", { name: "Pilih zona" });
+  test("bangun rumah, teman mengetuk, diterima, mengobrol, timer bersama, dikeluarkan", async ({ browser }) => {
+    const id = `${Date.now() % 1_000_000}`;
+    const tuan = await sebagai(browser, `tuan${id}.uji`, "Tuan Rumah");
+    const teman = await sebagai(browser, `teman${id}.uji`, "Teman Belajar");
+    const a = tuan.page;
+    const b = teman.page;
 
-    await zones.getByRole("button", { name: /Perpustakaan/ }).click();
-    await expect(page.getByText("Rak bersama")).toBeVisible();
-    await expect(page.getByLabel("Tulis pesan untuk ruang")).toHaveCount(0);
+    await a.goto("/studio-hours?segmen=rumah");
+    await a.getByLabel("Nama rumahmu").fill("Rumah Uji");
+    await a.getByRole("button", { name: "Bangun rumah" }).click();
+    await a.waitForURL(/\/studio-hours\/rumah\/[a-z0-9]{10}$/);
+    await expect(a.getByRole("button", { name: "Undang teman" })).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole("button", { name: /Duduk di meja diskusi: Kritik cepat/ }).click();
-    await expect(zones.getByRole("button", { name: /Meja Diskusi/ })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByLabel("Tulis pesan untuk ruang")).toBeVisible();
-    await expect(page.getByText("Fokus sudah dimulai.")).toBeVisible();
-  });
+    await b.goto(a.url());
+    await expect(b.getByText(/Mengetuk pintu Rumah Uji/)).toBeVisible({ timeout: 15_000 });
+    await expect(b.getByLabel("Tulis pesan untuk rumah")).toHaveCount(0);
 
-  test("tautan undangan ?zona=meeting membuka Ruang Meeting", async ({ page }) => {
-    await page.goto("/studio-hours?zona=meeting");
-    await expect(page.getByText("Papan tempel")).toBeVisible();
-    await page.getByLabel("Catatan baru").fill("Rilis teaser Senin");
-    await page.getByRole("button", { name: "Tempel" }).click();
-    await expect(page.getByText("Rilis teaser Senin")).toBeVisible();
-  });
+    await a.getByRole("button", { name: "Terima Teman Belajar" }).first().click();
+    await b.getByLabel("Tulis pesan untuk rumah").fill("halo dari teman");
+    await b.getByRole("button", { name: "Kirim pesan" }).click();
+    await expect(a.getByText("halo dari teman")).toBeVisible({ timeout: 15_000 });
 
-  test("bergabung sesi bersama mengikuti jam dinding", async ({ page }) => {
-    await page.goto("/studio-hours");
-    await page.getByRole("button", { name: "Gabung sesi bersama" }).click();
-    await expect(page.getByRole("button", { name: "Keluar dari sesi bersama" })).toBeVisible();
-    await expect(page.getByRole("timer")).toContainText(/\d\d:\d\d/);
-    await expect(page.getByText(/bersama$/).first()).toBeVisible();
+    await a.getByRole("button", { name: "Mulai" }).click();
+    await expect(b.getByText(/^fokus$/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(b.getByRole("button", { name: /^(Mulai|Jeda)$/ })).toHaveCount(0);
+
+    await a.getByRole("button", { name: "Meja kerja" }).click();
+    await expect(a.locator('[data-suasana="kerja"]')).toBeVisible();
+
+    await a.getByRole("switch", { name: /Hening saat fokus/ }).click();
+    await expect(b.getByText("Obrolan dikunci selama fokus. Terbuka lagi saat istirahat.")).toBeVisible({ timeout: 15_000 });
+
+    await a.getByRole("button", { name: "Keluarkan Teman Belajar" }).click();
+    await expect(b.getByText("Pintunya belum dibukakan.")).toBeVisible({ timeout: 15_000 });
+
+    await tuan.ctx.close();
+    await teman.ctx.close();
   });
 });
 

@@ -1,214 +1,219 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bell, BellOff, BookOpen, CloudRain, Coffee, Expand, MonitorUp, Pause, PictureInPicture2, Play, RotateCcw, Users, Wind } from "lucide-react";
+import { ArrowLeft, Home, Users } from "lucide-react";
 import { Penjelas } from "@/components/poligon/Penjelas";
-import { isZoneId, STUDIO_ROOMS, sharedCycle } from "@/lib/studio/protocol";
-import { useUI } from "@/lib/stores/ui";
+import { pathOf, resample } from "@/components/poligon/geometry";
+import { isTempatId, jadwalTempat, TEMPAT, type TempatId } from "@/lib/studio/protocol";
 import { cn } from "@/lib/utils";
+import { Adegan } from "./adegan/Adegan";
+import { Air, Kopi, Kutipan, Peregangan, RakBaca, TargetHariIni } from "./alat";
 import { DaftarSesi } from "./DaftarSesi";
-import { Floorplan } from "./Floorplan";
 import { KristalFokus } from "./Kristal";
 import { studioScript } from "./penjelas";
-import { LayarFokus, PipPortal, useLiveFavicon, useNotifyPref, usePhaseNotifications, usePip, useStudioShortcuts } from "./TabKit";
-import { formatLeft, phaseLabel, TimerRing, usePresenceCount, useSlowNow } from "./parts";
-import { PRESETS, useStudio, type PresetId } from "./store";
-import { useTodo } from "./todo";
-import { useAmbient, useAmbientEngine, type AmbientKind } from "./useAmbient";
-import { useStudioRoom } from "./useStudioRoom";
-import { ZONE } from "./zones";
-import { ZonePanel, ZoneTabs } from "./ZonePanels";
+import { formatLeft, usePresenceCount, useSlowNow } from "./parts";
+import { recentNews } from "./residents";
+import { tempatTersimpan, useStudio } from "./store";
+import { JudulKartu, Kartu, Panggung, useSuasana } from "./suasana/Panggung";
+import { SUASANA } from "./suasana/tema";
+import { LayarFokus, PipPortal, useLiveFavicon, usePhaseNotifications, usePip, useStudioShortcuts } from "./TabKit";
+import { useAmbientEngine } from "./useAmbient";
+import { myPeerId, useStudioRoom } from "./useStudioRoom";
+import { JadwalTempat, KartuWaktu, type Tools } from "./Waktu";
 
-const SOUNDS: { id: AmbientKind; label: string; icon: typeof CloudRain }[] = [
-  { id: "hujan", label: "Hujan", icon: CloudRain },
-  { id: "kafe", label: "Kafe", icon: Coffee },
-  { id: "kipas", label: "Kipas", icon: Wind },
-  { id: "halaman", label: "Halaman", icon: BookOpen },
-];
+const RumahHub = dynamic(() => import("./rumah/RumahHub").then((m) => m.RumahHub), { ssr: false });
 
-interface ScreenDetails {
-  screens: { isPrimary: boolean; availLeft: number; availTop: number; availWidth: number; availHeight: number }[];
-  currentScreen: unknown;
-}
+export type Segmen = "umum" | "rumah";
 
-/** Buka di layar lain bila browser mengizinkan; bila tidak, jendela biasa yang bisa diseret. */
-async function openSecondMonitor(onBlocked: () => void) {
-  let features = "popup,width=1280,height=760";
-  try {
-    const w = window as unknown as { getScreenDetails?: () => Promise<ScreenDetails> };
-    if (w.getScreenDetails) {
-      const d = await w.getScreenDetails();
-      const other = d.screens.find((s) => s !== d.currentScreen && !s.isPrimary) ?? d.screens.find((s) => s !== d.currentScreen);
-      if (other) features = `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
-    }
-  } catch {}
-  if (!window.open("/studio-hours/monitor", "zavora-monitor", features)) onBlocked();
-}
-
-function Timer() {
-  const left = useStudio((s) => s.left);
-  const total = useStudio((s) => s.total);
-  const phase = useStudio((s) => s.phase);
-  const status = useStudio((s) => s.status);
-  const mode = useStudio((s) => s.mode);
-  const time = formatLeft(left);
-  useEffect(() => {
-    const title = document.title;
-    return () => {
-      document.title = title;
-    };
-  }, []);
-  useEffect(() => {
-    if (status === "jalan" || mode === "bersama") document.title = `${time} · ${phase === "fokus" ? "Fokus" : "Istirahat"}`;
-  }, [time, status, phase, mode]);
+/** Lambang poligon kecil (dari tema) untuk kartu pilihan tempat. */
+export function Lambang({ id, className }: { id: keyof typeof SUASANA; className?: string }) {
+  const d = useMemo(() => pathOf(resample(SUASANA[id].lambang())), [id]);
   return (
-    <div className="relative mt-4">
-      <TimerRing progress={1 - left / total} tone={phase} className="h-[220px] w-[220px] xl:h-[240px] xl:w-[240px]" />
-      <div className="absolute inset-0 flex flex-col items-center justify-center" role="timer" aria-live="off" aria-label={`Sisa ${Math.floor(left / 60)} menit ${left % 60} detik`}>
-        <span className="tabular text-[3.6rem] font-light leading-none tracking-[-0.04em] xl:text-[4rem]">{time}</span>
-        <span className="mt-2 text-[13px] text-white/50">{phaseLabel(status, phase, mode)}</span>
-      </div>
+    <svg viewBox="0 0 100 100" className={className} aria-hidden>
+      <path d={d} fill="currentColor" />
+    </svg>
+  );
+}
+
+function PilihTempat() {
+  const tempat = useStudio((s) => s.tempat);
+  const mode = useStudio((s) => s.mode);
+  const setTempat = useStudio((s) => s.setTempat);
+  const now = useSlowNow(5_000);
+  const offset = useStudio((s) => s.serverOffset);
+  return (
+    <div className="no-scrollbar -mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Pilih tempat">
+      {TEMPAT.map((t) => {
+        const on = mode === "tempat" && tempat === t.id;
+        const s = SUASANA[t.id];
+        const j = now == null ? null : jadwalTempat(t.id, now + offset);
+        return (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => setTempat(t.id)}
+            className={cn("group relative min-w-[176px] flex-1 snap-start overflow-hidden rounded-[16px] border p-3.5 text-left transition-[transform,border-color] duration-300 hover:-translate-y-0.5", on ? "border-transparent" : "border-white/10 bg-black/20 hover:border-white/25")}
+          >
+            {on && <motion.span layoutId="tempat-aktif" className="absolute inset-0" style={{ background: `linear-gradient(140deg, ${s.bg[1]}, ${s.bg[0]})`, boxShadow: `inset 0 0 0 1.5px ${s.accent}` }} transition={{ type: "spring", stiffness: 300, damping: 32 }} />}
+            <span className="relative flex items-start justify-between gap-2">
+              <span>
+                <span className="block text-[15px] font-semibold" style={on ? { color: s.accent } : undefined}>
+                  {t.name}
+                </span>
+                <span className="tabular mt-0.5 block text-[11px] text-white/50">
+                  {t.fokus}/{t.istirahat} · {j ? `${j.phase === "fokus" ? "fokus" : "istirahat"} ${formatLeft(j.left)}` : "…"}
+                </span>
+              </span>
+              <Lambang id={t.id} className={cn("h-9 w-9 shrink-0 transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110", on ? "" : "text-white/40")} />
+            </span>
+            <span className="relative mt-2 block text-[12px] leading-snug text-white/55">{t.note}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-interface Tools {
-  onLayar: () => void;
-  onPip: () => void;
-  pipSupported: boolean;
-  pipOpen: boolean;
+/** Kabar tempat: anggukan untukmu dan siapa yang baru datang/pulang. Tanpa obrolan. */
+function KabarTempat({ tempat, i }: { tempat: TempatId; i: number }) {
+  const events = useStudio((s) => s.events);
+  const live = useStudio((s) => s.peers.length);
+  const now = useSlowNow(30_000);
+  const me = typeof window === "undefined" ? "" : myPeerId();
+  const waves = useMemo(() => events.filter((e) => e.kind === "sapa" && e.to === me).slice(-3).reverse(), [events, me]);
+  const news = useMemo(() => (now == null ? [] : recentNews(tempat, now, 4)), [tempat, now]);
+  return (
+    <Kartu i={i}>
+      <JudulKartu aside={live > 1 ? `${live} tersambung langsung` : undefined}>Kabar di sini</JudulKartu>
+      <ul className="mt-3 space-y-1.5 text-[13px]" aria-live="polite">
+        {waves.map((e) => (
+          <li key={e.seq} className="sh-aksen">
+            {e.fromName} mengangguk padamu 🙂
+          </li>
+        ))}
+        {news.map((n) => (
+          <li key={n.id} className="text-white/50">
+            {n.text} <span className="tabular text-white/30">· {n.minutes} mnt lalu</span>
+          </li>
+        ))}
+        {!waves.length && !news.length && <li className="text-white/40">Tenang. Semua orang sedang di mejanya.</li>}
+      </ul>
+      <p className="mt-3 rounded-lg bg-black/20 px-3 py-2 text-[12px] text-white/45">Tidak ada obrolan di tempat umum. Klik orang yang tersambung untuk mengangguk. Mau ngobrol? Ajak teman ke Rumah.</p>
+    </Kartu>
+  );
 }
 
-function Controls({ tools }: { tools: Tools }) {
-  const notify = useNotifyPref();
-  const status = useStudio((s) => s.status);
-  const mode = useStudio((s) => s.mode);
-  const { start, pause, reset, finish, leaveShared } = useStudio.getState();
-  const running = status === "jalan";
-  const sound = useAmbient();
-  const toast = useUI((s) => s.toast);
+function AlatTempat({ tempat }: { tempat: TempatId }) {
+  switch (tempat) {
+    case "perpustakaan":
+      return (
+        <>
+          <RakBaca i={3} />
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+            <Kutipan i={4} />
+            <Peregangan i={5} />
+          </div>
+        </>
+      );
+    case "kafe":
+      return (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+          <Kopi i={3} />
+          <Air i={4} />
+          <div className="md:col-span-2">
+            <Peregangan i={5} />
+          </div>
+        </div>
+      );
+    case "taman":
+      return (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+          <Peregangan i={3} />
+          <div className="space-y-4">
+            <Air i={4} />
+            <Kutipan i={5} />
+          </div>
+        </div>
+      );
+    case "kereta":
+      return (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+          <TargetHariIni i={3} kereta />
+          <div className="space-y-4">
+            <Kopi i={4} />
+            <Peregangan i={5} />
+          </div>
+        </div>
+      );
+  }
+}
+
+/** Judul tempat dengan huruf yang jatuh satu per satu, diputar ulang tiap ganti tempat. */
+function Salam() {
+  const s = useSuasana();
+  return (
+    <div className="max-w-3xl">
+      <h1 className="font-display text-[clamp(2.6rem,7vw,5rem)] italic leading-[0.92] tracking-[-0.03em]" aria-label={s.nama}>
+        {Array.from(s.nama).map((ch, n) => (
+          <motion.span key={`${s.id}-${n}`} aria-hidden className="inline-block" style={{ color: n % 3 === 1 ? s.accent : undefined }} initial={{ opacity: 0, y: 34, rotate: -8, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, rotate: 0, filter: "blur(0px)" }} transition={{ delay: 0.35 + n * 0.04, type: "spring", stiffness: 170, damping: 15 }}>
+            {ch === " " ? "\u00a0" : ch}
+          </motion.span>
+        ))}
+      </h1>
+      <motion.p key={s.id} className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/70" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+        {s.salam}
+      </motion.p>
+    </div>
+  );
+}
+
+function TempatUmum({ tools }: { tools: Tools }) {
+  const tempat = useStudio((s) => s.tempat);
+  const room = useStudio((s) => s.room);
   return (
     <>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        {mode === "bersama" ? (
-          <button type="button" onClick={leaveShared} className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-5 text-[14px] font-semibold hover:bg-white/10">
-            Keluar dari sesi bersama
-          </button>
-        ) : (
-          <>
-            <button type="button" onClick={running ? pause : start} className="inline-flex h-11 items-center gap-2 rounded-full bg-lavender px-6 text-[15px] font-semibold text-night">
-              {running ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />} {running ? "Jeda" : "Mulai"}
-            </button>
-            <button type="button" onClick={reset} aria-label="Ulangi" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 hover:bg-white/10">
-              <RotateCcw className="h-4 w-4" />
-            </button>
-          </>
-        )}
-        <button type="button" onClick={finish} className="h-11 rounded-full px-4 text-sm font-semibold text-white/60 hover:text-white">
-          Selesai
-        </button>
+      <PilihTempat />
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+        <Salam />
+        <span className="rounded-full border px-3 py-1 text-[12px] font-semibold sh-aksen" style={{ borderColor: "color-mix(in srgb, var(--sh-accent) 40%, transparent)" }}>
+          {SUASANA[tempat].aturan}
+        </span>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-        {SOUNDS.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" onClick={() => sound.toggle(id)} aria-pressed={sound.kind === id} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-semibold transition-colors", sound.kind === id ? "border-lavender bg-lavender/15" : "border-white/12 text-white/70 hover:bg-white/10")}>
-            <Icon className="h-3.5 w-3.5" /> {label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => void openSecondMonitor(() => toast({ title: "Jendela diblokir browser", body: "Izinkan pop-up untuk situs ini, lalu coba lagi." }))}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-[12px] font-semibold transition-colors hover:bg-white/15"
-        >
-          <MonitorUp className="h-3.5 w-3.5" /> Monitor kedua
-        </button>
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* HP: timer → denah & alat → daftar sesi. Desktop: denah di kiri, timer dan daftar sesi di kanan. */}
+        <div className="lg:col-start-2 lg:row-start-1">
+          <KartuWaktu tools={tools} i={1} />
+        </div>
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <Adegan room={room} />
+          <JadwalTempat tempat={tempat} />
+          <KabarTempat tempat={tempat} i={2} />
+          <AlatTempat tempat={tempat} />
+        </div>
+        <div className="space-y-4 lg:col-start-2 lg:row-start-2">
+          <DaftarSesi />
+          <KristalFokus />
+        </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-        <button type="button" onClick={tools.onLayar} title="Mode Layar (L)" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-[12px] font-semibold transition-colors hover:bg-white/15">
-          <Expand className="h-3.5 w-3.5" /> Mode Layar
-        </button>
-        {tools.pipSupported && (
-          <button type="button" onClick={tools.onPip} aria-pressed={tools.pipOpen} title="Timer mengambang di atas aplikasi lain (M)" className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold transition-colors", tools.pipOpen ? "bg-lavender/20 text-lavender" : "bg-white/10 hover:bg-white/15")}>
-            <PictureInPicture2 className="h-3.5 w-3.5" /> Mengambang
-          </button>
-        )}
-        <button
-          type="button"
-          aria-pressed={notify.on}
-          title="Kabari saat sesi selesai meski tab ini tidak dibuka"
-          onClick={async () => {
-            const r = await notify.toggle();
-            if (r === "denied") toast({ title: "Notifikasi diblokir", body: "Izinkan notifikasi untuk situs ini di pengaturan browser." });
-            else if (r === "unsupported") toast({ title: "Browser ini belum mendukung notifikasi" });
-            else if (r === "on") toast({ title: "Kamu akan dikabari saat fase berganti", tone: "success" });
-          }}
-          className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold transition-colors", notify.on ? "bg-lavender/20 text-lavender" : "bg-white/10 hover:bg-white/15")}
-        >
-          {notify.on ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />} Kabari aku
-        </button>
-      </div>
-      <p className="mt-3 text-[11px] text-white/35">
-        <kbd className="rounded bg-white/10 px-1">Spasi</kbd> mulai/jeda · <kbd className="rounded bg-white/10 px-1">R</kbd> ulangi · <kbd className="rounded bg-white/10 px-1">L</kbd> layar
-        {tools.pipSupported && <> · <kbd className="rounded bg-white/10 px-1">M</kbd> mengambang</>}
-      </p>
     </>
   );
 }
 
-function Presets() {
-  const preset = useStudio((s) => s.preset);
-  const mode = useStudio((s) => s.mode);
-  const status = useStudio((s) => s.status);
-  const setPreset = useStudio((s) => s.setPreset);
-  if (mode === "bersama") return null;
+function SegmenSwitch({ segmen, onChange }: { segmen: Segmen; onChange: (s: Segmen) => void }) {
   return (
-    <div className="mt-3 flex items-center gap-1" role="group" aria-label="Durasi fokus dan istirahat">
-      {(Object.keys(PRESETS) as PresetId[]).map((p) => (
-        <button key={p} type="button" disabled={status === "jalan"} onClick={() => setPreset(p)} aria-pressed={preset === p} className={cn("tabular h-8 rounded-full px-3 text-[12px] font-semibold transition-colors disabled:opacity-40", preset === p ? "bg-white/15 text-white" : "text-white/50 hover:text-white")}>
-          {PRESETS[p].label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Sesi bersama mengikuti jam dinding: tidak perlu undangan, cukup bergabung. */
-function SharedSession() {
-  const mode = useStudio((s) => s.mode);
-  const serverOffset = useStudio((s) => s.serverOffset);
-  const joinShared = useStudio((s) => s.joinShared);
-  const room = useStudio((s) => s.room);
-  const now = useSlowNow(1000);
-  const { total } = usePresenceCount(room);
-  const cycle = now == null ? null : sharedCycle(now + serverOffset);
-  const joined = mode === "bersama";
-  return (
-    <section className={cn("rounded-lg border p-5 transition-colors", joined ? "border-lavender/40 bg-lavender/10" : "border-white/10 bg-white/[0.03]")}>
-      <p className="eyebrow flex items-center gap-2 text-lavender">
-        <Users className="h-3.5 w-3.5" /> Sesi bersama
-      </p>
-      <p className="mt-3 text-[1.2rem] font-medium leading-tight tracking-[-0.02em]">{cycle ? (cycle.phase === "fokus" ? `Fokus, sisa ${formatLeft(cycle.left)}` : `Istirahat, sisa ${formatLeft(cycle.left)}`) : "Menyinkronkan jam"}</p>
-      <p className="mt-1 text-[13px] text-white/60">
-        25 menit fokus, 5 menit istirahat, serempak setiap jam dan setengah jam. <span className="tabular">{Math.round(total * 0.6)}</span> orang sedang ikut.
-      </p>
-      {!joined && (
-        <button type="button" onClick={joinShared} className="mt-4 h-10 rounded-full bg-lavender px-4 text-sm font-semibold text-night">
-          Gabung sesi bersama
-        </button>
-      )}
-    </section>
-  );
-}
-
-function RoomTabs() {
-  const room = useStudio((s) => s.room);
-  const setRoom = useStudio((s) => s.setRoom);
-  return (
-    <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full bg-white/5 p-1" role="group" aria-label="Pilih ruang">
-      {STUDIO_ROOMS.map((r) => (
-        <button key={r.id} type="button" title={r.note} aria-pressed={room === r.id} onClick={() => setRoom(r.id)} className={cn("h-8 shrink-0 rounded-full px-3 text-[12px] font-semibold transition-colors", room === r.id ? "bg-white/15 text-white" : "text-white/55 hover:text-white")}>
-          {r.name}
+    <div className="flex items-center gap-1 rounded-full bg-black/30 p-1 backdrop-blur" role="tablist" aria-label="Segmen Studio Hours">
+      {([
+        ["umum", "Tempat umum", Users],
+        ["rumah", "Rumah", Home],
+      ] as const).map(([id, label, Icon]) => (
+        <button key={id} type="button" role="tab" aria-selected={segmen === id} onClick={() => onChange(id)} className={cn("relative inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors", segmen === id ? "text-[#0b0a10]" : "text-white/65 hover:text-white")}>
+          {segmen === id && <motion.span layoutId="segmen" className="absolute inset-0 rounded-full sh-tombol" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
+          <Icon className="relative h-4 w-4" />
+          <span className="relative">{label}</span>
         </button>
       ))}
     </div>
@@ -222,50 +227,38 @@ function PresenceLabel() {
     <p className="flex items-center gap-2 text-[13px] text-white/60">
       <span className="h-2 w-2 rounded-full bg-[#5fd3a2] motion-safe:animate-[pulse-dot_2s_infinite]" />
       <span>
-        <span className="tabular">{label}</span> kreator sedang di sini{live > 1 && <span className="text-[#5fd3a2]"> · {live} tersambung langsung</span>}
+        <span className="tabular">{label}</span> orang di sini{live > 1 && <span className="text-[#5fd3a2]"> · {live} tersambung langsung</span>}
       </span>
     </p>
   );
 }
 
-function TimerCard({ tools }: { tools: Tools }) {
-  const task = useStudio((s) => s.task);
+function Selesai() {
   const sesi = useStudio((s) => s.sesi);
-  const zone = useStudio((s) => s.zone);
-  const setTask = useStudio((s) => s.setTask);
+  const task = useStudio((s) => s.task);
+  const restart = useStudio((s) => s.restart);
   return (
-    <section className="flex flex-col items-center rounded-lg border border-white/10 bg-white/[0.03] px-5 pb-5 pt-5 text-center">
-      <p className="eyebrow text-lavender">
-        Studio Hours · {sesi > 0 ? `${sesi} sesi hari ini` : "Sesi pertama"}
-      </p>
-      <p className="mt-1 text-[12px] text-white/40">
-        Kamu di {ZONE[zone].icon} {ZONE[zone].name}
-      </p>
-      <Timer />
-      <input value={task} onChange={(e) => setTask(e.target.value)} maxLength={80} placeholder="Sedang mengerjakan apa?" aria-label="Sedang mengerjakan" className="mt-5 h-11 w-full rounded-full border border-white/15 bg-white/5 px-5 text-center text-[14px] outline-none placeholder:text-white/35 focus:border-lavender" />
-      <Presets />
-      <Controls tools={tools} />
-    </section>
+    <motion.div key="end" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative mx-auto flex max-w-lg flex-col items-center px-6 pt-16 text-center">
+      <p className="font-display text-5xl font-light">Sesi bagus.</p>
+      <p className="mt-3 text-lg text-white/60">{sesi > 0 ? `${sesi} sesi hari ini. Sampai besok.` : "Sampai besok."}</p>
+      {task && <p className="mt-6 rounded-md border border-white/10 bg-white/5 px-5 py-4 text-[15px]">Catatanmu &ldquo;{task}&rdquo; bisa jadi entri Jejak.</p>}
+      <div className="mt-8 flex gap-2">
+        <Link href="/buat" className="inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold sh-tombol">
+          Jadikan Jejak
+        </Link>
+        <button type="button" onClick={restart} className="h-11 rounded-full border border-white/20 px-5 text-sm font-semibold">
+          Duduk lagi
+        </button>
+      </div>
+      <p className="mt-10 text-[13px] text-white/40">Tidak ada rekomendasi untuk terus scrolling. Itu disengaja.</p>
+    </motion.div>
   );
 }
 
-/** Tautan undangan (?zona=meeting) langsung menaruhmu di zona itu. */
-function useZoneFromUrl() {
-  useEffect(() => {
-    const z = new URLSearchParams(window.location.search).get("zona");
-    if (isZoneId(z)) useStudio.getState().setZone(z);
-  }, []);
-}
-
-/**
- * Studio Hours: satu lantai virtual untuk berkarya bareng. Denah dengan lima
- * zona (Ruang Kerja, Perpustakaan, Meja Diskusi, Ruang Meeting, Dapur &
- * Teras), timer pribadi atau sesi bersama, dan alat khusus di tiap zona.
- */
-export function StudioHours() {
+/** Kerangka bersama halaman Studio Hours (tempat umum dan rumah): header, alat tab, dan layar penuh. */
+export function useStudioShell() {
   useStudioRoom();
   useAmbientEngine();
-  useZoneFromUrl();
   useLiveFavicon();
   usePhaseNotifications();
   const [layar, setLayar] = useState(false);
@@ -276,78 +269,78 @@ export function StudioHours() {
   const togglePip = useCallback(() => void openPip(), [openPip]);
   useStudioShortcuts({ onLayar: toggleLayar, onPip: togglePip });
   const tools: Tools = { onLayar: toggleLayar, onPip: togglePip, pipSupported: pip.supported, pipOpen: !!pip.win };
-  const ended = useStudio((s) => s.ended);
-  const running = useStudio((s) => s.status === "jalan" || s.mode === "bersama");
-  const task = useStudio((s) => s.task);
-  const sesi = useStudio((s) => s.sesi);
-  const restart = useStudio((s) => s.restart);
-  const todos = useTodo((s) => s.items);
-  const finished = useMemo(() => todos.filter((t) => t.finished), [todos]);
-
-  return (
-    <div data-theme="dark" className="relative min-h-dvh overflow-x-hidden bg-night text-paper">
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[320px] h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(107,53,255,0.42),transparent_62%)] will-change-transform motion-safe:animate-[orb-drift_30s_ease-in-out_infinite]" style={{ opacity: running ? 1 : 0.6, transition: "opacity 2s" }} />
-      <header className="relative flex flex-wrap items-center justify-between gap-3 p-5 sm:px-8 sm:py-6">
-        <Link href="/beranda" className="inline-flex h-10 items-center gap-2 rounded-full bg-white/5 px-3.5 text-sm font-semibold hover:bg-white/10">
-          <ArrowLeft className="h-4 w-4" /> Keluar
-        </Link>
-        <RoomTabs />
-        <PresenceLabel />
-      </header>
-
-      <AnimatePresence mode="wait">
-        {ended ? (
-          <motion.div key="end" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative mx-auto flex max-w-lg flex-col items-center px-6 pt-20 text-center">
-            <p className="font-display text-5xl font-light">Sesi bagus.</p>
-            <p className="mt-3 text-lg text-white/60">{sesi > 0 ? `${sesi} sesi hari ini. Sampai besok.` : "Sampai besok."}</p>
-            {finished.length > 0 && (
-              <ul className="mt-8 w-full space-y-1.5 rounded-md border border-white/10 bg-white/5 px-5 py-4 text-left text-[14px]">
-                <li className="eyebrow text-[#5fd3a2]">Beres hari ini</li>
-                {finished.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between gap-3">
-                    <span className="truncate">✓ {t.text}</span>
-                    <span className="tabular shrink-0 text-[12px] text-white/45">{t.spent} sesi</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {task && <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-5 py-4 text-[15px]">Catatanmu &ldquo;{task}&rdquo; bisa jadi entri Jejak.</p>}
-            <div className="mt-8 flex gap-2">
-              <Link href="/buat" className="inline-flex h-11 items-center rounded-full bg-lavender px-5 text-sm font-semibold text-night">
-                Jadikan Jejak
-              </Link>
-              <button type="button" onClick={restart} className="h-11 rounded-full border border-white/20 px-5 text-sm font-semibold">
-                Satu sesi lagi
-              </button>
-            </div>
-            <p className="mt-10 text-[13px] text-white/40">Tidak ada rekomendasi untuk terus scrolling. Itu disengaja.</p>
-          </motion.div>
-        ) : (
-          <motion.main key="studio" id="konten" className="relative mx-auto max-w-[1360px] px-4 pb-20 sm:px-6 lg:px-8">
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,1fr)_350px]">
-              <div className="order-2 min-w-0 lg:order-1">
-                <Floorplan />
-                <ZoneTabs />
-                <p className="mt-2 px-1 text-[12px] text-white/35">Klik zona di denah untuk berjalan ke sana. Klik meja bundar untuk duduk di topik itu.</p>
-                <div className="mt-6 grid gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                  <KristalFokus />
-                  <section className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
-                    <Penjelas script={studioScript} />
-                  </section>
-                </div>
-              </div>
-              <div className="order-1 space-y-4 lg:order-2">
-                <TimerCard tools={tools} />
-                <DaftarSesi />
-                <SharedSession />
-              </div>
-            </div>
-            <ZonePanel />
-          </motion.main>
-        )}
-      </AnimatePresence>
+  const overlays = (
+    <>
       <LayarFokus open={layar} onClose={closeLayar} />
       <PipPortal win={pip.win} />
-    </div>
+    </>
+  );
+  return { tools, overlays };
+}
+
+/** Segmen dan tempat dari URL (?tempat=kafe, ?segmen=rumah), lalu dari pilihan terakhir di peramban ini. */
+function useAwal(setSegmen: (s: Segmen) => void) {
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const t = q.get("tempat");
+    const st = useStudio.getState();
+    if (st.mode === "rumah") st.keluarRumah();
+    const awal = isTempatId(t) ? t : tempatTersimpan();
+    if (awal) useStudio.getState().setTempat(awal);
+    if (q.get("segmen") === "rumah") setSegmen("rumah");
+  }, [setSegmen]);
+}
+
+/**
+ * Studio Hours: belajar dan berkarya bareng. Dua segmen:
+ *  - Tempat umum (perpustakaan, kafe, taman, kereta malam): bersama orang
+ *    asing, jadwal pomodoro milik tempat, tanpa obrolan.
+ *  - Rumah: meja belajar dan meja kerja, undang teman atau terima ketukan
+ *    pintu, ada obrolan, timer diatur tuan rumah (lihat rumah/RumahView).
+ */
+export function StudioHours() {
+  const [segmen, setSegmenState] = useState<Segmen>("umum");
+  const setSegmen = useCallback((s: Segmen) => {
+    setSegmenState(s);
+    const url = new URL(window.location.href);
+    if (s === "rumah") url.searchParams.set("segmen", "rumah");
+    else url.searchParams.delete("segmen");
+    window.history.replaceState(null, "", url);
+  }, []);
+  useAwal(setSegmen);
+  const { tools, overlays } = useStudioShell();
+  const tempat = useStudio((s) => s.tempat);
+  const ended = useStudio((s) => s.ended);
+  return (
+    <Panggung id={segmen === "rumah" ? "belajar" : tempat}>
+      <header className="relative mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-[clamp(22px,6vw,88px)] pb-4 pt-[clamp(54px,7vw,72px)]">
+        <Link href="/beranda" className="inline-flex h-10 items-center gap-2 rounded-full bg-black/30 px-3.5 text-sm font-semibold backdrop-blur hover:bg-black/45">
+          <ArrowLeft className="h-4 w-4" /> Keluar
+        </Link>
+        <SegmenSwitch segmen={segmen} onChange={setSegmen} />
+        {segmen === "umum" ? <PresenceLabel /> : <span className="hidden w-[140px] sm:block" />}
+      </header>
+      <main id="konten" className="relative mx-auto max-w-[1320px] px-[clamp(22px,6vw,88px)] pb-24">
+        <AnimatePresence mode="wait">
+          {ended ? (
+            <Selesai key="selesai" />
+          ) : segmen === "umum" ? (
+            <motion.div key="umum" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <TempatUmum tools={tools} />
+            </motion.div>
+          ) : (
+            <motion.div key="rumah" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <RumahHub />
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {!ended && segmen === "umum" && (
+          <Kartu i={6} className="mt-10">
+            <Penjelas script={studioScript} />
+          </Kartu>
+        )}
+      </main>
+      {overlays}
+    </Panggung>
   );
 }

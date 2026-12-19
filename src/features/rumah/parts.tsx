@@ -320,19 +320,41 @@ export function Plant({ x, y, s = 1, par }: { x: number; y: number; s?: number; 
   );
 }
 
-export function Cat({ x, y, s = 1, flip }: { x: number; y: number; s?: number; flip?: boolean }) {
+/** Bulu kucing: oren, hitam, abu, belang tiga; 9 = Kucing Kosmik (toko). */
+const COATS: [string, string, string][] = [
+  ["#e8964a", "#c9732f", "#d98238"],
+  ["#2b2833", "#4a4656", "#24212b"],
+  ["#a7a4ae", "#7f7c88", "#94919c"],
+  ["#f4ede3", "#e0873c", "#3a3440"],
+];
+
+export function Cat({ x, y, s = 1, flip, coat = 0 }: { x: number; y: number; s?: number; flip?: boolean; coat?: number }) {
+  const cosmic = coat === 9;
+  const [body, stripe, tail] = cosmic ? ["#2a1d6b", "#8f6bff", "#3b2a8f"] : COATS[coat % COATS.length];
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       <Shadow cx={0} cy={6} rx={42} o={0.12} />
       <g className="rumah-breathe">
-        <ellipse cx={0} cy={-14} rx={38} ry={20} fill="#e8964a" />
-        <path d="M-30 -22 q10 -6 20 0 M-12 -30 q10 -6 20 0 M8 -28 q10 -6 20 0" stroke="#c9732f" strokeWidth={4} fill="none" strokeLinecap="round" />
-        <circle cx={30} cy={-20} r={16} fill="#e8964a" />
-        <path d="M20 -32 l4 -14 l9 10 Z M34 -34 l8 -12 l3 14 Z" fill="#e8964a" />
-        <path d="M24 -20 q3 2 6 0 M34 -20 q3 2 6 0" stroke="#5a3417" strokeWidth={1.8} fill="none" strokeLinecap="round" />
+        <ellipse cx={0} cy={-14} rx={38} ry={20} fill={body} />
+        {coat === 3 ? (
+          <>
+            <ellipse cx={-14} cy={-22} rx={12} ry={8} fill={stripe} />
+            <ellipse cx={12} cy={-10} rx={10} ry={7} fill={tail} />
+          </>
+        ) : (
+          <path d="M-30 -22 q10 -6 20 0 M-12 -30 q10 -6 20 0 M8 -28 q10 -6 20 0" stroke={stripe} strokeWidth={4} fill="none" strokeLinecap="round" />
+        )}
+        {cosmic && (
+          <g className="rumah-twinkle">
+            {[[-20, -18], [-4, -8], [10, -22], [24, -12], [-28, -8]].map(([sx, sy], i) => <circle key={i} cx={sx} cy={sy} r={1.6} fill="#fff" />)}
+          </g>
+        )}
+        <circle cx={30} cy={-20} r={16} fill={body} />
+        <path d="M20 -32 l4 -14 l9 10 Z M34 -34 l8 -12 l3 14 Z" fill={body} />
+        <path d="M24 -20 q3 2 6 0 M34 -20 q3 2 6 0" stroke={cosmic ? "#c9b8ff" : coat === 1 ? "#f2c46d" : "#5a3417"} strokeWidth={1.8} fill="none" strokeLinecap="round" />
         <ellipse cx={33} cy={-13} rx={2} ry={1.4} fill="#c2554b" />
       </g>
-      <path className="rumah-tail" d="M-36 -10 q-26 6 -20 -18" stroke="#d98238" strokeWidth={9} fill="none" strokeLinecap="round" />
+      <path className="rumah-tail" d="M-36 -10 q-26 6 -20 -18" stroke={tail} strokeWidth={9} fill="none" strokeLinecap="round" />
       <text x={44} y={-40} fontSize={14} fill="#8a7cc2" className="rumah-twinkle">z</text>
     </g>
   );

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { StudioHours } from "@/features/studio/StudioHours";
+import { StudioHoursMuat } from "@/features/studio/Muat";
 
-export const metadata: Metadata = { title: "Studio Hours" };
+export const metadata: Metadata = {
+  title: "Studio Hours",
+  description: "Belajar dan berkarya bareng: perpustakaan, kafe, taman, dan kereta malam bersama orang asing, atau rumah bersama teman.",
+};
 
 export default function StudioHoursPage() {
-  return <StudioHours />;
+  return <StudioHoursMuat />;
 }

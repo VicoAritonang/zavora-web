@@ -33,7 +33,7 @@ function Facets() {
 
 const tileBase = "group relative overflow-hidden rounded-lg transition-[transform,box-shadow] duration-300 ease-[var(--ease-emphasized)] hover:-translate-y-0.5 focus-visible:-translate-y-0.5";
 
-function BrandTile({ platform, url, owner }: { platform: SocialPlatform; url: string; owner: string }) {
+export function BrandTile({ platform, url, owner }: { platform: SocialPlatform; url: string; owner: string }) {
   const spec = SOCIAL[platform];
   return (
     <a
@@ -103,7 +103,7 @@ export function EmbedTile({ platform, url, embed, owner }: { platform: SocialPla
   );
 }
 
-function ItemTile({ item, handle, page, track }: { item: LinkItem; handle: string; page: string; track: boolean }) {
+export function ItemTile({ item, handle, page, track }: { item: LinkItem; handle: string; page: string; track: boolean }) {
   const hit = () => track && linkHit(handle, page, item.id);
   if (item.kind === "karya") {
     const k = item.karyaId ? getKarya(item.karyaId) : undefined;

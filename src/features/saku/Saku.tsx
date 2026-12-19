@@ -13,7 +13,7 @@ import { Dots, tagLabel } from "@/features/studio/DaftarSesi";
 import { useHydrateTodo, useTodo } from "@/features/studio/todo";
 import { THEMES } from "@/features/trends/themes";
 import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
-import { sharedCycle } from "@/lib/studio/protocol";
+import { jadwalTempat } from "@/lib/studio/protocol";
 import { cn } from "@/lib/utils";
 import { inFilter, useNow, useSakuItems, useStudioPulse, type Pulse, type SakuFilter, type SakuItem } from "./useSaku";
 
@@ -40,10 +40,10 @@ function useInfo(it: SakuItem, now: number | null, pulse: Pulse | null): Info {
   const open = items.filter((t) => !t.finished);
   switch (it.kind) {
     case "studio": {
-      const c = now == null ? null : sharedCycle(now);
+      const c = now == null ? null : jadwalTempat("kafe", now);
       return {
         title: "Studio Hours",
-        status: pulse ? `${mmss(pulse.left)} · ${pulse.phase === "fokus" ? (pulse.running ? "fokus" : "dijeda") : "istirahat"}${pulse.task ? ` · ${pulse.task}` : ""}` : open.length ? `${open.length} tugas di daftar sesi` : c ? (c.phase === "fokus" ? `Sesi bersama, sisa ${mmss(c.left)}` : `Sesi bersama mulai ${mmss(c.left)} lagi`) : "Sesi bersama",
+        status: pulse ? `${mmss(pulse.left)} · ${pulse.phase === "fokus" ? (pulse.running ? "fokus" : "dijeda") : "istirahat"}${pulse.task ? ` · ${pulse.task}` : ""}` : open.length ? `${open.length} tugas di daftar sesi` : c ? (c.phase === "fokus" ? `Kafe sedang fokus, sisa ${mmss(c.left)}` : `Kafe istirahat, fokus lagi ${mmss(c.left)}`) : "Perpustakaan, kafe, taman, rumah",
         href: "/studio-hours",
         hue: 262,
         live: !!pulse?.running,
@@ -86,14 +86,14 @@ function StudioBody({ pulse, now }: { pulse: Pulse | null; now: number | null })
   const [draft, setDraft] = useState("");
   const open = items.filter((t) => !t.finished);
   const done = items.length - open.length;
-  const c = now == null ? null : sharedCycle(now);
+  const c = now == null ? null : jadwalTempat("kafe", now);
   return (
     <div>
       {pulse ? (
         <div className="rounded-xl bg-night px-3 py-2.5 text-paper">
           <div className="flex items-baseline justify-between">
             <span className="tabular font-display text-[2rem] font-light leading-none">{mmss(pulse.left)}</span>
-            <span className="text-[11px] font-semibold text-lavender">{pulse.shared ? "sesi bersama" : pulse.phase === "fokus" ? "fokus" : "istirahat"}{pulse.elsewhere ? " · tab lain" : ""}</span>
+            <span className="text-[11px] font-semibold text-lavender">{pulse.shared ? (pulse.phase === "fokus" ? "fokus bersama" : "istirahat bersama") : pulse.phase === "fokus" ? "fokus" : "istirahat"}{pulse.elsewhere ? " · tab lain" : ""}</span>
           </div>
           <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10">
             <span className={cn("block h-full rounded-full transition-[width] duration-1000", pulse.phase === "fokus" ? "bg-lavender" : "bg-[#5fd3a2]")} style={{ width: `${(1 - pulse.left / Math.max(1, pulse.total)) * 100}%` }} />
@@ -101,7 +101,7 @@ function StudioBody({ pulse, now }: { pulse: Pulse | null; now: number | null })
           {pulse.left === 0 && <p className="mt-1.5 text-[12px] text-white/70">Sesi tuntas. Kembali ke Studio untuk mencatatnya.</p>}
         </div>
       ) : (
-        c && <p className="text-[12px] text-muted">{c.phase === "fokus" ? `Sesi bersama sedang fokus, sisa ${mmss(c.left)}. Boleh menyusul.` : `Istirahat bersama. Fokus berikutnya mulai ${mmss(c.left)} lagi.`}</p>
+        c && <p className="text-[12px] text-muted">{c.phase === "fokus" ? `Kafe sedang fokus, sisa ${mmss(c.left)}. Boleh menyusul.` : `Kafe sedang istirahat. Fokus berikutnya mulai ${mmss(c.left)} lagi.`}</p>
       )}
 
       <div className="mt-3 flex items-baseline justify-between">

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Minimize2, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { KristalSvg, crystalSeed, useCrystalState } from "./Kristal";
+import { bolehAtur, timer, useBolehAtur } from "./kendali";
 import { formatLeft, phaseLabel, usePresenceCount } from "./parts";
 import { leadership, useStudio } from "./store";
 
@@ -59,7 +60,7 @@ export function useLiveFavicon() {
     let lastKey = "";
     const apply = () => {
       const s = useStudio.getState();
-      const active = s.status === "jalan" || s.status === "jeda" || s.mode === "bersama";
+      const active = s.status === "jalan" || s.status === "jeda";
       if (!active || s.ended) {
         link?.remove();
         link = null;
@@ -145,7 +146,7 @@ export function usePhaseNotifications() {
   }, []);
 }
 
-/** Spasi = mulai/jeda, R = ulangi, L = Mode Layar, M = jendela mengambang. Tidak aktif saat mengetik. */
+/** Spasi = mulai/jeda (rumah, bila boleh), R = ulangi, L = Mode Layar, M = jendela mengambang. Tidak aktif saat mengetik. */
 export function useStudioShortcuts({ onLayar, onPip }: { onLayar: () => void; onPip: () => void }) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -154,11 +155,11 @@ export function useStudioShortcuts({ onLayar, onPip }: { onLayar: () => void; on
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))) return;
       const s = useStudio.getState();
       if (e.code === "Space") {
-        if (s.mode === "bersama" || s.ended) return;
-        e.preventDefault();
-        if (s.status === "jalan") s.pause();
-        else s.start();
-      } else if (e.key === "r" || e.key === "R") s.reset();
+        if (s.ended) return;
+        if (timer.alih()) e.preventDefault();
+      } else if (e.key === "r" || e.key === "R") {
+        if (s.status !== "siap" && bolehAtur(s)) timer.ulang();
+      }
       else if (e.key === "l" || e.key === "L") onLayar();
       else if (e.key === "m" || e.key === "M") onPip();
     };
@@ -229,7 +230,7 @@ function Clock({ big }: { big?: boolean }) {
     <div className="text-center" role="timer" aria-label={`Sisa ${Math.floor(left / 60)} menit ${left % 60} detik`}>
       <p className={cn("tabular font-light leading-none tracking-[-0.045em]", big ? "text-[clamp(5rem,17vw,13rem)]" : "text-[3.4rem]")}>{formatLeft(left)}</p>
       <p className={cn("text-white/50", big ? "mt-4 text-[15px]" : "mt-1 text-[12px]")}>
-        <span className={cn("mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle", phase === "fokus" ? "bg-lavender" : "bg-[#5fd3a2]", status !== "jalan" && mode !== "bersama" && "opacity-40")} />
+        <span className={cn("mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle", phase === "fokus" ? "bg-[color:var(--sh-accent,#c9b8ff)]" : "bg-[#5fd3a2]", status !== "jalan" && "opacity-40")} />
         {phaseLabel(status, phase, mode)}
       </p>
     </div>
@@ -238,12 +239,11 @@ function Clock({ big }: { big?: boolean }) {
 
 function PlayPause({ className }: { className?: string }) {
   const status = useStudio((s) => s.status);
-  const mode = useStudio((s) => s.mode);
-  if (mode === "bersama") return null;
+  const boleh = useBolehAtur();
+  if (!boleh) return null;
   const running = status === "jalan";
-  const { start, pause } = useStudio.getState();
   return (
-    <button type="button" onClick={running ? pause : start} className={cn("inline-flex h-10 items-center gap-2 rounded-full bg-lavender px-5 text-[14px] font-semibold text-night", className)}>
+    <button type="button" onClick={running ? timer.jeda : timer.mulai} className={cn("inline-flex h-10 items-center gap-2 rounded-full bg-lavender px-5 text-[14px] font-semibold text-night", className)}>
       {running ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />} {running ? "Jeda" : "Mulai"}
     </button>
   );
@@ -297,7 +297,7 @@ export function LayarFokus({ open, onClose }: { open: boolean; onClose: () => vo
       <header className="relative flex items-center justify-between p-6 text-[13px] text-white/45">
         <span>
           <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#5fd3a2] align-middle motion-safe:animate-[pulse-dot_2s_infinite]" />
-          {label} kreator di lantai ini
+          {label} orang di sini
         </span>
         <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-2 rounded-full bg-white/8 px-3.5 font-semibold text-white/70 hover:bg-white/15">
           <Minimize2 className="h-4 w-4" /> Keluar <kbd className="rounded bg-white/10 px-1.5 text-[11px]">Esc</kbd>
@@ -314,7 +314,7 @@ export function LayarFokus({ open, onClose }: { open: boolean; onClose: () => vo
         </div>
       </div>
       <footer className="relative p-6 text-center text-[12px] text-white/35">
-        {sesi} kristal hari ini · Spasi untuk mulai/jeda
+        {sesi} kristal hari ini
       </footer>
     </div>
   );

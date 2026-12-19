@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { MonitorView } from "@/features/studio/MonitorView";
+import { MonitorMuat } from "@/features/studio/Muat";
 
 export const metadata: Metadata = { title: "Monitor Studio" };
 
 export default function StudioMonitorPage() {
-  return <MonitorView />;
+  return <MonitorMuat />;
 }

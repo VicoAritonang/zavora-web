@@ -152,6 +152,43 @@ Palet `--pg-a … --pg-e`, `--pg-ink`, `--pg-soft`, `--pg-line`, `--pg-bg` di `g
 
 **Kartu Story & QR** (`features/profil/ShareProfile.tsx`, `lib/core/qr.ts`): kartu digambar di canvas 1080×1920 dengan fungsi seni yang sama dengan SVG profil (`features/profil/art.ts`). Pembuat QR ditulis sendiri (mode byte, tingkat M, versi 1–10) supaya Worker tidak bertambah pustaka; sudah diuji didekode dengan jsQR.
 
+## Tata Profil, Tiru, dan Toko (migrasi 003)
+
+Profil @handle adalah satu dokumen JSON (`features/tata/types.ts`): `tema` (warna, huruf, sudut, kartu, latar, animasi, ambien, bingkai, efek nama), `blok[]` (jenis + `x,y,w,h` di kisi 12 kolom + gaya + isi), dan `rumah` (tatanan rumah, termasuk `elemen[]` per benda). Halaman publik tidak memuat Zod; validasi ada di `features/tata/schema.ts` dan hanya dipakai API.
+
+| Bagian | Berkas |
+|---|---|
+| Kisi (tabrakan, dorong ke bawah, tempat kosong, urutan baca HP) | `features/tata/grid.ts` (+ tes) |
+| Gaya siap pakai, dokumen bawaan dari craft & hue, profil contoh, `tiru()` | `features/tata/presets.ts` |
+| Papan (tema → variabel CSS, token situs dipetakan ulang, seret/ubah ukuran) | `features/tata/Kanvas.tsx`, `Blok.tsx`, `Latar.tsx` |
+| Mode Tata (dimuat `dynamic(ssr:false)`, tidak ikut bundel server) | `features/tata/Editor.tsx` |
+| Simpan otomatis + urungkan/ulangi | `features/tata/store.ts` (demo: localStorage; live: `PUT /api/v1/profil`, debounce 1,2 dtk) |
+| Benda rumah (gambar SVG berjangkar dasar-tengah) dan lapisannya | `features/rumah/benda.tsx`, `Elemen.tsx` |
+| Katalog toko (gambar di kode, harga/stok di database) | `features/toko/katalog.ts`, `Seni.tsx` |
+
+**Keamanan dokumen.** Semua nilai yang masuk ke CSS berupa enum atau hex `#rrggbb`, teks dibatasi panjangnya dan dirender sebagai teks, URL hanya http(s). Server menolak dokumen yang memakai barang toko yang belum dimiliki (`barangDipakai`). Kredit tiru (`tiru_dari`) dipegang database, bukan dokumen kiriman klien.
+
+**Tabel.** `profil_tata` (dokumen, `tiru_dari`, `jumlah_tiru`), `tata_tiru` (satu baris per pasangan sumber–peniru, jadi jumlah tiru tidak bisa digelembungkan; dijaga trigger), `toko_barang` (harga, stok, terjual), `barang_milik` (nomor seri unik per barang), `dompet` + `dompet_mutasi` (saldo tidak bisa negatif, setiap perubahan tercatat). Pembelian hanya lewat `toko_beli(user, barang)`: baris barang dikunci (`for update`), nomor seri = urutan terjual, edisi terbatas tidak bisa melewati stok. Katalog di kode dan baris INSERT migrasi dijaga sama oleh `features/toko/toko.test.ts`.
+
+**API.** `PUT /api/v1/profil` (dokumen sendiri), `POST /api/v1/profil/tiru` (`{dari}`), `GET /api/v1/toko` (saldo, koleksi, stok), `POST /api/v1/toko/beli` (`{id}`). Bacaan publik (`profilPublik`, `milikPublik`) dicache dengan tag `user:<handle>`.
+
+## Studio Hours: tempat umum dan rumah (migrasi 004)
+
+Dua segmen, dua aturan:
+
+| | Tempat umum (`perpustakaan`, `kafe`, `taman`, `kereta`) | Rumah (`rumah-<kode>`) |
+| --- | --- | --- |
+| Dengan siapa | orang asing | teman yang diundang atau diterima saat mengetuk |
+| Pomodoro | milik tempat, dari jam dinding server (`jadwalTempat`: 50/10, 25/5, 45/15, 100/20); tidak ada tombol mulai/jeda | timer rumah (`RumahTimer`: jangkar + jeda) diatur tuan rumah, atau semua penghuni bila dibebaskan |
+| Obrolan | tidak ada, ditolak server (`canChat`); hanya anggukan | ada, disimpan di storage Durable Object (120 terakhir); bisa dikunci selama fokus |
+| Masuk | siapa saja | tiket HMAC dari `POST /api/v1/studio/rumah {aksi:"tiket"}` |
+
+- **Protokol** (`src/lib/studio/protocol.ts`) dipakai route Next lokal dan Durable Object. Di rumah, nama/handle/peran selalu dari tiket, bukan dari klien. Tamu berperan `ketuk` tidak menerima isi rumah; tuan rumah melihat mereka di `rumah.pintu` dan mengirim `terima`/`tolak`. Keputusan itu berlaku langsung di DO dan disimpan di Neon lewat API (untuk tiket berikutnya).
+- **Tiket** (`src/lib/studio/tiket.ts`): `base64url(json).hmac(AUTH_SECRET)`, berlaku 6 jam, terikat ke satu rumah. Worker memverifikasinya lalu meneruskan identitas ke DO lewat header internal `x-zv-ident` yang selalu ditimpa Worker.
+- **Neon** (`db/migrations/004_studio_rumah.sql`): `studio_rumah` (satu per akun, `kunci` = tamu baru mengetuk dulu) dan `studio_rumah_anggota` (`diundang`/`mengetuk`/`anggota`/`ditolak`). Undangan dan ketukan juga menulis `notifications` (`rumah_undangan`, `rumah_ketuk`). Mode demo memakai memori proses (`src/lib/db/studio.ts`).
+- **Suasana** (`src/features/studio/suasana/`): tiap tempat dan tiap meja rumah punya warna (`@property` agar gradasi berpindah halus), bingkai halaman SVG (rak buku, kanopi kafe, ranting & rumput, kusen kereta, spiral buku catatan & lampu meja, bezel monitor & papan ketik), partikel kanvas, gaya kartu, dan lambang poligon. Pindah tempat memutar peralihan poligon: lambang lama → tirai penuh layar → lambang baru (semua di-resample ke N titik, `geometry.ts`).
+- **Bundel**: halaman Studio Hours dimuat `dynamic(..., { ssr: false })` (`features/studio/Muat.tsx`), jadi kodenya tidak masuk bundel server Worker.
+
 ## Deploy ke Cloudflare Workers (OpenNext)
 
 Konfigurasi sudah ada di repo: `wrangler.jsonc` (worker `zavora-web`, entri `worker/index.ts`) dan `open-next.config.ts`. Sejak data dibaca dari Neon, cache Next perlu bisa ditulis: R2 (`NEXT_INC_CACHE_R2_BUCKET`) dengan cache regional, tag cache di Durable Object (`DOShardedTagCache`), dan antrean revalidasi (`DOQueueHandler`). Media karya disimpan di bucket R2 `MEDIA`. Cron tiap jam membangunkan Lambda `zavora-jobs`, dan pukul 03.00 WIB juga memanggil `purge_expired()`.
@@ -230,7 +267,7 @@ e2e/                   tes jalur emas, anggaran JS, screenshot (Playwright)
 | 008 | Semua pengalaman 3D punya padanan 2D (`WebGLGate`) | Perangkat tanpa WebGL tidak mengunduh bundel 3D; Galaksi jadi kelompok rasi, rumah jadi denah + catatan arsitek. Dunia juga menurunkan tier kualitas bila FPS < 24 selama 3 detik |
 | 009 | Logo selalu dari aset asli | `public/brand` dipotong dari `dark_logo.PNG` & `light_logo.PNG`; ikon mikro memakai path hasil pengukuran bentuk yang sama, bukan elips |
 | 011 | Rumah 3D dari file glTF nyata | "3D Floor Plan of Home" oleh Rapid 3D (CC BY 4.0, kredit tampil di viewer); tabrakan dan ruangan di manifest diukur dari denah model |
-| 010 | Ruang Studio Hours per Durable Object | Memori isolate tidak dibagi di Workers; `worker/index.ts` menjawab `/api/studio/room`, `next dev`/`next start` memakai route dengan logika yang sama |
+| 010 | Ruang Studio Hours per Durable Object | Memori isolate tidak dibagi di Workers; `worker/index.ts` menjawab `/api/studio/room`, `next dev`/`next start` memakai route dengan logika yang sama. Satu DO per tempat umum dan per rumah; rumah butuh tiket bertanda tangan |
 
 ## Pengujian (non-AI, mock data)
 

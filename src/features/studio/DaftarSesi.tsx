@@ -8,7 +8,8 @@ import { DEMO_HANDLE } from "@/lib/data/creators";
 import { useSession } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
 import { useSlowNow } from "./parts";
-import { PRESETS, useStudio } from "./store";
+import { useStudio } from "./store";
+import { tempatOf } from "@/lib/studio/protocol";
 import { finishEstimate, parseTodo, today, useHydrateTodo, useTodo, type Todo } from "./todo";
 
 /** Proyek yang bisa ditempel ke tugas: Crew yang kamu ikuti/pimpin, lalu Ruang-mu. */
@@ -101,7 +102,9 @@ export function DaftarSesi() {
   const { add, setActive, reorder, toggle, dismissCredit, clearFinished } = useTodo.getState();
   const setTask = useStudio((s) => s.setTask);
   const task = useStudio((s) => s.task);
-  const preset = useStudio((s) => s.preset);
+  // durasi siklus yang sedang berlaku: jadwal tempat, atau timer rumah
+  const fokusMin = useStudio((s) => (s.mode === "rumah" ? s.timer.fokus : tempatOf(s.tempat).fokus));
+  const restMin = useStudio((s) => (s.mode === "rumah" ? s.timer.istirahat : tempatOf(s.tempat).istirahat));
   const phase = useStudio((s) => s.phase);
   const tags = useTagOptions();
   const now = useSlowNow(30_000);
@@ -115,7 +118,7 @@ export function DaftarSesi() {
   const done = items.filter((t) => t.finished);
   const active = open.find((t) => t.id === activeId);
   const spent = items.reduce((n, t) => n + t.spent, 0);
-  const eta = now == null ? null : finishEstimate(items, PRESETS[preset].focus, PRESETS[preset].rest, now);
+  const eta = now == null ? null : finishEstimate(items, fokusMin * 60, restMin * 60, now);
   const creditedTask = credited && items.find((t) => t.id === credited.id && !t.finished);
   const prompt = creditedTask && now != null && now - credited.at < 10 * 60_000;
 
@@ -137,7 +140,7 @@ export function DaftarSesi() {
   };
 
   return (
-    <section aria-label="Daftar sesi" className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
+    <section aria-label="Daftar sesi" className="sh-kartu p-4">
       <div className="flex items-baseline justify-between gap-2">
         <p className="eyebrow text-lavender">Daftar sesi</p>
         <p className="tabular text-[11px] text-white/50">

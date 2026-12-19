@@ -31,7 +31,10 @@ export type Intent =
   | { type: "kritik"; karyaId: string; to: string }
   | { type: "buku-tamu"; handle: string; to: string; body: string }
   | { type: "kirim-kartu"; crew: string; crewTitle: string; role: string }
-  | { type: "buka-crew"; title: string };
+  | { type: "buka-crew"; title: string }
+  | { type: "tiru-tata"; handle: string; to: string }
+  | { type: "beli-barang"; id: string; nama: string }
+  | { type: "buka-rumah"; kode: string | null; to: string };
 
 export interface User {
   handle: string;

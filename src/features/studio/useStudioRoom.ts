@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BEAT_MS, WS_PING, WS_PING_MS, WS_PONG, type Beat, type BeatReply } from "@/lib/studio/protocol";
+import { BEAT_MS, isRumahRoom, WS_PING, WS_PING_MS, WS_PONG, type Beat, type BeatReply, type RoomId } from "@/lib/studio/protocol";
 import { useSession } from "@/lib/stores/session";
-import { connectStudioChannel, leadership, onStudioMessage, peerStatusOf, postStudio, useStudio } from "./store";
+import { connectStudioChannel, leadership, onStudioMessage, peerStatusOf, postStudio, umumkanPergi, useStudio, type Aksi } from "./store";
 
 function browserId() {
   try {
@@ -18,30 +18,42 @@ function browserId() {
   }
 }
 
-/** Sapaan dan obrolan menunggu detak berikutnya; dikirim langsung tanpa menunggu interval. */
-const outbox: { wave?: string; say?: string }[] = [];
+/** Aksi menunggu detak berikutnya; dikirim langsung tanpa menunggu interval. */
+const outbox: Aksi[] = [];
 let flush: (() => void) | null = null;
 
-export function sendWave(to: string) {
+/** Kirim aksi ke ruang (sapa, obrolan, perintah timer/pintu). Jendela bukan pemimpin menitip ke pemimpin. */
+export function kirim(a: Aksi) {
   if (flush) {
-    outbox.push({ wave: to });
+    outbox.push(a);
     flush();
-  } else postStudio({ type: "action", wave: to });
+  } else postStudio({ type: "action", action: a });
 }
 
-export function sendChat(text: string) {
-  if (flush) {
-    outbox.push({ say: text });
-    flush();
-  } else postStudio({ type: "action", say: text });
-}
+export const sendWave = (to: string) => kirim({ wave: to });
+export const sendChat = (text: string) => kirim({ say: text });
 
 /** Satu id per peramban: monitor kedua tidak dihitung sebagai orang lain. */
 export const myPeerId = () => browserId();
 
+/**
+ * Jarak antar-aksi yang dikirim. Server menolak aksi kedua dalam 700 ms
+ * (anti-spam), jadi klien mengantre: obrolan lalu langsung "Mulai" tetap
+ * sampai dua-duanya, hanya bergeser sedikit.
+ */
+const ACTION_GAP_MS = 900;
+
 /** Setelah sekian kali gagal tersambung ulang, pakai polling sampai halaman dibuka ulang. */
 const WS_MAX_FAILS = 4;
 const WS_CONNECT_MS = 3000;
+
+/** Query ruang: rumah membawa tiket bertanda tangan. */
+function roomQuery(room: RoomId) {
+  const tiket = useStudio.getState().sesiRumah?.tiket;
+  return `room=${encodeURIComponent(room)}${isRumahRoom(room) && tiket ? `&t=${encodeURIComponent(tiket)}` : ""}`;
+}
+/** Rumah tanpa tiket (mis. monitor kedua yang mengambil alih) tidak tersambung sendiri. */
+const canJoin = (room: RoomId) => !isRumahRoom(room) || !!useStudio.getState().sesiRumah?.tiket;
 
 /**
  * Menjaga kehadiran di ruang. Hanya satu jendela (pemegang Web Lock) yang
@@ -61,15 +73,19 @@ export function useStudioRoom() {
 
   useEffect(() => {
     const disconnect = connectStudioChannel();
+    useStudio.setState({ hadir: true });
     const id = browserId();
     let stopped = false;
     let timer = 0;
     let since = 0;
     let room = useStudio.getState().room;
+    let tiket = useStudio.getState().sesiRumah?.tiket;
     let ws: WebSocket | null = null;
     let wsFails = 0;
     let everOpened = false;
     let ping = 0;
+    let lastAction = 0;
+    let pacer = 0;
     let transport: "ws" | "http" = typeof WebSocket === "undefined" ? "http" : "ws";
 
     const peer = () => {
@@ -86,8 +102,8 @@ export function useStudioRoom() {
 
     // ── WebSocket ──────────────────────────────────────────────────────────
     const openSocket = () => {
-      if (stopped) return;
-      const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/studio/ws?room=${room}`;
+      if (stopped || !canJoin(room)) return;
+      const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/studio/ws?${roomQuery(room)}`;
       const sock = new WebSocket(url);
       ws = sock;
       // Server tanpa endpoint WebSocket (next start) bisa menggantungkan upgrade tanpa menutupnya.
@@ -106,12 +122,14 @@ export function useStudioRoom() {
           receive(JSON.parse(e.data) as BeatReply);
         } catch {}
       };
-      sock.onclose = () => {
+      sock.onclose = (e) => {
         window.clearTimeout(giveUp);
         window.clearInterval(ping);
         if (ws === sock) ws = null;
         if (stopped || (ws && sock !== ws)) return;
         useStudio.setState({ online: false });
+        // Dikeluarkan tuan rumah: jangan menyambung ulang.
+        if (e.code === 4003) return;
         wsFails++;
         if (!everOpened || wsFails >= WS_MAX_FAILS) {
           // Tidak ada endpoint WebSocket (next dev/start) atau terus terputus: polling.
@@ -125,58 +143,73 @@ export function useStudioRoom() {
 
     const sendSocket = () => {
       if (!ws || ws.readyState !== WebSocket.OPEN) return;
-      do {
-        const action = outbox.shift();
-        ws.send(JSON.stringify({ peer: peer(), since, ...action }));
-      } while (outbox.length);
+      window.clearTimeout(pacer);
+      const wait = lastAction + ACTION_GAP_MS - Date.now();
+      // Ada aksi tapi terlalu dekat dengan aksi sebelumnya: kirim status saja sekarang, aksinya nanti.
+      const action = outbox.length && wait <= 0 ? outbox.shift() : undefined;
+      ws.send(JSON.stringify({ peer: peer(), since, ...action }));
+      if (action) lastAction = Date.now();
+      if (outbox.length) pacer = window.setTimeout(sendSocket, action ? ACTION_GAP_MS : wait);
     };
 
     // ── Polling HTTP (cadangan) ────────────────────────────────────────────
     const sendHttp = async () => {
       if (stopped) return;
       window.clearTimeout(timer);
-      const action = outbox.shift();
+      if (!canJoin(room)) {
+        timer = window.setTimeout(sendHttp, BEAT_MS);
+        return;
+      }
+      const action = outbox.length && Date.now() - lastAction >= ACTION_GAP_MS ? outbox.shift() : undefined;
+      if (action) lastAction = Date.now();
       try {
-        const res = await fetch(`/api/studio/room?room=${room}`, { method: "POST", body: JSON.stringify({ peer: peer(), since, ...action }) });
+        const res = await fetch(`/api/studio/room?${roomQuery(room)}`, { method: "POST", body: JSON.stringify({ peer: peer(), since, ...action }) });
         if (!res.ok) throw new Error(String(res.status));
         receive((await res.json()) as BeatReply);
       } catch {
         useStudio.setState({ online: false });
       }
-      if (!stopped) timer = window.setTimeout(sendHttp, outbox.length ? 150 : BEAT_MS);
+      if (!stopped && !useStudio.getState().rumah?.ditolak) timer = window.setTimeout(sendHttp, outbox.length ? Math.max(150, lastAction + ACTION_GAP_MS - Date.now()) : BEAT_MS);
+    };
+
+    const leave = (r: RoomId) => {
+      const body: Beat = { peer: peer(), since: 0, leave: true };
+      if (transport === "ws") {
+        const old = ws;
+        ws = null;
+        try {
+          old?.send(JSON.stringify(body));
+        } catch {}
+        old?.close(1000, "pindah");
+      } else if (canJoin(r)) void fetch(`/api/studio/room?${roomQuery(r)}`, { method: "POST", body: JSON.stringify(body), keepalive: true }).catch(() => {});
     };
 
     const send = () => {
-      const current = useStudio.getState().room;
-      if (current !== room) {
-        // Pindah ruang: lepaskan meja lama lebih dulu.
-        const leave: Beat = { peer: peer(), since: 0, leave: true };
-        if (transport === "ws") {
-          const old = ws;
-          ws = null;
-          try {
-            old?.send(JSON.stringify(leave));
-          } catch {}
-          old?.close(1000, "pindah");
-        } else void fetch(`/api/studio/room?room=${room}`, { method: "POST", body: JSON.stringify(leave), keepalive: true }).catch(() => {});
-        room = current;
+      const s = useStudio.getState();
+      if (s.room !== room || s.sesiRumah?.tiket !== tiket) {
+        // Pindah ruang (atau tiket rumah baru): lepaskan kursi lama lebih dulu.
+        leave(room);
+        room = s.room;
+        tiket = s.sesiRumah?.tiket;
         since = 0;
         if (transport === "ws") return openSocket();
       }
-      if (transport === "ws") sendSocket();
-      else void sendHttp();
+      if (transport === "ws") {
+        if (!ws) openSocket();
+        else sendSocket();
+      } else void sendHttp();
     };
 
     const bye = () => {
       const body = JSON.stringify({ peer: peer(), since: 0, leave: true });
       if (transport === "ws") ws?.close(1000, "bye");
-      else navigator.sendBeacon?.(`/api/studio/room?room=${room}`, body);
+      else if (canJoin(room)) navigator.sendBeacon?.(`/api/studio/room?${roomQuery(room)}`, body);
     };
 
     const offMessages = onStudioMessage((m) => {
       if (m.type === "room") useStudio.getState().receive(m.reply);
       if (m.type === "action" && leadership.isLeader) {
-        outbox.push({ wave: m.wave, say: m.say });
+        outbox.push(m.action);
         flush?.();
       }
     });
@@ -184,6 +217,8 @@ export function useStudioRoom() {
     const becomeLeader = () => {
       leadership.isLeader = true;
       flush = send;
+      room = useStudio.getState().room;
+      tiket = useStudio.getState().sesiRumah?.tiket;
       if (transport === "ws") openSocket();
       else void sendHttp();
       window.addEventListener("pagehide", bye);
@@ -191,7 +226,7 @@ export function useStudioRoom() {
 
     // Berubah status harus terlihat orang lain sekarang, bukan di detak berikutnya.
     const unsub = useStudio.subscribe((s, p) => {
-      if (leadership.isLeader && (s.task !== p.task || s.room !== p.room || s.zone !== p.zone || peerStatusOf(s) !== peerStatusOf(p))) {
+      if (leadership.isLeader && (s.task !== p.task || s.room !== p.room || s.zone !== p.zone || s.sesiRumah?.tiket !== p.sesiRumah?.tiket || peerStatusOf(s) !== peerStatusOf(p))) {
         window.clearTimeout(timer);
         timer = window.setTimeout(send, 250);
       }
@@ -206,11 +241,13 @@ export function useStudioRoom() {
       });
     } else becomeLeader();
 
+    useStudio.getState().tick();
     const ticker = window.setInterval(() => useStudio.getState().tick(), 500);
 
     return () => {
       stopped = true;
       window.clearTimeout(timer);
+      window.clearTimeout(pacer);
       window.clearInterval(ticker);
       window.clearInterval(ping);
       if (leadership.isLeader) {
@@ -223,6 +260,8 @@ export function useStudioRoom() {
       releaseLock?.();
       unsub();
       offMessages();
+      useStudio.setState({ hadir: false });
+      umumkanPergi();
       disconnect();
     };
   }, []);

@@ -151,3 +151,13 @@ export function embedOf(platform: SocialPlatform, raw: string): Embed | null {
   }
   return null;
 }
+
+/** Pemutar dari URL apa saja (blok Pemutar): coba setiap platform yang punya pemutar resmi. */
+export function embedFromUrl(raw: string): { platform: SocialPlatform; url: string; embed: Embed } | null {
+  for (const p of ["spotify", "youtube", "soundcloud", "applemusic"] as SocialPlatform[]) {
+    const url = normalizeSocial(p, raw);
+    const embed = url ? embedOf(p, url) : null;
+    if (url && embed) return { platform: p, url, embed };
+  }
+  return null;
+}

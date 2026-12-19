@@ -329,12 +329,12 @@ export function Penjelas({
           {reduced ? <ChevronRight className="h-4 w-4" /> : ended ? <RotateCcw className="h-3.5 w-3.5" /> : playing ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
         </button>
         <div className="flex flex-1 gap-1" role="group" aria-label="Langkah penjelas">
-          {script.scenes.map((s, i) => (
+          {script.scenes.map((_, i) => (
             <button
               key={i}
               type="button"
               onClick={() => goTo(i)}
-              aria-label={`Langkah ${i + 1}: ${s.caption}`}
+              aria-label={`Langkah ${i + 1} dari ${count}`}
               aria-current={i === scene ? "step" : undefined}
               className="group relative h-6 flex-1"
             >

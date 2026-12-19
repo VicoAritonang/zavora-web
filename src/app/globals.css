@@ -1219,6 +1219,52 @@ html.world-fade * {
   45%, 100% { transform: scaleX(1); }
 }
 
+/* benda rumah (katalog tingkat elemen) */
+.rumah-spin-slow {
+  animation: vinyl-spin 9s linear infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.rumah-lava {
+  animation: rumah-lava 6s ease-in-out infinite;
+}
+.rumah-ikan {
+  animation: rumah-ikan 8s ease-in-out infinite;
+}
+.rumah-kilau {
+  animation: rumah-kilau 3.2s ease-in-out infinite;
+}
+.rumah-jam-menit {
+  animation: vinyl-spin 60s linear infinite;
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+@keyframes rumah-lava {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-34px); }
+}
+@keyframes rumah-ikan {
+  0%, 100% { transform: translateX(-60px) scaleX(1); }
+  49% { transform: translateX(60px) scaleX(1); }
+  50% { transform: translateX(60px) scaleX(-1); }
+  99% { transform: translateX(-60px) scaleX(-1); }
+}
+@keyframes rumah-kilau {
+  0%, 100% { opacity: 1; filter: brightness(1); }
+  50% { opacity: 0.85; filter: brightness(1.25); }
+}
+/* elemen yang sedang ditata */
+.elemen-pilih {
+  outline: none;
+}
+.elemen-sorot {
+  fill: none;
+  stroke: var(--zv-lavender);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  animation: zv-march 1s linear infinite;
+}
+
 /* ── Bendera Ruang ────────────────────────────────────────────── */
 .bendera-wave {
   animation: bendera-wave 3.2s ease-in-out infinite;
@@ -1232,7 +1278,8 @@ html.world-fade * {
 
 @media (prefers-reduced-motion: reduce) {
   .rumah-bob, .rumah-type-l, .rumah-type-r, .rumah-tail, .rumah-steam, .rumah-rain line, .rumah-twinkle,
-  .rumah-blink, .rumah-breathe, .rumah-swing, .rumah-neon, .rumah-line, .rumah-spin, .bendera-wave {
+  .rumah-blink, .rumah-breathe, .rumah-swing, .rumah-neon, .rumah-line, .rumah-spin, .bendera-wave,
+  .rumah-spin-slow, .rumah-lava, .rumah-ikan, .rumah-kilau, .rumah-jam-menit {
     animation: none;
   }
 }
@@ -1365,5 +1412,239 @@ html[data-shield="on"] [data-protect-zone] {
   }
   .kristal-facet {
     transition: none;
+  }
+}
+
+/* ── Tata Profil: papan blok yang disusun sendiri ─────────────── */
+
+.tata-root {
+  --p-radius: 20px;
+  color: var(--p-ink);
+  font-family: var(--p-isi);
+}
+.tata-judul {
+  font-family: var(--p-judul);
+}
+.tata-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .tata-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: 40px;
+  }
+  .tata-blok {
+    grid-column: calc(var(--x) + 1) / span var(--w);
+    grid-row: calc(var(--y) + 1) / span var(--h);
+    min-height: 0;
+  }
+}
+@media (max-width: 639px) {
+  .tata-blok {
+    order: var(--urut);
+    min-height: calc(var(--h) * 26px);
+  }
+  .tata-blok[data-jenis="rumah"] {
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+  }
+  /* hiasan: setinggi ukuran kisinya, bentuk tidak melebar memenuhi lebar layar */
+  .tata-blok[data-jenis="hiasan"] {
+    height: calc(var(--h) * 34px);
+  }
+}
+.tata-kartu {
+  position: relative;
+  height: 100%;
+  border-radius: var(--p-radius);
+  background: var(--b-latar, var(--p-surface));
+  color: var(--b-tinta, var(--p-ink));
+  overflow: hidden;
+}
+.tata-kartu[data-kartu="garis"] {
+  border: 1px solid var(--p-line);
+}
+.tata-kartu[data-kartu="kaca"] {
+  background: color-mix(in srgb, var(--b-latar, var(--p-surface)) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-line) 70%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+}
+.tata-kartu[data-kartu="bayang"] {
+  box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--p-ink) 40%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--p-ink) 15%, transparent);
+}
+.tata-kartu[data-kartu="brutal"] {
+  border: 2.5px solid var(--p-ink);
+  box-shadow: 6px 6px 0 var(--p-ink);
+}
+.tata-kartu[data-kartu="tanpa"] {
+  background: var(--b-latar, transparent);
+  overflow: visible;
+}
+.tata-muted {
+  color: color-mix(in srgb, var(--b-tinta, var(--p-muted)) 100%, transparent);
+  opacity: 0.85;
+}
+.tata-aksen {
+  color: var(--p-accent);
+}
+.tata-garis {
+  border-color: var(--p-line);
+}
+
+/* efek nama (Toko) */
+.efek-garis {
+  text-decoration: underline;
+  text-decoration-color: var(--p-accent);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.12em;
+}
+.efek-kilau {
+  background: linear-gradient(100deg, #b8862b 20%, #fff3c4 40%, #e8b84a 55%, #9c6d1c 80%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: efek-geser 4s linear infinite;
+}
+.efek-pelangi {
+  background: linear-gradient(90deg, #ff5b5b, #ffb84d, #f7f06d, #5bd88a, #5bb8ff, #a77bff, #ff5bd8, #ff5b5b);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: efek-geser 6s linear infinite;
+}
+.efek-neon {
+  color: #fff;
+  text-shadow: 0 0 6px var(--p-accent), 0 0 18px var(--p-accent), 0 0 36px var(--p-accent);
+  animation: rumah-neon 6s infinite;
+}
+.efek-glitch {
+  text-shadow: 2px 0 #ff2e88, -2px 0 #2ee6ff;
+  animation: efek-glitch 2.6s steps(1) infinite;
+}
+@keyframes efek-geser {
+  to { background-position: -220% 0; }
+}
+@keyframes efek-glitch {
+  0%, 86%, 100% { text-shadow: 2px 0 #ff2e88, -2px 0 #2ee6ff; transform: none; }
+  88% { text-shadow: -3px 0 #ff2e88, 3px 0 #2ee6ff; transform: translateX(2px) skewX(-4deg); }
+  92% { text-shadow: 3px 1px #ff2e88, -3px -1px #2ee6ff; transform: translateX(-2px); }
+}
+
+/* bingkai avatar (Toko) */
+.bingkai-putar {
+  animation: vinyl-spin 8s linear infinite;
+  transform-origin: 50% 50%;
+}
+.bingkai-denyut {
+  animation: bingkai-denyut 2.6s ease-in-out infinite;
+}
+@keyframes bingkai-denyut {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+/* hiasan & ambien */
+.gerak-melayang {
+  animation: gerak-melayang 6s ease-in-out infinite;
+}
+.gerak-berputar {
+  animation: vinyl-spin 18s linear infinite;
+}
+.gerak-berdenyut {
+  animation: gerak-berdenyut 2.4s ease-in-out infinite;
+}
+@keyframes gerak-melayang {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+@keyframes gerak-berdenyut {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.ambien-butir {
+  position: absolute;
+  border-radius: 999px;
+  animation: ambien-jatuh linear infinite;
+}
+.ambien-kunang {
+  position: absolute;
+  border-radius: 999px;
+  animation: ambien-kunang ease-in-out infinite alternate;
+}
+.ambien-poligon {
+  position: absolute;
+  animation: gerak-melayang ease-in-out infinite;
+}
+@keyframes ambien-jatuh {
+  from { transform: translateY(-10vh); }
+  to { transform: translateY(110vh); }
+}
+@keyframes ambien-kunang {
+  0% { transform: translate(0, 0); opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { transform: translate(40px, -60px); opacity: 0.3; }
+}
+
+/* latar toko */
+.latar-aurora span {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(80px);
+  animation: latar-aurora 18s ease-in-out infinite alternate;
+}
+@keyframes latar-aurora {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(12vw, 6vh) scale(1.2); }
+  100% { transform: translate(-8vw, -4vh) scale(0.9); }
+}
+.latar-hujan {
+  animation: latar-hujan 0.9s linear infinite;
+}
+@keyframes latar-hujan {
+  from { background-position: 0 0; }
+  to { background-position: -40px 160px; }
+}
+.latar-meteor {
+  position: absolute;
+  height: 2px;
+  width: 140px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff);
+  animation: latar-meteor 7s ease-in infinite;
+  opacity: 0;
+}
+@keyframes latar-meteor {
+  0%, 80% { opacity: 0; transform: translate(0, 0) rotate(-24deg); }
+  83% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-420px, 190px) rotate(-24deg); }
+}
+.latar-mega {
+  animation: latar-mega 60s linear infinite;
+}
+@keyframes latar-mega {
+  to { background-position: 480px 0; }
+}
+
+/* mode tata (editor) */
+.tata-edit .tata-grid {
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--p-accent) 14%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--p-accent) 14%, transparent) 1px, transparent 1px);
+  background-size: calc((100% + 12px) / 12) 52px;
+  outline: 1px dashed color-mix(in srgb, var(--p-accent) 35%, transparent);
+  outline-offset: 6px;
+}
+.tata-edit .tata-blok[data-pilih="1"] > .tata-kartu {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .efek-kilau, .efek-pelangi, .efek-neon, .efek-glitch, .bingkai-putar, .bingkai-denyut, .gerak-melayang, .gerak-berputar, .gerak-berdenyut,
+  .ambien-butir, .ambien-kunang, .ambien-poligon, .latar-aurora span, .latar-hujan, .latar-meteor, .latar-mega {
+    animation: none;
   }
 }

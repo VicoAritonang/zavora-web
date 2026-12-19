@@ -1,14 +1,13 @@
 "use client";
 
 import { memo, useEffect, useMemo, useState } from "react";
-import { Avatar } from "@/components/ui/primitives";
 import { DEMO_HANDLE } from "@/lib/data/creators";
 import { formatCount } from "@/lib/core/labels";
-import { STUDIO_ROOMS, type Peer, type RoomId, type ZoneId } from "@/lib/studio/protocol";
+import { isRumahRoom, isTempatId, TEMPAT, type Peer, type Peran, type RoomId, type ZoneId } from "@/lib/studio/protocol";
 import { cn } from "@/lib/utils";
 import { residentsAt, type Resident } from "./residents";
 import { useStudio } from "./store";
-import { myPeerId, sendWave } from "./useStudioRoom";
+import { myPeerId } from "./useStudioRoom";
 
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const formatLeft = (left: number) => `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
@@ -34,30 +33,46 @@ export interface Seat {
   handle: string;
   task: string;
   focus: boolean;
+  /** sedang istirahat (bukan sekadar belum mulai) */
+  rehat: boolean;
   live: boolean;
   me: boolean;
   zone: ZoneId;
+  peran?: Peran;
 }
 
-function fromPeer(p: Peer, mine: string): Seat {
-  return { id: p.id, name: p.id === mine ? "Kamu" : p.name, handle: p.id === mine ? DEMO_HANDLE : p.name, task: p.task, focus: p.status === "fokus", live: true, me: p.id === mine, zone: p.zone ?? "kerja" };
+function fromPeer(p: Peer, mine: string, myHandle: string): Seat {
+  const me = p.id === mine;
+  return { id: p.id, name: me ? "Kamu" : p.name, handle: p.handle ?? (me ? myHandle : p.name), task: p.task, focus: p.status === "fokus", rehat: p.status === "istirahat", live: true, me, zone: p.zone ?? "umum", peran: p.peran };
 }
-const fromResident = (r: Resident): Seat => ({ id: r.id, name: r.name, handle: r.handle, task: r.task, focus: r.status === "fokus", live: false, me: false, zone: r.zone });
+const fromResident = (r: Resident): Seat => ({ id: r.id, name: r.name, handle: r.handle, task: r.task, focus: r.status === "fokus", rehat: r.status === "istirahat", live: false, me: false, zone: "umum" });
 
-/** Semua yang duduk di ruang: orang sungguhan lebih dulu, lalu penghuni contoh. */
+/** Semua yang duduk di ruang: orang sungguhan lebih dulu, lalu pengunjung tetap (hanya di tempat umum). */
 export function useSeats(room: RoomId, now: number | null) {
   const peers = useStudio((s) => s.peers);
+  const myHandle = useStudio((s) => s.sesiRumah?.aku.handle) ?? DEMO_HANDLE;
   return useMemo(() => {
     const mine = typeof window === "undefined" ? "" : myPeerId();
-    const real = peers.map((p) => fromPeer(p, mine)).sort((a, b) => Number(b.me) - Number(a.me));
-    return [...real, ...(now == null ? [] : residentsAt(room, now).map(fromResident))];
-  }, [peers, room, now]);
+    // Di rumah, satu akun di dua perangkat tetap satu orang (perangkat ini didahulukan).
+    const seen = new Set<string>();
+    const real = peers
+      .map((p) => fromPeer(p, mine, myHandle))
+      .sort((a, b) => Number(b.me) - Number(a.me))
+      .filter((s) => {
+        if (!isRumahRoom(room) || !s.handle) return true;
+        if (seen.has(s.handle)) return false;
+        seen.add(s.handle);
+        return true;
+      })
+      .map((s) => (isRumahRoom(room) && s.handle === myHandle ? { ...s, me: true, name: "Kamu" } : s));
+    return [...real, ...(now == null || !isTempatId(room) ? [] : residentsAt(room, now).map(fromResident))];
+  }, [peers, room, now, myHandle]);
 }
 
-/** Jumlah orang: basis ruang + yang benar-benar tersambung. */
+/** Jumlah orang: basis tempat + yang benar-benar tersambung. Rumah hanya menghitung yang ada. */
 export function usePresenceCount(room: RoomId) {
   const live = useStudio((s) => s.peers.length);
-  const base = STUDIO_ROOMS.find((r) => r.id === room)?.base ?? 0;
+  const base = isTempatId(room) ? (TEMPAT.find((r) => r.id === room)?.base ?? 0) : 0;
   return { total: base + live, live, label: formatCount(base + live) };
 }
 
@@ -77,66 +92,30 @@ function useWaveFlash(seatId: string) {
   return flash;
 }
 
-export const WaveFlash = memo(function WaveFlash({ seatId }: { seatId: string }) {
+export const WaveFlash = memo(function WaveFlash({ seatId, quiet }: { seatId: string; quiet?: boolean }) {
   const flash = useWaveFlash(seatId);
   if (flash == null) return null;
-  return <span key={flash} aria-hidden className="studio-wave absolute -top-4 left-1/2 text-[20px]">👋</span>;
-});
-
-/** quiet: di perpustakaan sapaan menjadi anggukan tanpa suara. */
-export const Desk = memo(function Desk({ seat, quiet }: { seat: Seat; quiet?: boolean }) {
-  const [sent, setSent] = useState(false);
-  const canWave = seat.live && !seat.me;
-  useEffect(() => {
-    if (!sent) return;
-    const t = window.setTimeout(() => setSent(false), 2600);
-    return () => window.clearTimeout(t);
-  }, [sent]);
   return (
-    <li className={cn("group relative flex items-center gap-3 rounded-md border p-3.5 transition-colors duration-700", seat.me ? "border-lavender/40 bg-lavender/10" : seat.focus ? "border-[#f2c46d]/15 bg-[#f2c46d]/[0.04]" : "border-white/8 bg-white/[0.03]")}>
-      <span className="relative">
-        <Avatar handle={seat.handle} size={36} />
-        <span className={cn("absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-night transition-colors duration-700", seat.focus ? "bg-[#f2c46d] shadow-[0_0_10px_#f2c46d]" : "bg-white/30")} />
-        <WaveFlash seatId={seat.id} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-          <span className="truncate">{seat.name}</span>
-          {seat.live && !seat.me && <span className="shrink-0 rounded-full bg-[#5fd3a2]/15 px-1.5 text-[10px] font-semibold text-[#5fd3a2]">langsung</span>}
-        </span>
-        <span className="block truncate text-[12px] text-white/50">{seat.focus ? seat.task || "sedang fokus" : "istirahat"}</span>
-      </span>
-      {canWave && (
-        <button
-          type="button"
-          onClick={() => {
-            sendWave(seat.id);
-            setSent(true);
-          }}
-          aria-label={quiet ? `Angguk ke ${seat.name}` : `Sapa ${seat.name}`}
-          className="h-8 shrink-0 rounded-full bg-white/10 px-2.5 text-[12px] font-semibold text-white/80 transition-colors hover:bg-white/20"
-        >
-          {quiet ? (sent ? "Terangguk" : "Angguk 🙂") : sent ? "Tersapa" : "Sapa 👋"}
-        </button>
-      )}
-    </li>
+    <span key={flash} aria-hidden className="studio-wave absolute -top-5 left-1/2 text-[20px]">
+      {quiet ? "🙂" : "👋"}
+    </span>
   );
 });
 
-/** Cincin progres: hanya offset yang berubah, satu kali per detik. */
+/** Cincin progres: hanya offset yang berubah, satu kali per detik. Warnanya mengikuti suasana tempat. */
 export function TimerRing({ progress, tone, className }: { progress: number; tone: "fokus" | "istirahat"; className?: string }) {
   const c = 2 * Math.PI * 92;
   return (
     <svg viewBox="0 0 200 200" className={cn("-rotate-90", className)} aria-hidden>
       <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2" />
-      <circle cx="100" cy="100" r="92" fill="none" stroke={tone === "fokus" ? "#c9b8ff" : "#5fd3a2"} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - progress)} style={{ transition: "stroke-dashoffset 1s linear, stroke 1s" }} />
+      <circle cx="100" cy="100" r="92" fill="none" stroke={tone === "fokus" ? "var(--sh-accent, #c9b8ff)" : "#5fd3a2"} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - progress)} style={{ transition: "stroke-dashoffset 1s linear, stroke 1s" }} />
     </svg>
   );
 }
 
 export function phaseLabel(status: string, phase: string, mode: string) {
-  if (mode === "bersama") return phase === "fokus" ? "fokus bersama" : "istirahat bersama";
-  if (status === "jeda") return "jeda";
-  if (status === "siap") return "siap";
+  if (status === "jeda") return "dijeda";
+  if (status === "siap") return mode === "rumah" ? "menunggu dimulai" : "siap";
+  if (mode === "tempat") return phase === "fokus" ? "fokus bersama" : "istirahat bersama";
   return phase === "fokus" ? "fokus" : "istirahat";
 }

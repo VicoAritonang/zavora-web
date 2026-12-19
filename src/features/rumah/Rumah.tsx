@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion, useSpring, useTransform, useVelocity, type MotionValue } from "motion/react";
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, Paintbrush, X } from "lucide-react";
 import { Avatar } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
@@ -17,8 +18,14 @@ import { useSession, type Intent, myHandle } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { cn, hashString } from "@/lib/utils";
 import { medalsOf, trophiesOf } from "./achievements";
-import { defaultRumah, MAX_GALERI, ROOMS, timeOfDay, type RoomId, type RumahConfig } from "./config";
-import { Dekorasi } from "./Dekorasi";
+import { ACCESSORIES, defaultRumah, DESK_LABEL, FLOORS, FRAMES, HAIRS, LIGHTS, MAX_GALERI, ROOMS, timeOfDay, VIEWS, WALLS, type RoomId, type RumahConfig } from "./config";
+import dynamic from "next/dynamic";
+
+// Panel dekorasi hanya untuk pemilik yang sedang menata: tidak ikut bundel server.
+const Dekorasi = dynamic(() => import("./Dekorasi").then((m) => m.Dekorasi), { ssr: false });
+import { elemenBawaan } from "./benda";
+import type { TataElemen } from "./Elemen";
+import type { Elemen, RumahDoc } from "@/features/tata/types";
 import { presenceOf } from "./presence";
 import { GaleriRoom, PrestasiRoom, StudioRoom, TamuRoom, type Focus, type GalleryItem } from "./rooms";
 import { useHydrateRumah, useRumah, type GuestNote } from "./store";
@@ -58,19 +65,39 @@ function seedNotes(handle: string): GuestNote[] {
   });
 }
 
-export function useRumahConfig(handle: string, works: Karya[]) {
+/** Gabungkan tatanan bawaan dengan dokumen profil; nilai yang tidak dikenal diabaikan. */
+export function cfgDari(base: RumahConfig, doc: RumahDoc | undefined): RumahConfig {
+  if (!doc) return base;
+  const ok = <T extends string>(v: unknown, set: Record<string, unknown>, d: T) => (typeof v === "string" && v in set ? (v as T) : d);
+  const p = doc.penghuni;
+  return {
+    ...base,
+    dinding: ok(doc.dinding, WALLS, base.dinding),
+    lantai: ok(doc.lantai, FLOORS, base.lantai),
+    jendela: ok(doc.jendela, VIEWS, base.jendela),
+    cahaya: ok(doc.cahaya, LIGHTS, base.cahaya),
+    bingkai: ok(doc.bingkai, FRAMES, base.bingkai),
+    meja: ok(doc.meja, DESK_LABEL, base.meja),
+    galeri: Array.isArray(doc.galeri) ? doc.galeri.slice(0, MAX_GALERI) : base.galeri,
+    motto: typeof doc.motto === "string" ? doc.motto : base.motto,
+    penghuni: p ? { ...base.penghuni, ...p, rambut: (HAIRS as readonly string[]).includes(p.rambut) ? p.rambut : base.penghuni.rambut, aksesori: ok(p.aksesori, ACCESSORIES, base.penghuni.aksesori) } : base.penghuni,
+    ruangan: Array.isArray(doc.ruangan) ? (doc.ruangan.filter((r) => ROOMS.some((x) => x.id === r)) as RoomId[]) : base.ruangan,
+    posisi: doc.posisi === "sofa" ? "sofa" : doc.posisi === "meja" ? "meja" : base.posisi,
+  };
+}
+
+export function useRumahConfig(handle: string, works: Karya[], doc: RumahDoc | undefined) {
   const c = getCreator(handle);
   const isOwn = useSession((s) => s.user?.handle === handle);
-  const mine = useRumah((s) => s.mine);
   const posts = useSession((s) => s.posts);
   const rak = useSession((s) => s.rak);
   const base = useMemo(() => defaultRumah(c, works.map((k) => k.id)), [c, works]);
   return useMemo<RumahConfig>(() => {
-    if (!isOwn) return base;
-    // Akun demo belum punya karya seed: galerinya dimulai dari unggahan sendiri, lalu Rak.
-    const galeri = mine.galeri ?? [...posts.map((p) => p.id), ...rak].slice(0, MAX_GALERI);
-    return { ...base, ...mine, galeri, penghuni: { ...base.penghuni, ...mine.penghuni } };
-  }, [isOwn, base, mine, posts, rak]);
+    const cfg = cfgDari(base, doc);
+    // Akun yang belum punya karya: galerinya dimulai dari unggahan sendiri, lalu Rak.
+    if (isOwn && !doc?.galeri && !works.length) return { ...cfg, galeri: [...posts.map((p) => p.id), ...rak].slice(0, MAX_GALERI) };
+    return cfg;
+  }, [base, doc, isOwn, posts, rak, works.length]);
 }
 
 /** Semua yang bisa digantung: karya sendiri, unggahan sendiri, dan karya di Rak. */
@@ -98,13 +125,20 @@ function RoomPanel({ i, pos, children }: { i: number; pos: MotionValue<number>; 
 
 const ROOM_GLYPH: Record<RoomId, string> = { studio: "⌨", galeri: "▣", piala: "♛", tamu: "☕" };
 
-export function Rumah({ handle }: { handle: string }) {
+/**
+ * doc: tatanan dari dokumen profil (sama untuk semua pengunjung).
+ * onChange: ada bila yang melihat adalah pemiliknya; tanpa ini rumah hanya bisa dikunjungi.
+ * fill: mengisi kotak induknya (blok Tata Profil), bukan rasio 16:10 sendiri.
+ */
+export function Rumah({ handle, doc, onChange, fill }: { handle: string; doc?: RumahDoc; onChange?: (patch: RumahDoc | null) => void; fill?: boolean }) {
   useHydrateRumah();
   const c = getCreator(handle);
   const works = useMemo(() => karyaBy(handle), [handle]);
   const user = useSession((s) => s.user);
   const isOwn = !!user && handle === user.handle;
-  const cfg = useRumahConfig(handle, works);
+  const canEdit = isOwn && !!onChange;
+  const cfg = useRumahConfig(handle, works, doc);
+  const elemen = useMemo<Elemen[]>(() => doc?.elemen ?? elemenBawaan(cfg.dekor, c.hue), [doc?.elemen, cfg.dekor, c.hue]);
   const pool = useGalleryPool(handle, works);
   const links = useCreatorLinks(handle, c.links);
   const now = useSlowNow();
@@ -117,6 +151,8 @@ export function Rumah({ handle }: { handle: string }) {
   const [index, setIndex] = useState(0);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [decorating, setDecorating] = useState(false);
+  const [pilih, setPilih] = useState<string | null>(null);
+  const [tataBenda, setTataBenda] = useState(false);
   const [guestbook, setGuestbook] = useState(false);
   const at = Math.min(index, rooms.length - 1);
 
@@ -164,7 +200,16 @@ export function Rumah({ handle }: { handle: string }) {
   const myCrews = useMemo(() => crews.filter((cr) => cr.owner === handle || cr.roles.some((r) => r.filledBy === handle)), [handle]);
   const first = c.name.split(" ")[0];
   const where: RoomId | null = isOwn ? (cfg.posisi === "meja" ? "studio" : "tamu") : presence?.state === "fokus" ? "studio" : presence?.state === "santai" ? "tamu" : null;
-  const roomProps = { cfg, tod, creator: c, presence, isOwn, onFocus: setFocus };
+  const ubahElemen = useCallback((fn: (list: Elemen[]) => Elemen[]) => onChange?.({ elemen: fn(elemen) }), [onChange, elemen]);
+  const tata: TataElemen | undefined =
+    canEdit && decorating && tataBenda
+      ? {
+          pilih,
+          onPilih: setPilih,
+          onGeser: (id, x, y) => ubahElemen((list) => list.map((e) => (e.id === id ? { ...e, x, y } : e))),
+        }
+      : undefined;
+  const roomProps = { cfg, tod, creator: c, presence, isOwn, onFocus: setFocus, elemen, tata };
 
   const status = isOwn
     ? { dot: "bg-success", text: cfg.posisi === "meja" ? "Kamu di meja kerja · pengunjung melihatmu bekerja" : "Kamu santai di ruang tamu" }
@@ -177,19 +222,21 @@ export function Rumah({ handle }: { handle: string }) {
           : { dot: "bg-white/40", text: `${first} sedang keluar rumah` };
 
   return (
-    <section aria-label={`Rumah ${c.name}`}>
+    <section aria-label={`Rumah ${c.name}`} className={fill ? "h-full" : undefined}>
       <div
         role="region"
         aria-roledescription="carousel"
         aria-label={`Ruangan di rumah ${first}. Geser atau pakai panah kiri dan kanan.`}
         tabIndex={0}
         onKeyDown={onKey}
-        className="relative aspect-[5/4] overflow-hidden rounded-xl bg-night outline-none focus-visible:ring-2 focus-visible:ring-accent sm:aspect-[16/10]"
+        className={cn("relative overflow-hidden bg-night outline-none focus-visible:ring-2 focus-visible:ring-accent", fill ? "h-full w-full rounded-[var(--p-radius,20px)]" : "aspect-[5/4] rounded-xl sm:aspect-[16/10]")}
       >
         <motion.div
           className="absolute inset-0 flex touch-pan-y"
           style={{ x: stripX, scale: cam }}
           onPanEnd={(_, info) => {
+            // saat menata benda, seretan menggeser benda, bukan ruangan
+            if (tata) return;
             if (info.offset.x < -60 || info.velocity.x < -400) go(at + 1);
             else if (info.offset.x > 60 || info.velocity.x > 400) go(at - 1);
           }}
@@ -224,8 +271,12 @@ export function Rumah({ handle }: { handle: string }) {
             </span>
             <span className="truncate">{status.text}</span>
           </button>
-          {isOwn && (
-            <Button size="sm" variant={decorating ? "inverse" : "secondary"} className="pointer-events-auto shrink-0" icon={decorating ? <X className="h-4 w-4" /> : <Paintbrush className="h-4 w-4" />} onClick={() => setDecorating((d) => !d)} aria-expanded={decorating}>
+          {canEdit && (
+            <Button size="sm" variant={decorating ? "inverse" : "secondary"} className="pointer-events-auto shrink-0" icon={decorating ? <X className="h-4 w-4" /> : <Paintbrush className="h-4 w-4" />} onClick={() => {
+              setDecorating((d) => !d);
+              setTataBenda(false);
+              setPilih(null);
+            }} aria-expanded={decorating}>
               {decorating ? "Selesai" : "Dekorasi"}
             </Button>
           )}
@@ -280,19 +331,50 @@ export function Rumah({ handle }: { handle: string }) {
       </div>
 
       <AnimatePresence initial={false}>
-        {isOwn && decorating && (
+        {canEdit && decorating && !fill && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }} className="overflow-hidden">
-            <Dekorasi cfg={cfg} pool={pool} onRoom={goTo} />
+            <Dekorasi
+              cfg={cfg}
+              pool={pool}
+              onRoom={goTo}
+              onChange={onChange!}
+              ruang={rooms[at]}
+              elemen={elemen}
+              pilih={pilih}
+              onPilih={setPilih}
+              onTataBenda={setTataBenda}
+              ubahElemen={ubahElemen}
+              hue={c.hue}
+            />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {!isOwn && user && (
+      {!isOwn && user && !fill && (
         <p className="mt-2 text-right text-[12px] text-muted">
           Suka rumah ini? <Link href={`/@${user?.handle ?? DEMO_HANDLE}`} className="font-semibold text-accent">Tata rumahmu sendiri →</Link>
         </p>
       )}
 
+      {canEdit && decorating && fill && typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-x-2 bottom-2 z-[70] max-h-[46dvh] overflow-y-auto rounded-xl shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:right-4 sm:w-[560px]">
+            <Dekorasi
+              cfg={cfg}
+              pool={pool}
+              onRoom={goTo}
+              onChange={onChange!}
+              ruang={rooms[at]}
+              elemen={elemen}
+              pilih={pilih}
+              onPilih={setPilih}
+              onTataBenda={setTataBenda}
+              ubahElemen={ubahElemen}
+              hue={c.hue}
+            />
+          </div>,
+          document.body,
+        )}
       <GuestbookSheet open={guestbook} onClose={() => setGuestbook(false)} handle={handle} notes={notes} isOwn={isOwn} />
     </section>
   );

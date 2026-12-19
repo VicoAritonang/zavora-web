@@ -7,6 +7,10 @@
  *  - DO hanya bangun saat ada perubahan (masuk, keluar, status, sapa, obrol) dan menyiarkannya
  *  - kursi peserta disimpan di attachment socket, jadi tetap utuh saat DO tidur
  * Polling HTTP (POST /api/studio/room) tetap ada sebagai cadangan klien lama/jaringan ketat.
+ *
+ * Rumah (`rumah-<kode>`): Worker memverifikasi tiket bertanda tangan (?t=) lalu
+ * meneruskan identitasnya ke DO lewat header internal. DO menyimpan obrolan,
+ * timer, dan keputusan pintu di storage-nya, jadi tetap ada setelah tidur.
  */
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore modul bawaan runtime Workers
@@ -15,7 +19,8 @@ import { DurableObject } from "cloudflare:workers";
 // @ts-ignore dibuat oleh `opennextjs-cloudflare build`
 import handler from "../.open-next/worker.js";
 import { invokeJobs, type JobsLambdaEnv } from "../src/lib/aws/lambda";
-import { isRoomId, MAX_PEERS, parseBeat, respondToBeat, RoomState, samePeer, WS_PING, WS_PONG, type Peer } from "../src/lib/studio/protocol";
+import { isRoomId, isRumahRoom, MAX_PEERS, MAX_RUMAH, parseBeat, parseIdent, respondToBeat, RoomState, samePeer, WS_PING, WS_PONG, type Ident, type Peer, type RoomId, type RoomSnapshot } from "../src/lib/studio/protocol";
+import { bacaTiket, rahasiaTiket } from "../src/lib/studio/tiket";
 
 interface RoomStub {
   fetch(req: Request): Promise<Response>;
@@ -23,6 +28,8 @@ interface RoomStub {
 interface Env extends JobsLambdaEnv {
   STUDIO_ROOM: { idFromName(name: string): unknown; get(id: unknown): RoomStub };
   NEON_DB_URL?: string;
+  AUTH_SECRET?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 /** Tipe minimal API WebSocket Hibernation (tanpa @cloudflare/workers-types). */
@@ -42,9 +49,15 @@ interface DoState {
 interface Seat {
   peer?: Peer;
   lastAction?: number;
+  /** identitas dari tiket (hanya rumah), ditetapkan Worker saat socket dibuka */
+  ident?: Ident | null;
 }
 declare const WebSocketPair: new () => Record<0 | 1, unknown>;
 declare const WebSocketRequestResponsePair: new (req: string, res: string) => unknown;
+
+/** Header internal Worker -> Durable Object. Klien tidak bisa mengisinya: Worker selalu menimpanya. */
+const H_ROOM = "x-zv-room";
+const H_IDENT = "x-zv-ident";
 
 // Durable Object cache Next (tag cache & antrean revalidasi) dari OpenNext.
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -52,86 +65,127 @@ declare const WebSocketRequestResponsePair: new (req: string, res: string) => un
 export { DOQueueHandler, DOShardedTagCache } from "../.open-next/worker.js";
 
 export class StudioRoom extends DurableObject {
-  private room: RoomState;
+  private room: RoomState | null = null;
   private state: DoState;
+  private saved: RoomSnapshot | undefined;
 
   constructor(ctx: DoState, env: Env) {
     super(ctx, env);
     this.state = ctx;
-    this.room = new RoomState(() => this.socketPeers());
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(WS_PING, WS_PONG));
     void ctx.blockConcurrencyWhile(async () => {
-      const saved = await ctx.storage.get<ReturnType<RoomState["snapshot"]>>("events");
-      if (saved) this.room.restore(saved);
+      const id = await ctx.storage.get<RoomId>("room");
+      this.saved = await ctx.storage.get<RoomSnapshot>("events");
+      if (id) this.init(id);
     });
+  }
+
+  /** Satu objek = satu ruang. Nama ruang diingat di storage supaya objek yang bangun dari tidur tahu siapa dirinya. */
+  private init(id: RoomId) {
+    if (this.room) return this.room;
+    this.room = new RoomState(id, () => this.socketPeers());
+    if (this.saved) this.room.restore(this.saved);
+    return this.room;
+  }
+
+  private seat(ws: HibernatableSocket): Seat {
+    return (ws.deserializeAttachment() as Seat | null) ?? {};
   }
 
   private socketPeers(except?: HibernatableSocket): Peer[] {
     const out: Peer[] = [];
     for (const ws of this.state.getWebSockets()) {
       if (ws === except) continue;
-      const peer = (ws.deserializeAttachment() as Seat | null)?.peer;
+      const peer = this.seat(ws).peer;
       if (peer) out.push(peer);
     }
     return out;
   }
 
-  /** Kirim state terkini ke semua socket (kecuali yang sedang ditutup). */
-  private broadcast(since: number, except?: HibernatableSocket) {
-    const reply = this.room.reply(since, Date.now());
-    if (except) reply.peers = reply.peers.filter((p) => p.id !== (except.deserializeAttachment() as Seat | null)?.peer?.id);
-    const msg = JSON.stringify(reply);
+  /** Kirim state terkini ke semua socket. Di rumah jawabannya per penonton (tamu di pintu, tuan rumah). */
+  private broadcast(room: RoomState, since: number, except?: HibernatableSocket) {
+    const now = Date.now();
+    const gone = except ? this.seat(except).peer?.id : undefined;
+    const strip = (r: ReturnType<RoomState["reply"]>) => (gone ? { ...r, peers: r.peers.filter((p) => p.id !== gone), rumah: r.rumah && { ...r.rumah, pintu: r.rumah.pintu.filter((p) => p.id !== gone) } } : r);
+    const shared = room.isRumah ? null : JSON.stringify(strip(room.reply(since, now, null)));
     for (const ws of this.state.getWebSockets()) {
       if (ws === except) continue;
+      const peer = this.seat(ws).peer;
+      if (!peer && room.isRumah) continue;
       try {
-        ws.send(msg);
+        ws.send(shared ?? JSON.stringify(strip(room.reply(since, now, peer ?? null))));
       } catch {}
     }
   }
 
-  private async persist(seqBefore: number) {
-    const snap = this.room.snapshot();
-    if (snap.seq !== seqBefore) await this.state.storage.put("events", snap);
+  private async persist(room: RoomState, seqBefore: number, versionBefore: number) {
+    const snap = room.snapshot();
+    if (snap.seq !== seqBefore || (room.isRumah && room.version !== versionBefore)) await this.state.storage.put("events", snap);
   }
 
   async fetch(req: Request) {
+    const id = req.headers.get(H_ROOM);
+    if (!isRoomId(id)) return new Response(null, { status: 400 });
+    if (!this.room) await this.state.storage.put("room", id);
+    const room = this.init(id);
+    const ident = parseIdent(req.headers.get(H_IDENT));
+    if (room.isRumah && !ident) return new Response(null, { status: 401 });
     if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
-      if (this.state.getWebSockets().length + this.room.size >= MAX_PEERS) return new Response("Ruang penuh", { status: 503 });
+      if (this.state.getWebSockets().length + room.size >= (room.isRumah ? MAX_RUMAH : MAX_PEERS)) return new Response("Ruang penuh", { status: 503 });
       const pair = new WebSocketPair();
       this.state.acceptWebSocket(pair[1]);
-      (pair[1] as HibernatableSocket).serializeAttachment({} satisfies Seat);
+      (pair[1] as HibernatableSocket).serializeAttachment({ ident } satisfies Seat);
       return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
     }
-    const before = this.room.version;
-    const seqBefore = this.room.snapshot().seq;
-    const res = respondToBeat(this.room, await req.text(), Date.now());
-    if (this.room.version !== before) this.broadcast(seqBefore);
-    await this.persist(seqBefore);
+    const before = room.version;
+    const seqBefore = room.snapshot().seq;
+    const res = respondToBeat(room, await req.text(), Date.now(), ident);
+    if (room.version !== before) this.broadcast(room, seqBefore);
+    await this.persist(room, seqBefore, before);
     return res;
   }
 
   async webSocketMessage(ws: HibernatableSocket, message: string | ArrayBuffer) {
-    if (typeof message !== "string") return;
+    const room = this.room;
+    if (typeof message !== "string" || !room) return;
     const beat = parseBeat(message);
     if (!beat) return;
     if (beat.leave) {
       this.webSocketClose(ws);
       return;
     }
-    const seat = (ws.deserializeAttachment() as Seat | null) ?? {};
+    const seat = this.seat(ws);
     const now = Date.now();
-    const seqBefore = this.room.snapshot().seq;
-    const lastAction = this.room.act(beat.peer, beat, now, seat.lastAction ?? 0);
-    const changed = !samePeer(seat.peer, beat.peer);
-    ws.serializeAttachment({ peer: beat.peer, lastAction } satisfies Seat);
+    const seqBefore = room.snapshot().seq;
+    const versionBefore = room.version;
+    const peer = room.stamp(beat.peer, seat.ident ?? null);
+    if (room.isRumah && room.efektif(peer) === "ditolak") {
+      ws.send(JSON.stringify(room.reply(0, now, peer)));
+      ws.close(4003, "ditolak");
+      return;
+    }
+    const lastAction = room.act(peer, beat, now, seat.lastAction ?? 0);
+    const changed = !samePeer(seat.peer, peer);
+    ws.serializeAttachment({ ...seat, peer, lastAction } satisfies Seat);
+    // Tamu yang dikeluarkan tuan rumah: kabari lalu tutup socket-nya.
+    if (beat.tolak && room.isRumah)
+      for (const other of this.state.getWebSockets()) {
+        const p = this.seat(other).peer;
+        if (other !== ws && p?.handle === beat.tolak && room.efektif(p) === "ditolak") {
+          try {
+            other.send(JSON.stringify(room.reply(0, now, p)));
+            other.close(4003, "ditolak");
+          } catch {}
+        }
+      }
     // Pengirim selalu mendapat jawaban (kejadian sejak `since`-nya); yang lain hanya bila ada perubahan.
-    ws.send(JSON.stringify(this.room.reply(beat.since, now)));
-    if (changed || this.room.snapshot().seq !== seqBefore) this.broadcast(seqBefore);
-    await this.persist(seqBefore);
+    ws.send(JSON.stringify(room.reply(beat.since, now, peer)));
+    if (changed || room.snapshot().seq !== seqBefore || room.version !== versionBefore) this.broadcast(room, seqBefore);
+    await this.persist(room, seqBefore, versionBefore);
   }
 
   webSocketClose(ws: HibernatableSocket) {
-    this.broadcast(this.room.snapshot().seq, ws);
+    if (this.room) this.broadcast(this.room, this.room.snapshot().seq, ws);
     try {
       ws.close(1000, "bye");
     } catch {}
@@ -142,13 +196,27 @@ export class StudioRoom extends DurableObject {
   }
 }
 
+/** Teruskan ke Durable Object ruang ini dengan header internal yang ditetapkan Worker. */
+async function toRoom(req: Request, env: Env, url: URL) {
+  const room = url.searchParams.get("room");
+  if (!isRoomId(room)) return new Response(null, { status: 404 });
+  const headers = new Headers(req.headers);
+  headers.delete(H_IDENT);
+  headers.set(H_ROOM, room);
+  if (isRumahRoom(room)) {
+    const secret = rahasiaTiket({ AUTH_SECRET: env.AUTH_SECRET, GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET, NODE_ENV: "production" });
+    const ident = secret ? await bacaTiket(secret, url.searchParams.get("t"), room) : null;
+    if (!ident) return new Response(null, { status: 401 });
+    headers.set(H_IDENT, JSON.stringify(ident));
+  }
+  return env.STUDIO_ROOM.get(env.STUDIO_ROOM.idFromName(room)).fetch(new Request(req, { headers }));
+}
+
 const worker = {
   async fetch(req: Request, env: Env, ctx: unknown): Promise<Response> {
     const url = new URL(req.url);
     if ((url.pathname === "/api/studio/room" && req.method === "POST") || (url.pathname === "/api/studio/ws" && req.headers.get("upgrade")?.toLowerCase() === "websocket")) {
-      const room = url.searchParams.get("room");
-      if (!isRoomId(room)) return new Response(null, { status: 404 });
-      return env.STUDIO_ROOM.get(env.STUDIO_ROOM.idFromName(room)).fetch(req);
+      return toRoom(req, env, url);
     }
     return handler.fetch(req, env, ctx);
   },

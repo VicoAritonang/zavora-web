@@ -79,9 +79,8 @@ export function useCrystalState() {
   const total = useStudio((s) => s.total);
   const phase = useStudio((s) => s.phase);
   const status = useStudio((s) => s.status);
-  const mode = useStudio((s) => s.mode);
   const sesi = useStudio((s) => s.sesi);
-  const running = status === "jalan" || mode === "bersama";
+  const running = status === "jalan";
   const rest = phase === "istirahat" && running;
   // saat istirahat, kristal yang baru tuntas tetap tampil penuh dan berganti warna
   const progress = rest ? 1 : running || status === "jeda" ? 1 - left / total : 0;
@@ -105,7 +104,7 @@ export function KristalFokus({ className }: { className?: string }) {
   const garden = day ? Array.from({ length: Math.min(sesi, 12) }, (_, i) => crystalSeed(day, i)) : [];
 
   return (
-    <section className={cn("relative flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] p-5", className)} aria-label="Kristal Fokus">
+    <section className={cn("sh-kartu relative flex flex-col overflow-hidden p-5", className)} aria-label="Kristal Fokus">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow text-lavender">Kristal Fokus</p>

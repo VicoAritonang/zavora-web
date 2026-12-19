@@ -4,7 +4,8 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Pause, Play } from "lucide-react";
 import { Avatar } from "@/components/ui/primitives";
 import { hashString, cn } from "@/lib/utils";
-import { STUDIO_ROOMS } from "@/lib/studio/protocol";
+import { isTempatId, TEMPAT } from "@/lib/studio/protocol";
+import { timer, useBolehAtur } from "./kendali";
 import { formatLeft, phaseLabel, TimerRing, usePresenceCount, useSeats, useSlowNow, WaveFlash, type Seat } from "./parts";
 import { recentNews } from "./residents";
 import { useStudio } from "./store";
@@ -81,10 +82,10 @@ function News() {
   const room = useStudio((s) => s.room);
   const now = useSlowNow(30_000);
   const peers = useStudio((s) => s.peers.length);
-  const items = useMemo(() => (now == null ? [] : recentNews(room, now, 5)), [room, now]);
+  const items = useMemo(() => (now == null || !isTempatId(room) ? [] : recentNews(room, now, 5)), [room, now]);
   return (
     <ul className="space-y-1.5 text-[clamp(12px,1.5vh,15px)]">
-      {peers > 1 && <li className="text-[#5fd3a2]">{peers} orang tersambung langsung di ruang ini</li>}
+      {peers > 1 && <li className="text-[#5fd3a2]">{peers} orang tersambung langsung di sini</li>}
       {items.map((n) => <li key={n.id} className="truncate text-white/45">{n.text}</li>)}
     </ul>
   );
@@ -97,13 +98,13 @@ export function MonitorView() {
   const sesi = useStudio((s) => s.sesi);
   const room = useStudio((s) => s.room);
   const status = useStudio((s) => s.status);
-  const mode = useStudio((s) => s.mode);
   const phase = useStudio((s) => s.phase);
-  const { start, pause } = useStudio.getState();
+  const namaRumah = useStudio((s) => s.sesiRumah?.nama);
+  const boleh = useBolehAtur();
   const { label } = usePresenceCount(room);
   const [idle, setIdle] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
-  const roomName = STUDIO_ROOMS.find((r) => r.id === room)?.name;
+  const roomName = isTempatId(room) ? TEMPAT.find((r) => r.id === room)?.name : (namaRumah ?? "Rumah");
 
   // Layar menyala sepanjang sesi; kursor dan kontrol menghilang saat tidak dipakai.
   useEffect(() => {
@@ -143,12 +144,7 @@ export function MonitorView() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
       if (e.key.toLowerCase() === "f") void (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen());
-      if (e.code === "Space" && useStudio.getState().mode === "sendiri") {
-        e.preventDefault();
-        const s = useStudio.getState();
-        if (s.status === "jalan") s.pause();
-        else s.start();
-      }
+      if (e.code === "Space" && timer.alih()) e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -162,7 +158,7 @@ export function MonitorView() {
       {/* geser sangat pelan: mencegah bekas gambar pada layar yang menyala berjam-jam */}
       <main id="konten" className="studio-drift relative grid h-full grid-rows-[auto_minmax(0,1fr)] gap-6 p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-10 lg:p-10">
         <section className="flex min-h-0 flex-col justify-between text-center">
-          <p className="eyebrow text-lavender">{roomName} · <span className="tabular">{label}</span> kreator di sini</p>
+          <p className="eyebrow text-lavender">{roomName} · <span className="tabular">{label}</span> orang di sini</p>
           <BigTimer />
           <div>
             <p className="truncate font-display text-[clamp(1.2rem,3vh,2rem)] font-light">{task || (phase === "fokus" ? "Kerjakan satu hal." : "Regangkan bahumu.")}</p>
@@ -175,8 +171,8 @@ export function MonitorView() {
         </section>
       </main>
       <div className={cn("absolute bottom-5 right-5 flex items-center gap-2 transition-opacity duration-500", idle ? "pointer-events-none opacity-0" : "opacity-100")}>
-        {mode === "sendiri" && (
-          <button type="button" onClick={running ? pause : start} className="inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 text-[13px] font-semibold backdrop-blur hover:bg-white/15">
+        {boleh && (
+          <button type="button" onClick={running ? timer.jeda : timer.mulai} className="inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 text-[13px] font-semibold backdrop-blur hover:bg-white/15">
             {running ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />} {running ? "Jeda" : "Mulai"}
           </button>
         )}

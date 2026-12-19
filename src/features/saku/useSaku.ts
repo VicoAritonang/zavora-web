@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { cardKey, stageOf, useHydrateRekrut, useRekrut, type CardStage } from "@/features/rekrut/store";
-import { PRESETS, useStudio, type StudioMessage } from "@/features/studio/store";
-import { sharedCycle } from "@/lib/studio/protocol";
+import { fasePada, useStudio, type StudioMessage } from "@/features/studio/store";
 import { crews, findRuang, jams, ruang } from "@/lib/data/community";
 import { DEMO_HANDLE } from "@/lib/data/creators";
 import type { Crew, Jam, Ruang } from "@/lib/core/types";
@@ -117,18 +116,15 @@ export function useStudioPulse(now: number | null): Pulse | null {
     const ch = new BroadcastChannel("zavora-studio");
     ch.onmessage = (e: MessageEvent<StudioMessage>) => {
       if (e.data.type === "shared") setRemote(e.data.state);
+      else if (e.data.type === "pergi") setRemote(null);
     };
     ch.postMessage({ type: "hello" } satisfies StudioMessage);
     return () => ch.close();
   }, []);
   if (now == null) return null;
-  const localRunning = local.status === "jalan" || local.mode === "bersama";
-  const s = remote && (remote.status === "jalan" || remote.mode === "bersama") ? remote : localRunning ? local : null;
+  // Hanya bila Studio Hours sedang terbuka (di tab ini atau tab lain).
+  const s = remote?.hadir ? remote : local.hadir ? local : null;
   if (!s) return null;
-  if (s.mode === "bersama") {
-    const c = sharedCycle(now + local.serverOffset);
-    return { running: true, phase: c.phase, left: c.left, total: c.total, task: s.task, shared: true, elsewhere: s === remote };
-  }
-  const left = s.status === "jalan" && s.endsAt ? Math.max(0, Math.ceil((s.endsAt - now) / 1000)) : s.left;
-  return { running: s.status === "jalan", phase: s.phase, left, total: s.total || PRESETS[s.preset].focus, task: s.task, shared: false, elsewhere: s === remote };
+  const f = fasePada(s, now);
+  return { running: f.status === "jalan", phase: f.phase, left: f.left, total: f.total, task: s.task, shared: s.mode === "tempat", elsewhere: s === remote };
 }

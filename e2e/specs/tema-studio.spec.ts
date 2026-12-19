@@ -40,15 +40,14 @@ test.describe("OS gelap", () => {
   });
 });
 
-test("Studio Hours: timer fokus berjalan dan sesi bisa diakhiri dengan tenang", async ({ page }) => {
-  await page.goto("/studio-hours");
+test("Studio Hours: duduk di kafe mengikuti jadwalnya, lalu sesi diakhiri dengan tenang", async ({ page }) => {
+  await page.goto("/studio-hours?tempat=kafe");
   const timer = page.getByRole("timer");
-  await expect(timer).toContainText("25:00");
+  await expect(timer).toContainText(/\d\d:\d\d/);
   await page.getByLabel("Sedang mengerjakan").fill("line art bab 2");
-  await page.getByRole("button", { name: "Mulai" }).click();
-  await expect(timer).toContainText(/24:5\d/, { timeout: 5_000 });
-  await page.getByRole("button", { name: "Jeda" }).click();
-  await page.getByRole("button", { name: "Selesai" }).click();
+  const awal = await timer.textContent();
+  await expect(timer).not.toHaveText(awal ?? "", { timeout: 5_000 });
+  await page.getByRole("button", { name: "Selesai untuk hari ini" }).click();
   await expect(page.getByText("Sesi bagus.")).toBeVisible();
   await expect(page.getByText("“line art bab 2”")).toBeVisible();
 });

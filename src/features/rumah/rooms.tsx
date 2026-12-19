@@ -13,7 +13,9 @@ import type { Medal, TrophyItem } from "./achievements";
 import { FRAMES, MAX_GALERI, WALLS, type RumahConfig, type TimeOfDay } from "./config";
 import type { Presence } from "./presence";
 import type { GuestNote } from "./store";
-import { Bookshelf, box, Cat, Desk, H, LoungerFront, mix, Neon, PendantLamp, Plant, RoomShell, Rug, Shadow, StringLights, TINT, W, Window, WorkerBack } from "./parts";
+import { box, Desk, H, LoungerFront, mix, RoomShell, Shadow, TINT, W, Window, WorkerBack } from "./parts";
+import type { Elemen } from "@/features/tata/types";
+import { cahayaElemen, ElemenLayer, type TataElemen } from "./Elemen";
 
 export interface Focus {
   title: string;
@@ -42,20 +44,23 @@ export interface RoomProps {
   presence: Presence | null;
   isOwn: boolean;
   onFocus: (f: Focus) => void;
+  /** benda di semua ruangan (tingkat elemen) */
+  elemen: Elemen[];
+  /** sedang menata benda: hotspot dimatikan, benda bisa dipilih & diseret */
+  tata?: TataElemen;
 }
 
-const has = (cfg: RumahConfig, d: RumahConfig["dekor"][number]) => cfg.dekor.includes(d);
 const night = (tod: TimeOfDay) => tod === "malam" || tod === "senja";
 
 /** Kanvas 16:10. Di layar sempit tingginya mengikuti panggung dan sisi kiri-kanan terpotong. */
-function Canvas({ children, overlay, tod, glows = [] }: { children: ReactNode; overlay?: ReactNode; tod: TimeOfDay; glows?: [number, number, number][] }) {
+function Canvas({ children, overlay, tod, glows = [], editing }: { children: ReactNode; overlay?: ReactNode; tod: TimeOfDay; glows?: [number, number, number][]; editing?: boolean }) {
   const [tint, a] = TINT[tod];
   return (
     <div className="rumah-canvas absolute inset-y-0 left-1/2 isolate aspect-[16/10] h-full -translate-x-1/2 select-none">
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden>
         {children}
       </svg>
-      {overlay}
+      {editing ? <div className="pointer-events-none">{overlay}</div> : overlay}
       <div aria-hidden className="pointer-events-none absolute inset-0 transition-[background-color,opacity] duration-1000" style={{ background: tint, opacity: a, mixBlendMode: "multiply" }} />
       {night(tod) && glows.length > 0 && (
         <div
@@ -86,9 +91,8 @@ function Hotspot({ x, y, w, h, label, onClick, href, children, className }: { x:
 
 // ── Studio ─────────────────────────────────────────────────────────
 
-export function StudioRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus, latest }: RoomProps & { latest?: Karya }) {
+export function StudioRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus, latest, elemen, tata }: RoomProps & { latest?: Karya }) {
   const view = useTransform(offset, (o) => o * 70);
-  const front = useTransform(offset, (o) => o * -140);
   const first = creator.name.split(" ")[0];
   const working = isOwn ? cfg.posisi === "meja" : presence?.state === "fokus";
   const away = !isOwn && presence?.state === "keluar";
@@ -97,9 +101,10 @@ export function StudioRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus
   return (
     <Canvas
       tod={tod}
+      editing={!!tata}
       glows={[
         [380, 340, 140],
-        ...(has(cfg, "lampu-gantung") ? ([[500, 160, 220]] as [number, number, number][]) : []),
+        ...cahayaElemen(elemen, "studio"),
         ...(working ? ([[490, 305, 120]] as [number, number, number][]) : []),
       ]}
       overlay={
@@ -145,19 +150,8 @@ export function StudioRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus
       }
     >
       <RoomShell wall={cfg.dinding} floor={cfg.lantai} doors={[false, true]}>
-        {has(cfg, "lampu-tumblr") && <StringLights on={lights} />}
-        {has(cfg, "poster") && (
-          <g>
-            <rect x={540} y={112} width={96} height={128} fill="#fff" />
-            <rect x={546} y={118} width={84} height={116} fill={`hsl(${creator.hue} 70% 85%)`} />
-            <ellipse cx={598} cy={160} rx={42} ry={22} fill={`hsl(${creator.hue} 90% 72%)`} opacity={0.8} transform="rotate(-24 598 160)" />
-            <ellipse cx={580} cy={190} rx={36} ry={18} fill={`hsl(${(creator.hue + 30) % 360} 85% 70%)`} opacity={0.6} transform="rotate(-24 580 190)" />
-          </g>
-        )}
-        {has(cfg, "neon") && <Neon x={350} y={160} text={cfg.motto} hue={creator.hue} />}
         <Window x={680} y={126} w={150} h={180} view={cfg.jendela} tod={tod} trim={WALLS[cfg.dinding].trim} curtain={creator.hue} par={view} />
-        {has(cfg, "rak-buku") && <Bookshelf x={150} y={212} hue={creator.hue} />}
-        {has(cfg, "karpet") && <Rug cx={490} cy={545} hue={creator.hue} />}
+        <ElemenLayer items={elemen} ruang="studio" lapis="belakang" nyala={lights} motto={cfg.motto} tata={tata} />
         <Desk kind={cfg.meja} on={working} hue={creator.hue} tod={tod} />
         {working ? (
           <WorkerBack p={cfg.penghuni} x={440} y={388} working />
@@ -173,9 +167,7 @@ export function StudioRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus
             {!away && <path d="M394 430 q30 -10 60 4 q10 6 30 -2 v16 q-40 10 -90 0 Z" fill={`hsl(${creator.hue} 45% 60%)`} />}
           </g>
         )}
-        {has(cfg, "kucing") && <Cat x={760} y={560} s={0.9} flip />}
-        {has(cfg, "lampu-gantung") && <PendantLamp x={500} on={lights} />}
-        {has(cfg, "tanaman") && <Plant x={930} y={610} s={1.05} par={front} />}
+        <ElemenLayer items={elemen} ruang="studio" lapis="depan" nyala={lights} motto={cfg.motto} tata={tata} />
       </RoomShell>
     </Canvas>
   );
@@ -193,15 +185,15 @@ const SLOTS: [number, number, number, number][] = [
   [654, 350, 120, 80],
 ];
 
-export function GaleriRoom({ cfg, tod, offset, creator, isOwn, onFocus, items }: RoomProps & { items: GalleryItem[] }) {
-  const front = useTransform(offset, (o) => o * -160);
+export function GaleriRoom({ cfg, tod, creator, isOwn, onFocus, items, elemen, tata }: RoomProps & { items: GalleryItem[] }) {
   const frame = FRAMES[cfg.bingkai];
   const slots = SLOTS.slice(0, MAX_GALERI);
   const first = creator.name.split(" ")[0];
   return (
     <Canvas
       tod={tod}
-      glows={slots.map(([x, y, w, h]) => [x + w / 2, y + h / 2, w * 0.9])}
+      editing={!!tata}
+      glows={[...slots.map(([x, y, w, h]) => [x + w / 2, y + h / 2, w * 0.9] as [number, number, number]), ...cahayaElemen(elemen, "galeri")]}
       overlay={
         <>
           {slots.map(([x, y, w, h], i) => {
@@ -250,14 +242,13 @@ export function GaleriRoom({ cfg, tod, offset, creator, isOwn, onFocus, items }:
             {night(tod) && <path d={`M${x + w / 2 - 14} 98 L${x - 10} 330 H${x + w + 10} L${x + w / 2 + 14} 98 Z`} fill="#fff3c4" opacity={0.12} />}
           </g>
         ))}
-        {has(cfg, "karpet") && <Rug cx={500} cy={560} hue={creator.hue} />}
+        <ElemenLayer items={elemen} ruang="galeri" lapis="belakang" nyala={night(tod)} motto={cfg.motto} tata={tata} />
         {/* bangku pengunjung */}
         <Shadow cx={500} cy={548} rx={150} o={0.18} />
         <rect x={360} y={492} width={280} height={22} rx={6} fill="#7a5332" />
         <rect x={376} y={514} width={12} height={34} fill="#5c3d24" />
         <rect x={612} y={514} width={12} height={34} fill="#5c3d24" />
-        {has(cfg, "kucing") && <Cat x={560} y={492} s={0.6} />}
-        {has(cfg, "tanaman") && <Plant x={70} y={612} s={1.1} par={front} />}
+        <ElemenLayer items={elemen} ruang="galeri" lapis="depan" nyala={night(tod)} motto={cfg.motto} tata={tata} />
       </RoomShell>
     </Canvas>
   );
@@ -267,18 +258,15 @@ export function GaleriRoom({ cfg, tod, offset, creator, isOwn, onFocus, items }:
 
 const MEDAL_METAL: Record<string, [string, string]> = { emas: ["#ffe58a", "#c1872a"], perak: ["#f2f5fa", "#8f99ad"], perunggu: ["#ffc79a", "#a65d2b"], kosong: ["#d6d2cc", "#a9a49c"] };
 
-export function PrestasiRoom({ cfg, tod, offset, creator, onFocus, trophies, medals }: RoomProps & { trophies: TrophyItem[]; medals: Medal[] }) {
-  const front = useTransform(offset, (o) => o * -150);
+export function PrestasiRoom({ cfg, tod, creator, onFocus, trophies, medals, elemen, tata }: RoomProps & { trophies: TrophyItem[]; medals: Medal[] }) {
   const shown = trophies.slice(0, 5);
   const won = trophies.filter((t) => !t.locked).length;
   const earned = medals.filter((m) => m.tier).length;
   return (
     <Canvas
       tod={tod}
-      glows={[
-        [500, 300, 300],
-        [500, 120, 200],
-      ]}
+      editing={!!tata}
+      glows={[[500, 300, 300], [500, 120, 200], ...cahayaElemen(elemen, "piala")]}
       overlay={
         <>
           <div className="pointer-events-none absolute flex items-center justify-center rounded-[0.4cqw] bg-[#2b2430] text-[max(8px,1.05cqw)] font-semibold tracking-[0.16em] text-[#f3e6c8] uppercase" style={box(360, 76, 280, 24)}>
@@ -341,9 +329,8 @@ export function PrestasiRoom({ cfg, tod, offset, creator, onFocus, trophies, med
         <path d="M200 244 L260 386 H290 L230 244 Z M560 244 L620 386 H636 L576 244 Z" fill="#fff" opacity={0.14} />
         {/* paku medali */}
         <rect x={168} y={100} width={664} height={6} rx={3} fill="#6e4b2e" />
-        {has(cfg, "lampu-tumblr") && <StringLights on={night(tod)} />}
-        {has(cfg, "tanaman") && <Plant x={70} y={612} s={1} par={front} />}
-        {has(cfg, "kucing") && <Cat x={820} y={575} s={0.85} flip />}
+        <ElemenLayer items={elemen} ruang="piala" lapis="belakang" nyala={night(tod)} motto={cfg.motto} tata={tata} />
+        <ElemenLayer items={elemen} ruang="piala" lapis="depan" nyala={night(tod)} motto={cfg.motto} tata={tata} />
       </RoomShell>
     </Canvas>
   );
@@ -361,8 +348,7 @@ const NOTE_SLOTS: [number, number, number][] = [
   [350, 224, 4],
 ];
 
-export function TamuRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus, notes, links, myCrews, onWrite }: RoomProps & { notes: GuestNote[]; links: [SocialPlatform, string][]; myCrews: Crew[]; onWrite: () => void }) {
-  const front = useTransform(offset, (o) => o * -150);
+export function TamuRoom({ cfg, tod, creator, presence, isOwn, onFocus, notes, links, myCrews, onWrite, elemen, tata }: RoomProps & { notes: GuestNote[]; links: [SocialPlatform, string][]; myCrews: Crew[]; onWrite: () => void }) {
   const first = creator.name.split(" ")[0];
   const lounging = isOwn ? cfg.posisi === "sofa" : presence?.state === "santai";
   const link = (p: SocialPlatform) => links.find(([q]) => q === p)?.[1];
@@ -375,10 +361,8 @@ export function TamuRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus, 
   return (
     <Canvas
       tod={tod}
-      glows={[
-        [740, 320, 160],
-        [420, 420, 220],
-      ]}
+      editing={!!tata}
+      glows={[[740, 320, 160], [420, 420, 220], ...cahayaElemen(elemen, "tamu")]}
       overlay={
         <>
           {NOTE_SLOTS.map(([x, y, rot], i) => {
@@ -479,8 +463,7 @@ export function TamuRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus, 
         <rect x={596} y={420} width={50} height={86} rx={20} fill={`hsl(${(creator.hue + 180) % 360} 30% 42%)`} />
         <rect x={290} y={410} width={70} height={46} rx={14} fill={`hsl(${creator.hue} 55% 70%)`} transform="rotate(-8 325 433)" />
         {lounging && <LoungerFront p={cfg.penghuni} x={420} y={404} />}
-        {has(cfg, "kucing") && <Cat x={548} y={448} s={0.7} flip={lounging} />}
-        {has(cfg, "karpet") && <ellipse cx={490} cy={560} rx={200} ry={34} fill={`hsl(${creator.hue} 40% 62%)`} opacity={0.85} />}
+        <ElemenLayer items={elemen} ruang="tamu" lapis="belakang" nyala={night(tod)} motto={cfg.motto} tata={tata} />
         {/* meja kopi */}
         <Shadow cx={490} cy={566} rx={130} o={0.18} />
         <rect x={370} y={520} width={240} height={16} rx={5} fill="#9b7350" />
@@ -488,9 +471,7 @@ export function TamuRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus, 
         <rect x={584} y={536} width={10} height={30} fill="#5c3d24" />
         <rect x={420} y={506} width={40} height={14} rx={2} fill={`hsl(${(creator.hue + 90) % 360} 40% 55%)`} />
         <rect x={538} y={510} width={30} height={10} rx={3} fill="#1e1b26" />
-        {has(cfg, "lampu-gantung") && <PendantLamp x={430} on={night(tod)} />}
-        {has(cfg, "lampu-tumblr") && <StringLights on={night(tod)} />}
-        {has(cfg, "tanaman") && <Plant x={930} y={612} s={1} par={front} />}
+        <ElemenLayer items={elemen} ruang="tamu" lapis="depan" nyala={night(tod)} motto={cfg.motto} tata={tata} />
       </RoomShell>
     </Canvas>
   );

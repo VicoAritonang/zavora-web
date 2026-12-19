@@ -1,15 +1,19 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Check, Copy, FlipHorizontal2, Layers, Lock, MousePointer2, RotateCcw, Trash2 } from "lucide-react";
 import { KaryaArt } from "@/components/art/KaryaArt";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
+import type { Elemen, RuangId, RumahDoc } from "@/features/tata/types";
+import { barangById, KELANGKAAN } from "@/features/toko/katalog";
+import { useToko } from "@/features/toko/store";
+import { BENDA, bendaById, isTokoBenda } from "./benda";
 import {
   ACCESSORIES,
-  DECOR,
   DESK_LABEL,
   FLOORS,
   FRAMES,
@@ -22,7 +26,6 @@ import {
   VIEWS,
   WALLS,
   type Accessory,
-  type DecorId,
   type DeskKind,
   type FloorId,
   type FrameId,
@@ -33,11 +36,11 @@ import {
   type WallId,
 } from "./config";
 import type { GalleryItem } from "./rooms";
-import { useRumah } from "./store";
 
-type Tab = "ruangan" | "perabot" | "galeri" | "penghuni" | "tata";
+type Tab = "benda" | "ruangan" | "galeri" | "penghuni" | "tata";
 
 const HAIR_COLORS = ["#1e1a1a", "#3b2a20", "#7a4b2a", "#c58b4a", "#8a8a96", "#6b35ff", "#e0567a"];
+const HUE_TRACK = "linear-gradient(90deg, hsl(0 55% 56%), hsl(60 55% 56%), hsl(120 55% 56%), hsl(180 55% 56%), hsl(240 55% 56%), hsl(300 55% 56%), hsl(359 55% 56%))";
 
 function Group({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
@@ -49,9 +52,9 @@ function Group({ label, children, hint }: { label: string; children: ReactNode; 
   );
 }
 
-function Opt({ on, onClick, children, label, className }: { on: boolean; onClick: () => void; children: ReactNode; label?: string; className?: string }) {
+function Opt({ on, onClick, children, label, className, disabled }: { on: boolean; onClick: () => void; children: ReactNode; label?: string; className?: string; disabled?: boolean }) {
   return (
-    <button type="button" aria-pressed={on} aria-label={label} title={label} onClick={onClick} className={cn("relative inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors", on ? "border-accent bg-tint text-accent-soft-fg" : "border-line bg-surface hover:border-line-strong", className)}>
+    <button type="button" aria-pressed={on} aria-label={label} title={label} disabled={disabled} onClick={onClick} className={cn("relative inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors disabled:opacity-40", on ? "border-accent bg-tint text-accent-soft-fg" : "border-line bg-surface hover:border-line-strong", className)}>
       {children}
     </button>
   );
@@ -65,15 +68,160 @@ function Swatch({ on, onClick, color, label }: { on: boolean; onClick: () => voi
   );
 }
 
-/** Panel dekorasi di bawah panggung: setiap perubahan langsung terlihat di ruangan. */
-export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: GalleryItem[]; onRoom: (r: RoomId) => void }) {
-  const [tab, setTab] = useState<Tab>("ruangan");
-  const set = useRumah((s) => s.set);
-  const reset = useRumah((s) => s.reset);
+function Slider({ label, value, min, max, step, onChange, track }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; track?: string }) {
+  return (
+    <label className="block">
+      <span className="flex justify-between text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">
+        {label} <span className="tabular normal-case tracking-normal text-muted">{step < 1 ? `${Math.round(value * 100)}%` : value}</span>
+      </span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-full bg-sunken accent-[var(--accent)]" style={track ? { background: track } : undefined} />
+    </label>
+  );
+}
+
+/** Ikon kecil benda untuk kisi katalog. */
+function Ikon({ id, hue }: { id: string; hue: number }) {
+  const def = bendaById(id);
+  if (!def) return null;
+  const [w, h] = def.box;
+  const pad = 12;
+  const size = Math.max(w, h) + pad * 2;
+  return (
+    <svg viewBox={`${-size / 2} ${-h - pad - (size - h - pad * 2) / 2} ${size} ${size}`} className="h-12 w-12" aria-hidden>
+      {def.gambar({ hue, varian: 0, teks: "", nyala: true })}
+    </svg>
+  );
+}
+
+let seq = 0;
+const newId = () => `e${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+function BendaPanel({ ruang, elemen, pilih, onPilih, ubahElemen, hue }: { ruang: RoomId; elemen: Elemen[]; pilih: string | null; onPilih: (id: string | null) => void; ubahElemen: (fn: (l: Elemen[]) => Elemen[]) => void; hue: number }) {
+  const punya = useToko((s) => s.punya);
+  const muat = useToko((s) => s.muat);
+  const siap = useToko((s) => s.siap);
   const toast = useUI((s) => s.toast);
+  useEffect(() => {
+    if (!siap) void muat();
+  }, [siap, muat]);
+  const sel = elemen.find((e) => e.id === pilih && e.ruang === ruang);
+  const def = sel ? bendaById(sel.benda) : undefined;
+  const set = (patch: Partial<Elemen>) => sel && ubahElemen((l) => l.map((e) => (e.id === sel.id ? { ...e, ...patch } : e)));
+  const di = elemen.filter((e) => e.ruang === ruang);
+
+  const tambah = (id: string) => {
+    if (di.length >= 24) return toast({ title: "Ruangan ini sudah penuh", body: "Maksimal 24 benda per ruangan." });
+    const d = bendaById(id)!;
+    const e: Elemen = { id: newId(), ruang: ruang as RuangId, benda: id, x: 500, y: d.kelompok === "dinding" ? 300 : d.id === "lampu-gantung" || d.id === "benda-bola-disko" ? 140 : d.id === "untaian" ? 130 : 560, s: 1, flip: false, hue, varian: 0, lapis: d.lapis, ...(d.teks ? { teks: "" } : {}) };
+    ubahElemen((l) => [...l, e]);
+    onPilih(e.id);
+  };
+
+  return (
+    <div className="grid gap-5 sm:col-span-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div>
+        <p className="flex items-center gap-1.5 text-[12px] text-muted"><MousePointer2 className="h-3.5 w-3.5" /> Seret benda di ruangan untuk memindahkannya. Klik untuk mengatur.</p>
+        {(["perabot", "tanaman", "lampu", "dinding", "hewan", "langka"] as const).map((k) => (
+          <div key={k} className="mt-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{k === "langka" ? "Langka (dari Toko)" : k}</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {BENDA.filter((b) => b.kelompok === k).map((b) => {
+                const toko = isTokoBenda(b.id);
+                const owned = !toko || punya(b.id);
+                const barang = barangById(b.id);
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => (owned ? tambah(b.id) : undefined)}
+                    title={owned ? `Tambah ${b.label}` : `${b.label}: dapatkan di Toko`}
+                    aria-label={owned ? `Tambah ${b.label}` : `${b.label} terkunci`}
+                    className={cn("relative flex w-[76px] flex-col items-center rounded-lg border p-1.5 text-[11px] font-medium transition-colors", owned ? "border-line bg-surface hover:border-accent" : "border-dashed border-line opacity-60")}
+                    style={barang ? { boxShadow: `inset 0 -16px 24px -18px ${KELANGKAAN[barang.kelangkaan].warna}` } : undefined}
+                  >
+                    <Ikon id={b.id} hue={barang?.hue ?? hue} />
+                    <span className="line-clamp-1">{b.label}</span>
+                    {!owned && <Lock className="absolute right-1 top-1 h-3 w-3 text-faint" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        <Link href="/toko" className="mt-3 inline-block text-[12px] font-semibold text-accent hover:underline">Lihat benda langka di Toko →</Link>
+      </div>
+      <div className="rounded-lg border border-line bg-bg p-4">
+        {sel && def ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Ikon id={sel.benda} hue={sel.hue} />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{def.label}</p>
+                <p className="text-[12px] text-muted">x {Math.round(sel.x)} · y {Math.round(sel.y)}</p>
+              </div>
+            </div>
+            <Slider label="Ukuran" value={sel.s} min={0.3} max={2.5} step={0.05} onChange={(s) => set({ s })} />
+            {def.warna && <Slider label="Warna" value={sel.hue} min={0} max={360} step={1} onChange={(hue) => set({ hue })} track={HUE_TRACK} />}
+            {def.varian && (
+              <Group label="Varian">
+                {def.varian.map((v, i) => <Opt key={v} on={sel.varian === i} onClick={() => set({ varian: i })}>{v}</Opt>)}
+              </Group>
+            )}
+            {def.teks && (
+              <label className="block">
+                <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">Tulisan</span>
+                <input value={sel.teks ?? ""} maxLength={22} onChange={(e) => set({ teks: e.target.value })} placeholder="mis. buka komisi" className="mt-1.5 h-10 w-full rounded-sm border border-line bg-surface px-3 text-[14px] outline-none focus:border-accent" />
+              </label>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              <Opt on={sel.flip} onClick={() => set({ flip: !sel.flip })}><FlipHorizontal2 className="h-3.5 w-3.5" /> Balik</Opt>
+              <Opt on={sel.lapis === "depan"} onClick={() => set({ lapis: sel.lapis === "depan" ? "belakang" : "depan" })}><Layers className="h-3.5 w-3.5" /> {sel.lapis === "depan" ? "Di depan perabot" : "Di belakang perabot"}</Opt>
+              <Opt on={false} onClick={() => { const e = { ...sel, id: newId(), x: sel.x + 40 }; ubahElemen((l) => [...l, e]); onPilih(e.id); }}><Copy className="h-3.5 w-3.5" /> Gandakan</Opt>
+              <Opt on={false} onClick={() => { ubahElemen((l) => l.filter((e) => e.id !== sel.id)); onPilih(null); }} className="text-danger"><Trash2 className="h-3.5 w-3.5" /> Hapus</Opt>
+            </div>
+          </div>
+        ) : (
+          <p className="text-[13px] text-muted">Pilih benda di ruangan, atau tambahkan dari katalog. Setiap benda bisa diperbesar, diwarnai, dibalik, dan dipindah ke depan atau belakang perabot.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Panel dekorasi di bawah panggung: setiap perubahan langsung terlihat di ruangan dan tersimpan otomatis. */
+export function Dekorasi({
+  cfg,
+  pool,
+  onRoom,
+  onChange,
+  ruang,
+  elemen,
+  pilih,
+  onPilih,
+  onTataBenda,
+  ubahElemen,
+  hue,
+}: {
+  cfg: RumahConfig;
+  pool: GalleryItem[];
+  onRoom: (r: RoomId) => void;
+  onChange: (patch: RumahDoc | null) => void;
+  ruang: RoomId;
+  elemen: Elemen[];
+  pilih: string | null;
+  onPilih: (id: string | null) => void;
+  onTataBenda: (on: boolean) => void;
+  ubahElemen: (fn: (l: Elemen[]) => Elemen[]) => void;
+  hue: number;
+}) {
+  const [tab, setTab] = useState<Tab>("benda");
+  const toast = useUI((s) => s.toast);
+  const set = (patch: RumahDoc) => onChange(patch);
   const p = cfg.penghuni;
   const setP = (patch: Partial<RumahConfig["penghuni"]>) => set({ penghuni: { ...p, ...patch } });
-  const toggleDecor = (d: DecorId) => set({ dekor: cfg.dekor.includes(d) ? cfg.dekor.filter((x) => x !== d) : [...cfg.dekor, d] });
+  useEffect(() => {
+    onTataBenda(tab === "benda");
+  }, [tab, onTataBenda]);
   const toggleArt = (id: string) => {
     if (cfg.galeri.includes(id)) set({ galeri: cfg.galeri.filter((x) => x !== id) });
     else if (cfg.galeri.length < MAX_GALERI) set({ galeri: [...cfg.galeri, id] });
@@ -90,7 +238,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
   const toggleRoom = (id: RoomId) => set({ ruangan: cfg.ruangan.includes(id) ? cfg.ruangan.filter((x) => x !== id) : [...cfg.ruangan, id] });
 
   return (
-    <div className="mt-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
+    <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-ink sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           size="sm"
@@ -99,11 +247,11 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
           onChange={(t) => {
             setTab(t);
             if (t === "galeri") onRoom("galeri");
-            if (t === "penghuni" || t === "perabot") onRoom("studio");
+            if (t === "penghuni") onRoom("studio");
           }}
           options={[
+            { value: "benda", label: "Benda" },
             { value: "ruangan", label: "Ruangan" },
-            { value: "perabot", label: "Perabot" },
             { value: "galeri", label: "Galeri" },
             { value: "penghuni", label: "Penghuni" },
             { value: "tata", label: "Tata ruang" },
@@ -115,7 +263,8 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
           variant="ghost"
           icon={<RotateCcw className="h-4 w-4" />}
           onClick={() => {
-            reset();
+            onChange(null);
+            onPilih(null);
             toast({ title: "Rumah kembali ke tatanan bawaan" });
           }}
         >
@@ -124,6 +273,8 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
       </div>
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        {tab === "benda" && <BendaPanel ruang={ruang} elemen={elemen} pilih={pilih} onPilih={onPilih} ubahElemen={ubahElemen} hue={hue} />}
+
         {tab === "ruangan" && (
           <>
             <Group label="Cat dinding">
@@ -143,26 +294,12 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
             <Group label="Cahaya" hint="Ikuti jam: rumah berganti pagi, senja, dan malam sesuai jam pengunjung.">
               {(Object.keys(LIGHTS) as LightId[]).map((l) => <Opt key={l} on={cfg.cahaya === l} onClick={() => set({ cahaya: l })}>{LIGHTS[l]}</Opt>)}
             </Group>
-          </>
-        )}
-
-        {tab === "perabot" && (
-          <>
             <Group label="Meja kerja">
               {(Object.keys(DESK_LABEL) as DeskKind[]).map((d) => <Opt key={d} on={cfg.meja === d} onClick={() => set({ meja: d })}>{DESK_LABEL[d]}</Opt>)}
             </Group>
-            <Group label="Hiasan">
-              {(Object.keys(DECOR) as DecorId[]).map((d) => (
-                <Opt key={d} on={cfg.dekor.includes(d)} onClick={() => toggleDecor(d)}>
-                  {cfg.dekor.includes(d) && <Check className="h-3.5 w-3.5" />}
-                  {DECOR[d]}
-                </Opt>
-              ))}
-            </Group>
-            <label className="block sm:col-span-2">
-              <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">Tulisan papan neon</span>
+            <label className="block">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">Tulisan bawaan papan neon</span>
               <input value={cfg.motto} maxLength={22} onChange={(e) => set({ motto: e.target.value })} placeholder="mis. buka komisi" className="mt-2 h-11 w-full max-w-sm rounded-sm border border-line bg-bg px-3 text-[14px] outline-none focus:border-accent" />
-              {!cfg.dekor.includes("neon") && <span className="mt-1 block text-[12px] text-muted">Nyalakan hiasan Papan neon supaya tulisannya terlihat.</span>}
             </label>
           </>
         )}
@@ -217,10 +354,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
             <Group label="Warna rambut">
               {HAIR_COLORS.map((c) => <Swatch key={c} on={p.warnaRambut === c} onClick={() => setP({ warnaRambut: c })} color={c} label={`Rambut ${c}`} />)}
             </Group>
-            <label className="block">
-              <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-faint">Warna baju</span>
-              <input type="range" min={0} max={359} value={p.baju} onChange={(e) => setP({ baju: Number(e.target.value) })} aria-label="Warna baju" className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full" style={{ background: "linear-gradient(90deg, hsl(0 55% 56%), hsl(60 55% 56%), hsl(120 55% 56%), hsl(180 55% 56%), hsl(240 55% 56%), hsl(300 55% 56%), hsl(359 55% 56%))" }} />
-            </label>
+            <Slider label="Warna baju" value={p.baju} min={0} max={359} step={1} onChange={(baju) => setP({ baju })} track={HUE_TRACK} />
             <Group label="Aksesori">
               {(Object.keys(ACCESSORIES) as Accessory[]).map((a) => <Opt key={a} on={p.aksesori === a} onClick={() => setP({ aksesori: a })}>{ACCESSORIES[a]}</Opt>)}
             </Group>
@@ -259,7 +393,7 @@ export function Dekorasi({ cfg, pool, onRoom }: { cfg: RumahConfig; pool: Galler
           </div>
         )}
       </div>
-      <p className="mt-5 text-[11px] text-faint">Tersimpan otomatis di perangkat ini. Di produksi, rumahmu tersimpan di akun dan terlihat sama oleh semua pengunjung.</p>
+      <p className="mt-5 text-[11px] text-faint">Tersimpan otomatis dan terlihat sama oleh semua pengunjung rumahmu.</p>
     </div>
   );
 }
