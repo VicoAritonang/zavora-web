@@ -1,5 +1,6 @@
 "use client";
 
+import { TurTombol } from "@/components/tur/TurTombol";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
@@ -135,11 +136,14 @@ export function JelajahView() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Eyebrow>Jelajah</Eyebrow>
+          <div className="flex items-center gap-3">
+            <Eyebrow>Jelajah</Eyebrow>
+            <TurTombol id="jelajah" />
+          </div>
           <h1 className="mt-3 heading-1">Karya kreator Indonesia</h1>
           <p className="mt-1 text-[14px] text-muted">Bisa dibuka penuh tanpa login. Lagu bisa diputar, game bisa dimainkan.</p>
         </div>
-        <Link href="/galaksi" className="inline-flex h-10 items-center gap-2 rounded-full bg-night px-4 text-sm font-semibold text-paper">
+        <Link href="/galaksi" data-tur="ke-galaksi" className="inline-flex h-10 items-center gap-2 rounded-full bg-night px-4 text-sm font-semibold text-paper">
           <Orbit className="h-4 w-4 text-lavender" /> Jelajah Galaksi
         </Link>
       </div>
@@ -149,18 +153,19 @@ export function JelajahView() {
           e.preventDefault();
           set({ q: query || null });
         }}
+        data-tur="cari"
         className="mt-6 flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-4 focus-within:border-accent"
       >
         <Search className="h-4 w-4 text-faint" />
         <label htmlFor="cari" className="sr-only">Cari karya</label>
         <input id="cari" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul, kota, tag… atau kalimat: “sore hujan di Bandung”" className="h-9 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
         {query && <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); set({ q: null }); }} className="text-faint hover:text-ink"><X className="h-4 w-4" /></button>}
-        <button type="button" onClick={() => setShowMood((s) => !s)} aria-pressed={showMood} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold", showMood ? "bg-tint text-accent-soft-fg" : "text-muted hover:bg-sunken")}>
+        <button type="button" data-tur="mood" onClick={() => setShowMood((s) => !s)} aria-pressed={showMood} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold", showMood ? "bg-tint text-accent-soft-fg" : "text-muted hover:bg-sunken")}>
           <SlidersHorizontal className="h-4 w-4" /> Mood Pad
         </button>
       </form>
 
-      <div data-jev="filter-bar" className="mt-4 space-y-2.5">
+      <div data-jev="filter-bar" data-tur="saring" className="mt-4 space-y-2.5">
         <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           {FORMATS.map((f) => <Chip key={f} as="button" active={formats.includes(f)} onClick={() => toggleList("format", formats, f)} className="shrink-0">{FORMAT_LABEL[f]}</Chip>)}
         </div>
@@ -187,7 +192,7 @@ export function JelajahView() {
           ))}
         </AnimatePresence>
         <span className="tabular text-[13px] text-muted">{results.length} karya{mood && ` · disusun untuk rasa ${moodName(mood.x, mood.y)}`}</span>
-        <div className="ml-auto flex gap-1 overflow-x-auto no-scrollbar">
+        <div data-tur="susunan" className="ml-auto flex gap-1 overflow-x-auto no-scrollbar">
           {(Object.keys(LAYOUT_LABEL) as Layout[]).map((l) => (
             <button key={l} type="button" onClick={() => set({ layout: l === "aliran" ? null : l })} aria-pressed={layout === l} className={cn("h-8 shrink-0 rounded-full px-3 text-[12px] font-semibold", layout === l ? "bg-ink text-bg" : "text-muted hover:bg-sunken")}>
               {LAYOUT_LABEL[l]}
@@ -204,7 +209,7 @@ export function JelajahView() {
             <RasaLive list={results} />
           </div>
         )}
-        <div className="min-w-0">
+        <div data-tur="hasil" className="min-w-0">
           {extra.length > 0 && (
             <ul aria-label="Karya baru yang cocok" className="mb-6 flex flex-wrap gap-2">
               {extra.map((h) => (
@@ -260,7 +265,7 @@ function RasaLive({ list }: { list: Karya[] }) {
         Bentuk rasa
         {script && (
           <button type="button" onClick={() => setHelp(true)} className="inline-flex items-center gap-1 normal-case tracking-normal text-accent hover:underline">
-            <HelpCircle className="h-3.5 w-3.5" /> Cara kerja
+            <HelpCircle className="h-3.5 w-3.5" /> Apa ini?
           </button>
         )}
       </p>
@@ -275,7 +280,7 @@ function RasaLive({ list }: { list: Karya[] }) {
         createPortal(
           <Sheet open={help} onClose={close} label="Cara kerja Spektrum Rasa" className="sm:!max-w-lg">
             <div className="p-6 pt-12">
-              <Penjelas script={script} />
+              <Penjelas script={script} eyebrow="Membaca bentuk rasa" />
             </div>
           </Sheet>,
           document.body,

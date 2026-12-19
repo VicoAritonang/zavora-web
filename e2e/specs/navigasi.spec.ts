@@ -108,3 +108,26 @@ test.describe("mobile @mobile", () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe("tur halaman (tombol ?)", () => {
+  test("menyorot fitur aslinya satu per satu, panah/Esc berfungsi, tanpa video penjelas", async ({ page }) => {
+    await page.goto("/jam");
+    await expect(page.getByText("dalam 30 detik")).toHaveCount(0);
+    await page.getByRole("button", { name: "Tur: Trends" }).click();
+    const kartu = page.getByRole("dialog", { name: "Satu tema tiap bulan" });
+    await expect(kartu).toBeVisible();
+    await expect(kartu).toContainText("1/7");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("dialog", { name: "Suasana trend" })).toBeVisible();
+    await page.getByRole("button", { name: "Kembali" }).click();
+    await expect(page.getByRole("dialog", { name: "Satu tema tiap bulan" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: /Satu tema/ })).toHaveCount(0);
+  });
+
+  test("langkah yang fiturnya tidak ada dilewati (pengunjung profil tidak punya alat tata)", async ({ page }) => {
+    await page.goto("/@raka");
+    await page.getByRole("button", { name: "Tur: Profil" }).click();
+    await expect(page.getByRole("dialog", { name: "Tiru tata letak" })).toBeVisible();
+  });
+});

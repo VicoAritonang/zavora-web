@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Home, Users } from "lucide-react";
-import { Penjelas } from "@/components/poligon/Penjelas";
+import { TurTombol } from "@/components/tur/TurTombol";
 import { pathOf, resample } from "@/components/poligon/geometry";
 import { isTempatId, jadwalTempat, TEMPAT, type TempatId } from "@/lib/studio/protocol";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,6 @@ import { Adegan } from "./adegan/Adegan";
 import { Air, Kopi, Kutipan, Peregangan, RakBaca, TargetHariIni } from "./alat";
 import { DaftarSesi } from "./DaftarSesi";
 import { KristalFokus } from "./Kristal";
-import { studioScript } from "./penjelas";
 import { formatLeft, usePresenceCount, useSlowNow } from "./parts";
 import { recentNews } from "./residents";
 import { tempatTersimpan, useStudio } from "./store";
@@ -45,7 +44,7 @@ function PilihTempat() {
   const now = useSlowNow(5_000);
   const offset = useStudio((s) => s.serverOffset);
   return (
-    <div className="no-scrollbar -mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Pilih tempat">
+    <div data-tur="pilih-tempat" className="no-scrollbar -mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Pilih tempat">
       {TEMPAT.map((t) => {
         const on = mode === "tempat" && tempat === t.id;
         const s = SUASANA[t.id];
@@ -157,7 +156,8 @@ function Salam() {
   const s = useSuasana();
   return (
     <div className="max-w-3xl">
-      <h1 className="font-display text-[clamp(2.6rem,7vw,5rem)] italic leading-[0.92] tracking-[-0.03em]" aria-label={s.nama}>
+      <p className="eyebrow text-white/50">Studio Hours · tempat umum</p>
+      <h1 className="mt-2 font-display text-[clamp(2.6rem,7vw,5rem)] italic leading-[0.92] tracking-[-0.03em]" aria-label={s.nama}>
         {Array.from(s.nama).map((ch, n) => (
           <motion.span key={`${s.id}-${n}`} aria-hidden className="inline-block" style={{ color: n % 3 === 1 ? s.accent : undefined }} initial={{ opacity: 0, y: 34, rotate: -8, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, rotate: 0, filter: "blur(0px)" }} transition={{ delay: 0.35 + n * 0.04, type: "spring", stiffness: 170, damping: 15 }}>
             {ch === " " ? "\u00a0" : ch}
@@ -185,18 +185,28 @@ function TempatUmum({ tools }: { tools: Tools }) {
       </div>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* HP: timer → denah & alat → daftar sesi. Desktop: denah di kiri, timer dan daftar sesi di kanan. */}
-        <div className="lg:col-start-2 lg:row-start-1">
+        <div data-tur="waktu" className="lg:col-start-2 lg:row-start-1">
           <KartuWaktu tools={tools} i={1} />
         </div>
         <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <Adegan room={room} />
-          <JadwalTempat tempat={tempat} />
-          <KabarTempat tempat={tempat} i={2} />
+          <div data-tur="adegan">
+            <Adegan room={room} />
+          </div>
+          <div data-tur="jadwal">
+            <JadwalTempat tempat={tempat} />
+          </div>
+          <div data-tur="kabar">
+            <KabarTempat tempat={tempat} i={2} />
+          </div>
           <AlatTempat tempat={tempat} />
         </div>
         <div className="space-y-4 lg:col-start-2 lg:row-start-2">
-          <DaftarSesi />
-          <KristalFokus />
+          <div data-tur="daftar-sesi">
+            <DaftarSesi />
+          </div>
+          <div data-tur="kristal">
+            <KristalFokus />
+          </div>
         </div>
       </div>
     </>
@@ -205,7 +215,7 @@ function TempatUmum({ tools }: { tools: Tools }) {
 
 function SegmenSwitch({ segmen, onChange }: { segmen: Segmen; onChange: (s: Segmen) => void }) {
   return (
-    <div className="flex items-center gap-1 rounded-full bg-black/30 p-1 backdrop-blur" role="tablist" aria-label="Segmen Studio Hours">
+    <div data-tur="segmen" className="flex items-center gap-1 rounded-full bg-black/30 p-1 backdrop-blur" role="tablist" aria-label="Segmen Studio Hours">
       {([
         ["umum", "Tempat umum", Users],
         ["rumah", "Rumah", Home],
@@ -318,7 +328,10 @@ export function StudioHours() {
           <ArrowLeft className="h-4 w-4" /> Keluar
         </Link>
         <SegmenSwitch segmen={segmen} onChange={setSegmen} />
-        {segmen === "umum" ? <PresenceLabel /> : <span className="hidden w-[140px] sm:block" />}
+        <span className="flex items-center gap-3">
+          {segmen === "umum" ? <PresenceLabel /> : <span className="hidden w-[100px] sm:block" />}
+          {!ended && <TurTombol key={segmen} id={segmen === "umum" ? "studio-umum" : "studio-rumah"} className="bg-black/30 text-white backdrop-blur" />}
+        </span>
       </header>
       <main id="konten" className="relative mx-auto max-w-[1320px] px-[clamp(22px,6vw,88px)] pb-24">
         <AnimatePresence mode="wait">
@@ -334,11 +347,6 @@ export function StudioHours() {
             </motion.div>
           )}
         </AnimatePresence>
-        {!ended && segmen === "umum" && (
-          <Kartu i={6} className="mt-10">
-            <Penjelas script={studioScript} />
-          </Kartu>
-        )}
       </main>
       {overlays}
     </Panggung>

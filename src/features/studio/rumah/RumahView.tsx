@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, KeyRound, Laptop } from "lucide-react";
+import { TurTombol } from "@/components/tur/TurTombol";
 import { Avatar } from "@/components/ui/primitives";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession } from "@/lib/stores/session";
@@ -60,7 +61,7 @@ function MejaSwitch() {
   const zone = useStudio((s) => s.zone);
   const setZone = useStudio((s) => s.setZone);
   return (
-    <div className="flex items-center gap-1 rounded-full bg-black/30 p-1 backdrop-blur" role="group" aria-label="Pilih meja">
+    <div data-tur="meja" className="flex items-center gap-1 rounded-full bg-black/30 p-1 backdrop-blur" role="group" aria-label="Pilih meja">
       {([
         ["belajar", "Meja belajar", BookOpen],
         ["kerja", "Meja kerja", Laptop],
@@ -184,16 +185,24 @@ function DiDalam({ tools }: { tools: ReturnType<typeof useStudioShell>["tools"] 
       </div>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* HP: timer → denah, obrolan, penghuni → daftar sesi. Desktop: dua kolom. */}
-        <div className="lg:col-start-2 lg:row-start-1">
+        <div data-tur="waktu" className="lg:col-start-2 lg:row-start-1">
           <KartuWaktu tools={tools} i={1} />
         </div>
         <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <Adegan room={room} />
+          <div data-tur="adegan">
+            <Adegan room={room} />
+          </div>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-            <Obrolan i={2} />
+            <div data-tur="obrolan">
+              <Obrolan i={2} />
+            </div>
             <div className="space-y-4">
-              <Penghuni i={3} anggota={anggota} />
+              <div data-tur="penghuni">
+                <Penghuni i={3} anggota={anggota} />
+              </div>
+              <div data-tur="setelan">
               <Pengaturan i={4} onRumah={(p) => useStudio.setState((st) => (st.sesiRumah ? { sesiRumah: { ...st.sesiRumah, ...p } } : {}))} />
+              </div>
             </div>
           </div>
           {zone === "kerja" ? (
@@ -234,11 +243,14 @@ export function RumahView({ kode }: { kode: string }) {
         <Link href="/studio-hours?segmen=rumah" className="inline-flex h-10 items-center gap-2 rounded-full bg-black/30 px-3.5 text-sm font-semibold backdrop-blur hover:bg-black/45">
           <ArrowLeft className="h-4 w-4" /> Studio Hours
         </Link>
-        {masuk && rumah && !rumah.menunggu && (
-          <p className="flex items-center gap-2 text-[13px] text-white/60">
-            <span className="h-2 w-2 rounded-full bg-[#5fd3a2] motion-safe:animate-[pulse-dot_2s_infinite]" />
-            <span className="tabular">{hadir}</span> di rumah
-          </p>
+        {masuk && rumah && !rumah.menunggu && !rumah.ditolak && (
+          <span className="flex items-center gap-3">
+            <p className="flex items-center gap-2 text-[13px] text-white/60">
+              <span className="h-2 w-2 rounded-full bg-[#5fd3a2] motion-safe:animate-[pulse-dot_2s_infinite]" />
+              <span className="tabular">{hadir}</span> di rumah
+            </p>
+            <TurTombol id="rumah" className="bg-black/30 text-white backdrop-blur" />
+          </span>
         )}
       </header>
       <main id="konten" className="relative mx-auto max-w-[1320px] px-[clamp(22px,6vw,88px)] pb-24">

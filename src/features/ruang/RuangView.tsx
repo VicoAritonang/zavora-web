@@ -18,8 +18,7 @@ import type { Thread } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, useMyHandle } from "@/lib/stores/session";
 import { cn } from "@/lib/utils";
-import { Penjelas } from "@/components/poligon/Penjelas";
-import { ruangScript } from "./penjelas";
+import { TurTombol } from "@/components/tur/TurTombol";
 import { Bendera } from "./Bendera";
 import { JoinRuangButton } from "./JoinRuangButton";
 import { Blok, Sambutan, Sampul } from "./Sampul";
@@ -64,9 +63,12 @@ export function RuangView({ slug }: { slug: string }) {
       style={{ "--ruang-h": id.hue } as CSSProperties}
     >
       <ScrollProgress />
-      <header>
+      <header data-tur="ruang-sampul">
         <Sampul id={id} flag={<Bendera spec={id.bendera} pole className="h-auto w-full" title={`Bendera ${r.name}`} />}>
-          <p className="eyebrow text-muted">Ruang{r.city && ` · ${r.city}`} · {id.emoji}</p>
+          <p className="eyebrow flex items-center justify-between gap-3 text-muted">
+            <span>Ruang{r.city && ` · ${r.city}`} · {id.emoji}</span>
+            <TurTombol id="ruang" className="text-ink" />
+          </p>
           <h1 className="ruang-judul mt-2 text-[clamp(2rem,4.4vw,2.9rem)] leading-[1.08]">{r.name}</h1>
           <p className="mt-3 max-w-xl text-[15px] text-muted">{r.description}</p>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-muted">
@@ -74,13 +76,15 @@ export function RuangView({ slug }: { slug: string }) {
             <span className="tabular flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success [animation:pulse-dot_2.4s_ease-in-out_infinite]" /><b className="text-ink"><CountUp value={r.activeThisWeek} /></b> aktif minggu ini · <CountUp value={r.members} /> {id.anggota}</span>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <JoinRuangButton slug={slug} name={r.name} size="md" onJoined={() => setCheer(true)} />
+            <span data-tur="gabung">
+              <JoinRuangButton slug={slug} name={r.name} size="md" onJoined={() => setCheer(true)} />
+            </span>
             {user && (
-              <Button size="md" variant={studio ? "secondary" : "outline"} icon={<Flag className="h-4 w-4" />} onClick={() => setStudio((v) => !v)} aria-expanded={studio}>
+              <Button data-tur="atur-identitas" size="md" variant={studio ? "secondary" : "outline"} icon={<Flag className="h-4 w-4" />} onClick={() => setStudio((v) => !v)} aria-expanded={studio}>
                 {studio ? "Selesai menata" : "Atur identitas"}
               </Button>
             )}
-            <Link href={`/ruang/${slug}/planet`} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-[14px] font-semibold hover:border-line-strong">
+            <Link href={`/ruang/${slug}/planet`} data-tur="planet" className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-[14px] font-semibold hover:border-line-strong">
               <Orbit className="h-4 w-4" /> Planet
             </Link>
           </div>
@@ -108,7 +112,7 @@ export function RuangView({ slug }: { slug: string }) {
       <Blok r={r} id={id} />
       <Sambutan show={cheer} id={id} name={r.name} n={r.members + 1} />
 
-      <div className="mt-5 rounded-lg border border-accent/20 bg-tint/50 p-4">
+      <div data-tur="ringkasan" className="mt-5 rounded-lg border border-accent/20 bg-tint/50 p-4">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-accent-soft-fg"><Sparkles className="h-4 w-4" /> Yang kamu lewatkan minggu ini</p>
         <ul className="mt-2 space-y-1 text-[14px]">
           <li>• Critique Night Jumat ini membedah 5 karya WIP, daftar di thread Pengumuman.</li>
@@ -118,7 +122,7 @@ export function RuangView({ slug }: { slug: string }) {
         <p className="mt-2 text-[11px] text-faint">Dirapikan dengan AI · disetujui host · tautan ke balasan asli tersedia</p>
       </div>
 
-      <div className="mt-6">
+      <div data-tur="bagian" className="mt-6">
         <Segmented label="Bagian Ruang" value={tab} onChange={setTab} options={[{ value: "obrolan", label: "Obrolan" }, { value: "karya", label: "Karya" }, { value: "event", label: "Event" }, { value: "tentang", label: "Tentang" }]} />
       </div>
 
@@ -221,10 +225,7 @@ export function RuangView({ slug }: { slug: string }) {
             </ul>
           )}
           {tab === "tentang" && (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="rounded-lg border border-line bg-surface p-4">
-              <Penjelas script={ruangScript} compact />
-            </div>
+            <div>
             <div className="rounded-lg border border-line bg-surface p-5">
               <p className="heading-3">Aturan Ruang</p>
               <ol className="mt-3 space-y-2">

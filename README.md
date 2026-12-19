@@ -67,7 +67,8 @@ Tanpa kunci API pun aplikasi tetap jalan. Untuk AI penuh, isi `OPENROUTER_API_KE
 - **Zavai (Ctrl+K):** asisten yang menjalankan aksi, bukan menulis paragraf. Perintah umum ditangani parser lokal, sisanya oleh LLM yang menghasilkan rencana aksi tervalidasi. Daftar ruangan masuk ke schema, jadi AI tidak bisa mengarang ruangan.
 - **Akun demo:** semua cara masuk langsung menjadi **Zavora Demo**. Aksi yang tertunda saat masih tamu dijalankan otomatis setelah masuk.
 - **Logo Hidup:** piksel asli logo dipisah menjadi dua bentuk dan dianimasikan tanpa WebGL.
-- **Penjelas Poligon:** animasi penjelas yang ditulis sebagai kode (gaya Claude Motion) di Studio Hours, Trends, Jelajah, Profil, Ruang, Crew, Peluang, dan Belajar. Setiap adegan berisi bentuk datar ber-id; bentuk dengan id sama berubah wujud antar adegan. Lihat [TEKNIS.md](./TEKNIS.md#penjelas-poligon).
+- **Tur halaman ("?"):** setiap halaman utama punya tombol "?" yang menyorot fitur aslinya satu per satu langsung di halaman, dengan Lanjut/Kembali. Sorotannya lubang poligon yang berubah wujud dari fitur ke fitur. Tidak ada segmen atau video penjelas di halaman.
+- **Gerak poligon** (gaya Claude Motion) dipakai sebagai animasi di web: peralihan tempat Studio Hours, sorotan tur, bentuk rasa yang berubah wujud. Penjelas beradegan hanya dipakai untuk menjelaskan arti data karya tertentu (Sidik Rasa di profil, Bentuk Rasa di Jelajah), dibuka dari "Apa ini?". Lihat [TEKNIS.md](./TEKNIS.md#gerak-poligon-dan-tur-halaman).
 
 ## Yang masih simulasi
 

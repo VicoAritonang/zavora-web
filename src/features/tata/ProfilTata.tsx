@@ -1,5 +1,6 @@
 "use client";
 
+import { TurTombol } from "@/components/tur/TurTombol";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -94,48 +95,53 @@ export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, i
       <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
         {isOwn ? (
           !edit && (
-            <>
+            <span data-tur="profil-alat" className="flex flex-wrap items-center gap-2">
               <Button size="sm" icon={<LayoutGrid className="h-4 w-4" />} onClick={() => mulai(null)}>Tata profil</Button>
               <Button size="sm" variant="outline" icon={<Paintbrush className="h-4 w-4" />} onClick={() => mulai("gaya")}>Gaya</Button>
               <Link href="/toko" className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-semibold text-muted hover:bg-sunken hover:text-ink"><Store className="h-4 w-4" /> Toko</Link>
               <Link href="/gaya" className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-semibold text-muted hover:bg-sunken hover:text-ink"><Copy className="h-4 w-4" /> Galeri gaya</Link>
-            </>
+            </span>
           )
         ) : (
-          <TiruButton handle={handle} doc={doc} />
+          <span data-tur="tiru">
+            <TiruButton handle={handle} doc={doc} />
+          </span>
         )}
+        {!edit && <TurTombol id="profil" className="h-8 w-8 text-[13px]" />}
         <span className="ml-auto flex flex-wrap items-center gap-x-3 text-muted">
           {sumber && <span>Tata letak dari <Link href={`/@${sumber.handle}`} className="font-semibold text-ink hover:underline">@{sumber.handle}</Link></span>}
           {info.jumlah > 0 && <span className="tabular">Ditiru {info.jumlah}×</span>}
         </span>
       </div>
-      <Kanvas
-        doc={doc}
-        ctx={ctx}
-        edit={
-          edit
-            ? {
-                pilih,
-                onPilih: setPilih,
-                onRect: (id, rect) => useTata.getState().ubah((d) => ({ ...d, blok: placeDoc(d, id, rect) })),
-                onAksi: (id, aksi) => {
-                  if (aksi === "atur") setPilih(id);
-                  if (aksi === "hapus") {
-                    ubah((d) => ({ ...d, blok: d.blok.filter((b) => b.id !== id) }));
-                    setPilih(null);
-                  }
-                  if (aksi === "gandakan") {
-                    const src = doc.blok.find((b) => b.id === id);
-                    if (!src || doc.blok.length >= 32) return;
-                    const copy = { ...structuredClone(src), id: `${src.id.slice(0, 16)}${Date.now().toString(36).slice(-6)}`, y: src.y + src.h };
-                    ganti({ ...doc, blok: placeDoc({ ...doc, blok: [...doc.blok, copy] }, copy.id, { x: copy.x, y: copy.y, w: copy.w, h: copy.h }) });
-                    setPilih(copy.id);
-                  }
-                },
-              }
-            : undefined
-        }
-      />
+      <div data-tur="papan">
+        <Kanvas
+          doc={doc}
+          ctx={ctx}
+          edit={
+            edit
+              ? {
+                  pilih,
+                  onPilih: setPilih,
+                  onRect: (id, rect) => useTata.getState().ubah((d) => ({ ...d, blok: placeDoc(d, id, rect) })),
+                  onAksi: (id, aksi) => {
+                    if (aksi === "atur") setPilih(id);
+                    if (aksi === "hapus") {
+                      ubah((d) => ({ ...d, blok: d.blok.filter((b) => b.id !== id) }));
+                      setPilih(null);
+                    }
+                    if (aksi === "gandakan") {
+                      const src = doc.blok.find((b) => b.id === id);
+                      if (!src || doc.blok.length >= 32) return;
+                      const copy = { ...structuredClone(src), id: `${src.id.slice(0, 16)}${Date.now().toString(36).slice(-6)}`, y: src.y + src.h };
+                      ganti({ ...doc, blok: placeDoc({ ...doc, blok: [...doc.blok, copy] }, copy.id, { x: copy.x, y: copy.y, w: copy.w, h: copy.h }) });
+                      setPilih(copy.id);
+                    }
+                  },
+                }
+              : undefined
+          }
+        />
+      </div>
       {edit && isOwn && (
         <Editor
           handle={handle}

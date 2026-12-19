@@ -136,9 +136,9 @@ Mode showcase (tanpa database) memakai `src/lib/galaksi/catalog.ts` + `seed.ts`;
 
 **Urutan rilis:** `pnpm db:migrate` (002) **sebelum** deploy Worker baru, lalu `pnpm db:seed` untuk galaksi/planet awal. Pendaftaran akun baru sudah membaca `handle_history`/`reserved_handles`.
 
-## Penjelas Poligon
+## Gerak poligon dan tur halaman
 
-Animasi penjelas ditulis sebagai data, bukan video (gaya Claude Motion: bentuk datar, tanpa garis tepi, tanpa gradien). Mesinnya di `src/components/poligon/`:
+Gaya Claude Motion (bentuk datar yang berubah wujud) dipakai sebagai animasi di dalam web, bukan sebagai video penjelas. Mesinnya di `src/components/poligon/`:
 
 | Berkas | Isi |
 |---|---|
@@ -146,7 +146,9 @@ Animasi penjelas ditulis sebagai data, bukan video (gaya Claude Motion: bentuk d
 | `shapes.ts` | Bentuk gabungan: tetes, permata, piala, panji, balon bicara, amplop, "orang" (6 bentuk untuk craft berbeda). |
 | `Penjelas.tsx` | Pemutar. Naskah = adegan `{ caption, shapes, labels }`. Bentuk dengan id yang sama di dua adegan berubah wujud, yang baru tumbuh dari pusatnya, yang hilang menyusut. Satu loop rAF menulis atribut `d` langsung (tanpa render ulang React), berhenti di luar layar dan di tab tersembunyi, tidak berputar sendiri untuk reduced motion, dan berhenti di adegan terakhir. `MorphPath` = satu poligon yang berubah wujud saat datanya berganti. |
 
-Palet `--pg-a … --pg-e`, `--pg-ink`, `--pg-soft`, `--pg-line`, `--pg-bg` di `globals.css` ikut terang/gelap. Naskah tinggal di samping fiturnya (`features/*/penjelas.ts`) supaya hanya dimuat di halaman itu. Koordinat di-render lewat `pathOf()` (satu desimal), karena `Math.sin` di server dan browser bisa berbeda di digit terakhir dan memicu hydration mismatch.
+Palet `--pg-a … --pg-e`, `--pg-ink`, `--pg-soft`, `--pg-line`, `--pg-bg` di `globals.css` ikut terang/gelap. `Penjelas` beradegan hanya untuk arti data karya tertentu (Sidik Rasa: `features/profil/penjelas.ts`, Bentuk Rasa: `features/jelajah/penjelas.ts`), dibuka dari "Apa ini?", tidak pernah sebagai segmen halaman.
+
+**Tur halaman** (`src/components/tur/`): tombol "?" (`TurTombol`) memuat `TurLayar` hanya saat ditekan. Lapisan gelap SVG dengan lubang `fill-rule: evenodd` di sekitar fitur yang disorot; lubangnya poligon yang di-resample dan di-lerp ke fitur berikutnya, jadi fitur itu tetap bisa diklik. Isi tur ada di `daftar.ts` (pemilih `[data-tur=…]`); langkah yang targetnya tidak tampil (mis. hanya untuk yang sudah masuk) dilewati. Panah kiri/kanan dan Esc berfungsi, warna sorot mengikuti aksen tempatnya. Koordinat di-render lewat `pathOf()` (satu desimal), karena `Math.sin` di server dan browser bisa berbeda di digit terakhir dan memicu hydration mismatch.
 
 **Kristal Fokus** (`features/studio/kristal-bentuk.ts`, `Kristal.tsx`): 20 faset dari dua cincin titik yang digoyang (benih = tanggal + urutan sesi). Perlengkapan tab (`TabKit.tsx`): favicon kanvas, Document Picture-in-Picture (Chrome/Edge 116+, tombolnya disembunyikan di browser lain), notifikasi hanya dari jendela pemimpin (Web Lock), Mode Layar, dan pintasan.
 

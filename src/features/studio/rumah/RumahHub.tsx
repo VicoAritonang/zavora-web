@@ -109,7 +109,8 @@ export function RumahHub() {
   return (
     <div className="mt-2">
       <div className="max-w-3xl">
-        <h1 className="font-display text-[clamp(2.6rem,7vw,5rem)] italic leading-[0.92] tracking-[-0.03em]">
+        <p className="eyebrow text-white/50">Studio Hours · rumah</p>
+        <h1 className="mt-2 font-display text-[clamp(2.6rem,7vw,5rem)] italic leading-[0.92] tracking-[-0.03em]">
           Rumah<span className="sh-aksen">.</span>
         </h1>
         <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/70">Belajar bareng teman yang kamu pilih. Meja belajar untuk mengerjakan tugas, meja kerja untuk proyek, dan sofa untuk istirahat sambil ngobrol.</p>
@@ -119,6 +120,7 @@ export function RumahHub() {
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div className="space-y-4">
+          <div data-tur="rumahmu">
           <Kartu i={1} className="overflow-hidden">
             <JudulKartu aside={rumah ? (rumah.kunci ? "pintu terkunci" : "pintu terbuka") : undefined}>Rumahmu</JudulKartu>
             {!data ? (
@@ -169,7 +171,9 @@ export function RumahHub() {
               </form>
             )}
           </Kartu>
+          </div>
 
+          <div data-tur="rumah-teman">
           <Kartu i={2}>
             <JudulKartu aside={lain.length ? `${lain.length}` : undefined}>Rumah teman</JudulKartu>
             {lain.length ? (
@@ -210,6 +214,7 @@ export function RumahHub() {
               </button>
             </form>
           </Kartu>
+          </div>
         </div>
 
         <Kartu i={3}>

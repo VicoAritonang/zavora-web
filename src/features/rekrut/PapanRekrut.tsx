@@ -8,8 +8,7 @@ import { PeluangCard } from "@/components/feed/CommunityCards";
 import { FeedProvider } from "@/components/feed/FeedContext";
 import { ButtonLink } from "@/components/ui/Button";
 import { AvatarStack, Eyebrow, Pill } from "@/components/ui/primitives";
-import { Penjelas } from "@/components/poligon/Penjelas";
-import { crewScript } from "./penjelas";
+import { TurTombol } from "@/components/tur/TurTombol";
 import { Spotlight, Stagger, StaggerItem } from "@/components/ui/motion";
 import { crews, peluang } from "@/lib/data/community";
 import { creators, DEMO_HANDLE, findCreator } from "@/lib/data/creators";
@@ -78,25 +77,25 @@ export function PapanRekrut() {
     <div className="mx-auto max-w-[1100px]">
       <section className="grid items-center gap-8 lg:grid-cols-[1fr_440px]">
         <div>
-          <Eyebrow>Peluang</Eyebrow>
+          <div className="flex items-center gap-3">
+            <Eyebrow>Peluang</Eyebrow>
+            <TurTombol id="peluang" />
+          </div>
           <h1 className="mt-3 heading-1">Kumpulkan crew, atau isi kursi yang kosong.</h1>
           <p className="mt-3 max-w-xl text-[15px] text-muted">
             Di sini karyamu jadi penghidupan lewat tim. Ketua membuka kursi, kreator mengirim <b className="text-ink">kartu kreator</b>: karya sebagai bukti, alamat di baliknya. Ketua membalik kartunya, lalu menerimanya ke meja.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div data-tur="peluang-aksi" className="mt-6 flex flex-wrap gap-2">
             <ButtonLink href="/crew/buka" icon={<Plus className="h-4 w-4" />}>Kumpulkan Crew</ButtonLink>
             <ButtonLink href="/crew/markas" variant="outline" icon={<Crown className="h-4 w-4" />}>Markas Ketua</ButtonLink>
           </div>
-          <div className="mt-8 max-w-xl rounded-lg border border-line bg-surface p-4">
-            <Penjelas script={crewScript} compact />
-          </div>
         </div>
-        <div className="rounded-xl border border-line bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_16%,var(--surface)),var(--surface-sunken))] p-5">
+        <div data-tur="meja-ketua" className="rounded-xl border border-line bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_16%,var(--surface)),var(--surface-sunken))] p-5">
           <LiveTable />
         </div>
       </section>
 
-      <section className="mt-14">
+      <section data-tur="crew-terbuka" className="mt-14">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow text-muted">Kursi kosong minggu ini</p>
@@ -113,7 +112,7 @@ export function PapanRekrut() {
         </Stagger>
       </section>
 
-      <section className="mt-14">
+      <section data-tur="studio-brand" className="mt-14">
         <p className="eyebrow text-muted">Tim berbayar</p>
         <h2 className="mt-2 heading-2">Studio & brand mencari anggota tim</h2>
         <p className="mt-2 max-w-2xl text-[14px] text-muted">Alurnya sama: kirim kartu, lalu <b className="text-ink">Challenge → Trial → Kerja Bareng</b>. Review buta tersedia: nama, foto, dan kampus disembunyikan sampai shortlist.</p>

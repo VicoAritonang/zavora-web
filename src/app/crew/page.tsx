@@ -7,8 +7,7 @@ import { crews } from "@/lib/data/community";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { CrewDraftButton } from "@/features/crew/CrewDraftButton";
 import { ButtonLink } from "@/components/ui/Button";
-import { Penjelas } from "@/components/poligon/Penjelas";
-import { crewScript } from "@/features/rekrut/penjelas";
+import { TurTombol } from "@/components/tur/TurTombol";
 
 export const metadata: Metadata = { title: "Crew", description: "Tim proyek lintas disiplin dengan slot peran terbuka." };
 
@@ -18,31 +17,26 @@ export default function CrewIndex() {
       <div className="mx-auto max-w-[1100px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Eyebrow>Crew</Eyebrow>
+            <div className="flex items-center gap-3">
+              <Eyebrow>Crew</Eyebrow>
+              <TurTombol id="crew" />
+            </div>
             <h1 className="mt-3 heading-1">Dengan siapa kamu membuat sesuatu yang lebih besar?</h1>
             <p className="mt-2 max-w-2xl text-[15px] text-muted">Kirim kartu kreator ke meja ketua: karya sebagai bukti, alamat di baliknya. Kursi bertanda Ramah Pemula terbuka untuk yang baru mulai.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div data-tur="crew-aksi" className="flex flex-wrap gap-2">
             <ButtonLink href="/crew/buka">⚑ Kumpulkan Crew</ButtonLink>
             <ButtonLink href="/crew/markas" variant="outline">Markas Ketua</ButtonLink>
             <CrewDraftButton />
           </div>
         </div>
-        <section className="mt-8 grid items-center gap-6 rounded-xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <Penjelas script={crewScript} />
-          <ul className="space-y-4 text-[14px]">
-            <li><b className="block text-ink">Lintas disiplin</b><span className="text-muted">Ilustrator, musisi, penulis, dan developer di satu meja. Setiap kursi punya peran yang jelas.</span></li>
-            <li><b className="block text-ink">Karya sebagai bukti</b><span className="text-muted">Kartu kreator menampilkan karya dulu, baru nama. Tidak ada CV.</span></li>
-            <li><b className="block text-ink">Ramah pemula</b><span className="text-muted">Kursi bertanda Ramah Pemula terbuka untuk yang baru mulai.</span></li>
-          </ul>
-        </section>
         <Stagger className="mt-8 grid gap-4 md:grid-cols-2">
-          {crews.map((c) => {
+          {crews.map((c, n) => {
             const open = c.roles.filter((r) => !r.filledBy);
             return (
               <StaggerItem key={c.slug} className="h-full">
               <Spotlight className="h-full rounded-lg bg-surface transition-transform duration-300 hover:-translate-y-0.5">
-              <Link href={`/crew/${c.slug}`} className="block h-full rounded-lg border border-line p-5 transition-shadow hover:shadow-md">
+              <Link href={`/crew/${c.slug}`} data-tur={n === 0 ? "crew-pertama" : undefined} className="block h-full rounded-lg border border-line p-5 transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between">
                   <Pill tone={c.status === "Merekrut" ? "tint" : c.status === "Rilis" ? "success" : "warning"}>{c.status}</Pill>
                   <span className="text-[12px] text-muted">{c.nature} · {c.deadline}</span>

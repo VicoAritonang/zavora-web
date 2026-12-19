@@ -27,7 +27,8 @@ test.describe("Studio Hours · tempat umum", () => {
     await expect(pb.locator('[title*="sketsa poster"]').first()).toBeVisible({ timeout: 15_000 });
     await expect(pa.getByText(/\d+ tersambung langsung/).first()).toBeVisible({ timeout: 15_000 });
 
-    await pb.getByRole("button", { name: /^Angguk ke / }).first().click();
+    // angguk tepat ke orang yang mengerjakan "sketsa poster" (bisa ada peserta lain dari tes sebelumnya)
+    await pb.locator('button[title*="sketsa poster"]').first().click();
     await expect(pa.getByText(/mengangguk padamu/)).toBeVisible({ timeout: 15_000 });
 
     await a.close();

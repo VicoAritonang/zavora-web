@@ -20,8 +20,7 @@ import { TrendStage } from "./Stage";
 import { useHydrateTrendPrefs, useTrendPrefs } from "./store";
 import { THEMES, TIER_LABEL, skinOf } from "./themes";
 import { Trophy } from "./Trophy";
-import { Penjelas } from "@/components/poligon/Penjelas";
-import { trendsScript } from "./penjelas";
+import { TurTombol } from "@/components/tur/TurTombol";
 
 const CALENDAR = byCalendar(jams);
 
@@ -63,7 +62,7 @@ function Hero({ jam }: { jam: Jam }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-[12px] font-semibold text-white/60">Trend {MONTHS[jam.month]} {jam.year} · #{jam.number}</span>
         <StatusBadge jam={jam} />
-        <button type="button" aria-expanded={customize} onClick={() => setCustomize((v) => !v)} className={cn("ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold backdrop-blur transition-colors", customize ? "bg-white text-night" : "bg-white/10 hover:bg-white/20")}>
+        <button type="button" data-tur="tampilan" aria-expanded={customize} onClick={() => setCustomize((v) => !v)} className={cn("ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold backdrop-blur transition-colors", customize ? "bg-white text-night" : "bg-white/10 hover:bg-white/20")}>
           <Palette className="h-4 w-4" /> Tampilan
         </button>
       </div>
@@ -102,7 +101,7 @@ function Hero({ jam }: { jam: Jam }) {
                 <b className="text-xl font-light text-white"><CountUp value={jam.entries} /></b> entri · {jam.crafts} craft
               </p>
             )}
-            <ButtonLink href={`/jam/${jam.slug}`} size="lg" className="!bg-[var(--trend-accent)] !text-night sm:ml-auto" trailing={<ArrowRight className="h-4 w-4" />}>
+            <ButtonLink data-tur="ikut" href={`/jam/${jam.slug}`} size="lg" className="!bg-[var(--trend-accent)] !text-night sm:ml-auto" trailing={<ArrowRight className="h-4 w-4" />}>
               {jam.status === "berlangsung" ? "Masuk & ikut" : jam.status === "segera" ? "Intip trend ini" : "Lihat pemenang"}
             </ButtonLink>
           </div>
@@ -115,7 +114,7 @@ function Hero({ jam }: { jam: Jam }) {
         </motion.div>
       </div>
       {jam.status === "berlangsung" && rows.length > 0 && (
-        <div className="mt-8">
+        <div data-tur="klasemen" className="mt-8">
           <p className="eyebrow mb-3 flex items-center gap-2 text-white/55">
             <span className="h-1.5 w-1.5 rounded-full bg-[#5fd3a2] [animation:pulse-dot_2s_infinite]" /> Memimpin sekarang
           </p>
@@ -135,16 +134,12 @@ const STEPS = [
 
 function HowToWin() {
   return (
-    <section className="mt-14">
+    <section data-tur="cara-menang" className="mt-14">
       <Reveal className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="heading-2">Cara menang</h2>
         <p className="text-[14px] text-muted">Transparan, tanpa juri rahasia.</p>
       </Reveal>
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Reveal className="rounded-lg border border-line bg-surface p-5">
-          <Penjelas script={trendsScript} eyebrow={null} />
-        </Reveal>
-        <div className="flex flex-col gap-3">
           <Stagger as="ol" className="space-y-3">
             {STEPS.map((s, i) => (
               <StaggerItem as="li" key={s.title} className="relative flex gap-4 overflow-hidden rounded-lg border border-line bg-surface p-4">
@@ -169,7 +164,6 @@ function HowToWin() {
               <span><b className="text-ink">45% Daya Tarik</b> · simpan ×4 + bagikan ×6 + kunjungan ÷20</span>
             </p>
           </Reveal>
-        </div>
       </div>
     </section>
   );
@@ -178,7 +172,7 @@ function HowToWin() {
 function Cabinet() {
   const joined = useSession((s) => s.jams);
   return (
-    <section className="mt-14">
+    <section data-tur="lemari" className="mt-14">
       <Reveal className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="heading-2">Lemari Piala</h2>
         <p className="text-[14px] text-muted">Setiap bulan, piala yang berbeda.</p>
@@ -223,18 +217,21 @@ export function TrendsIndex() {
   const jam = CALENDAR.find((j) => j.slug === slug)!;
   return (
     <div className="mx-auto max-w-[1100px]">
-      <Eyebrow>Trends</Eyebrow>
+      <div className="flex items-center justify-between gap-3">
+        <Eyebrow>Trends</Eyebrow>
+        <TurTombol id="trends" />
+      </div>
       <h1 className="mt-3 heading-1">Apa yang bisa kamu buat bulan ini?</h1>
       <p className="mt-2 max-w-2xl text-[15px] text-muted">Satu tema tiap bulan, dengan suasana, tampilan, dan pialanya sendiri. Pemenang ditentukan suka dan daya tarik dari sesama kreator, terbuka untuk semua craft.</p>
 
-      <div role="tablist" aria-label="Pilih Trend" className="-mx-1 mt-8 flex snap-x gap-2 overflow-x-auto px-1 pb-2">
+      <div data-tur="bulan" role="tablist" aria-label="Pilih Trend" className="-mx-1 mt-8 flex snap-x gap-2 overflow-x-auto px-1 pb-2">
         {CALENDAR.map((j) => (
           <MonthTab key={j.slug} j={j} active={j.slug === slug} onSelect={() => setSlug(j.slug)} />
         ))}
       </div>
 
       <AnimatePresence mode="wait">
-        <motion.div key={slug} className="mt-3" initial={{ opacity: 0, y: 14, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.99 }} transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}>
+        <motion.div key={slug} data-tur="panggung" className="mt-3" initial={{ opacity: 0, y: 14, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.99 }} transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}>
           <Hero jam={jam} />
         </motion.div>
       </AnimatePresence>

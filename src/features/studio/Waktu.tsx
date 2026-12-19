@@ -163,7 +163,7 @@ function Alat({ tools }: { tools: Tools }) {
   const toast = useUI((s) => s.toast);
   const s = useSuasana();
   return (
-    <>
+    <div data-tur="alat-tab">
       <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="Suara latar">
         {SOUNDS.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" onClick={() => sound.toggle(id)} aria-pressed={sound.kind === id} className={cn("sh-pil inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-semibold transition-colors", sound.kind === id ? "" : "border-white/12 text-white/70 hover:bg-white/10", s.suara === id && sound.kind !== id && "border-[color:var(--sh-accent)]/40")}>
@@ -202,7 +202,7 @@ function Alat({ tools }: { tools: Tools }) {
           {notify.on ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />} Kabari aku
         </button>
       </div>
-    </>
+    </div>
   );
 }
 

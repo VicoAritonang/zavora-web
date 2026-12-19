@@ -7,8 +7,7 @@ import { ruang } from "@/lib/data/community";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { JoinRuangButton } from "@/features/ruang/JoinRuangButton";
 import { RuangFlag } from "@/features/ruang/RuangFlag";
-import { Penjelas } from "@/components/poligon/Penjelas";
-import { ruangScript } from "@/features/ruang/penjelas";
+import { TurTombol } from "@/components/tur/TurTombol";
 
 export const metadata: Metadata = { title: "Ruang", description: "Komunitas kecil per craft, kota, dan minat. Setiap Ruang punya host." };
 
@@ -16,21 +15,21 @@ export default function RuangIndex() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px]">
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div>
           <div>
-            <Eyebrow>Ruang</Eyebrow>
+            <div className="flex items-center justify-between gap-3">
+              <Eyebrow>Ruang</Eyebrow>
+              <TurTombol id="ruang-daftar" />
+            </div>
             <h1 className="mt-3 heading-1">Ruang kecil, bukan satu obrolan raksasa.</h1>
             <p className="mt-2 max-w-2xl text-[15px] text-muted">Pilih Ruang berdasarkan craft atau kotamu. Tiap Ruang punya bendera, salam, dan wajahnya sendiri. Host akan menyapamu di thread Sambutan, dan karya pertamamu dijamin dibalas manusia dalam 24 jam.</p>
           </div>
-          <div className="rounded-lg border border-line bg-surface p-4">
-            <Penjelas script={ruangScript} compact />
-          </div>
         </div>
         <Stagger className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {ruang.map((r) => (
+          {ruang.map((r, n) => (
             <StaggerItem key={r.slug} className="h-full">
             <Spotlight hue={r.hue} className="h-full rounded-lg bg-surface transition-transform duration-300 hover:-translate-y-0.5">
-            <article className="flex h-full flex-col rounded-lg border border-line p-5 transition-shadow hover:shadow-md">
+            <article data-tur={n === 0 ? "ruang-pertama" : undefined} className="flex h-full flex-col rounded-lg border border-line p-5 transition-shadow hover:shadow-md">
               <div className="flex items-center gap-3">
                 <span className="flex h-12 w-14 shrink-0 items-center justify-center transition-transform duration-500 group-hover/spot:rotate-[-6deg] group-hover/spot:scale-110"><RuangFlag slug={r.slug} className="h-auto w-full drop-shadow-sm" /></span>
                 <div className="min-w-0">
@@ -44,7 +43,9 @@ export default function RuangIndex() {
                   <AvatarStack handles={r.hosts} size={24} />
                   <span className="tabular"><CountUp value={r.members} /> · <span className="inline-flex items-center gap-1"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success [animation:pulse-dot_2.4s_ease-in-out_infinite]" />{r.activeThisWeek} aktif</span></span>
                 </span>
-                <JoinRuangButton slug={r.slug} name={r.name} />
+                <span data-tur={n === 0 ? "gabung" : undefined}>
+                  <JoinRuangButton slug={r.slug} name={r.name} />
+                </span>
               </div>
             </article>
             </Spotlight>

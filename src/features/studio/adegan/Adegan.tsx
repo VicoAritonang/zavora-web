@@ -59,7 +59,8 @@ function dudukkan(seats: Seat[], kursi: Kursi[], rumah: boolean): { placed: Plac
 
 const Orang = memo(function Orang({ seat, at, size, quiet, accent }: { seat: Seat; at: Kursi; size: number; quiet: boolean; accent: string }) {
   const canWave = seat.live && !seat.me;
-  const label = `${seat.name}${seat.focus ? `: ${seat.task || "sedang fokus"}` : seat.rehat ? " · istirahat" : seat.task ? `: ${seat.task}` : ""}`;
+  // tugas selalu terlihat, statusnya menyusul (orang yang istirahat tetap punya tugas yang ditinggalkannya)
+  const label = `${seat.name}${seat.task ? `: ${seat.task}` : ""}${seat.rehat ? " · istirahat" : seat.focus ? " · fokus" : ""}`;
   const Tag = canWave ? "button" : "div";
   return (
     <Tag

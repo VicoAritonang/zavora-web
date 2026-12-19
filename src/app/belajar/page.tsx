@@ -5,8 +5,7 @@ import { PertanyaanCard, SesiCard } from "@/components/feed/CommunityCards";
 import { Eyebrow } from "@/components/ui/primitives";
 import { Spotlight, Stagger, StaggerItem } from "@/components/ui/motion";
 import { learnRequests, sesi } from "@/lib/data/community";
-import { Penjelas } from "@/components/poligon/Penjelas";
-import { belajarScript } from "@/features/belajar/penjelas";
+import { TurTombol } from "@/components/tur/TurTombol";
 
 export const metadata: Metadata = { title: "Belajar", description: "Minta belajar, beri kritik, ikut sesi dengan mentor komunitas." };
 
@@ -20,12 +19,15 @@ export default function BelajarPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px]">
-        <Eyebrow>Belajar</Eyebrow>
+        <div className="flex items-center justify-between gap-3">
+          <Eyebrow>Belajar</Eyebrow>
+          <TurTombol id="belajar" />
+        </div>
         <h1 className="mt-3 heading-1">Bagaimana kamu jadi lebih baik?</h1>
         <p className="mt-2 max-w-2xl text-[15px] text-muted">Belajar dari sesama kreator, dua arah. Minta belajar secara publik, tandai &ldquo;aku juga mau&rdquo;, dan mentor membuka sesi saat banyak yang menunggu.</p>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_360px]">
-          <section>
+          <section data-tur="minta-belajar">
             <h2 className="heading-2">Minta belajar</h2>
             <FeedProvider>
               <Stagger className="mt-4 space-y-4">
@@ -34,16 +36,13 @@ export default function BelajarPage() {
             </FeedProvider>
           </section>
           <aside className="space-y-8">
-            <section className="rounded-lg border border-line bg-surface p-4">
-              <Penjelas script={belajarScript} compact />
-            </section>
-            <section>
+            <section data-tur="sesi">
               <h2 className="heading-3">Sesi minggu ini</h2>
               <FeedProvider>
                 <Stagger className="mt-3 space-y-3">{sesi.map((s) => <StaggerItem key={s.id}><SesiCard s={s} /></StaggerItem>)}</Stagger>
               </FeedProvider>
             </section>
-            <section>
+            <section data-tur="jalur">
               <h2 className="heading-3">Jalur belajar</h2>
               <Stagger as="ul" className="mt-3 space-y-3">
                 {JALUR.map(([t, d]) => (
