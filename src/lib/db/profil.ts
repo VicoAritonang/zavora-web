@@ -36,8 +36,20 @@ const tersimpan = cached(
       null as Row | null,
       { read: true },
     ),
-  { revalidate: 300, tags: (handle) => [tag.user(handle)] },
+  // memo pendek: isolate lain tidak tahu dokumen ini baru disimpan, dan hasil bacanya ikut tersimpan di halaman ISR
+  { revalidate: 300, tags: (handle) => [tag.user(handle)], memo: 1 },
 );
+
+/** Dokumen milik sendiri, langsung dari database: Mode Tata tidak boleh mulai dari salinan cache. */
+export async function profilSendiri(userId: string): Promise<ProfilDoc | null> {
+  const rows = (await db().query(
+    `select p.doc, s.handle::text as tiru_dari from profil_tata p left join users s on s.id = p.tiru_dari where p.user_id = $1`,
+    [userId],
+  )) as Pick<Row, "doc" | "tiru_dari">[];
+  if (!rows[0]) return null;
+  const doc = parseDoc(rows[0].doc);
+  return { ...doc, tiruDari: rows[0].tiru_dari ?? doc.tiruDari ?? null };
+}
 
 /** Dokumen yang tampil di /@handle: tersimpan, atau profil contoh, atau bawaan dari craft & hue. */
 export async function profilPublik(c: Creator): Promise<{ doc: ProfilDoc; jumlah: number }> {

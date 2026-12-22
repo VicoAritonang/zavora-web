@@ -24,6 +24,11 @@ test("ikut Trend mengubah seluruh aplikasi kecuali Studio Hours, dan bertahan se
   await expect(html).not.toHaveAttribute("data-trend", /.+/);
   await page.goto("/jelajah");
   await expect(html).toHaveAttribute("data-trend", "hujan");
+  // hiasan yang berayun tidak boleh memunculkan penggulung mendatar
+  for (let i = 0; i < 8; i++) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.waitForTimeout(400);
+  }
 });
 
 test("suasana bisa dilepas dari bilah atas tanpa berhenti mengikuti Trend", async ({ page }) => {

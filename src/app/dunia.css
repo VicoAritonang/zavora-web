@@ -162,7 +162,8 @@ html[data-trend] .lamp-bead {
 html[data-trend] .dn-gantung {
   display: block;
   position: absolute;
-  inset: 100% 0 auto;
+  /* 1px di kanan: ayunan skewX menggeser tepinya dan memunculkan penggulung mendatar */
+  inset: 100% 1px auto 0;
   height: 46px;
   pointer-events: none;
   transform-origin: 50% 0;

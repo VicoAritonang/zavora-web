@@ -65,7 +65,9 @@ export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, k
   const [panelAwal, setPanelAwal] = useState<"gaya" | "tambah" | null>(null);
 
   useEffect(() => {
-    if (!isOwn) return;
+    // sesi tersimpan sudah menyebut siapa pemiliknya sebelum server menjawab; tanpa menunggu,
+    // draf lama di perangkat ini mengalahkan dokumen di server
+    if (!isOwn || mode === "unknown") return;
     // akun demo yang dulu menata rumah sebelum Tata Profil: tatanannya dibawa
     const lama = mode !== "live" && !bacaLokal(handle) ? rumahLama() : null;
     muat(handle, lama ? { ...serverDoc, rumah: { ...serverDoc.rumah, ...lama } } : serverDoc);

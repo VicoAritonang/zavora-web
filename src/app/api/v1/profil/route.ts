@@ -1,9 +1,15 @@
 import { z } from "zod";
 import { handle, HttpError, requireUser } from "@/lib/auth/session";
-import { simpanProfil } from "@/lib/db/profil";
+import { profilSendiri, simpanProfil } from "@/lib/db/profil";
 import { perMinute } from "@/lib/ratelimit";
 
 const PRIVATE = { "cache-control": "private, no-store" };
+
+/** Dokumen Tata Profil milik sendiri, tanpa cache (null bila belum pernah disimpan). */
+export const GET = handle(async () => {
+  const user = await requireUser();
+  return Response.json({ doc: await profilSendiri(user.id) }, { headers: PRIVATE });
+});
 
 /** Simpan dokumen Tata Profil milik sendiri (autosave editor, maks ~96 KB). */
 export const PUT = handle(async (req: Request) => {

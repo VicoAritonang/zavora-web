@@ -82,6 +82,15 @@ export const useTata = create<TataState>()((set, get) => {
       const live = useSession.getState().mode === "live";
       const doc = live ? awal : (bacaLokal(handle) ?? awal);
       set({ handle, doc, past: [], future: [], status: "diam", pesan: null });
+      if (!live) return;
+      // halaman profil dicache beberapa menit; yang baru disimpan (di sini atau di perangkat lain) diambil langsung
+      fetch("/api/v1/profil", { credentials: "same-origin" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ doc: ProfilDoc | null }>) : null))
+        .then((d) => {
+          const s = get();
+          if (d?.doc && s.handle === handle && !s.past.length && !s.future.length) set({ doc: d.doc });
+        })
+        .catch(() => {});
     },
     ubah: (fn, opts) => {
       const cur = get().doc;
