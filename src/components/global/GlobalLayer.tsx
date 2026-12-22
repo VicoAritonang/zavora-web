@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -18,6 +19,9 @@ import { usePlayer, usePlayerClock } from "@/lib/stores/player";
 import { useUI } from "@/lib/stores/ui";
 import { syncThemeColor } from "@/lib/theme/world-transition";
 import { cn } from "@/lib/utils";
+
+// Semua isinya bergantung pada pilihan di perangkat: tidak ikut dirender (dan tidak ikut bundel) di server.
+const DuniaTrend = dynamic(() => import("@/features/trends/dunia/DuniaTrend"), { ssr: false });
 
 /** Halaman yang punya dunia sendiri, tanpa atmosfer global. */
 const IMMERSIVE = ["/imersif", "/galaksi/", "/studio-hours"];
@@ -51,6 +55,7 @@ export function GlobalLayer() {
     <MotionConfig reducedMotion="user">
       <ArtFilters />
       {!immersive && <Worlds />}
+      <DuniaTrend />
       <MiniPlayer />
       <RuangDengar />
       <DropDock />

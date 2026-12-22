@@ -158,7 +158,7 @@ Gaya Claude Motion (bentuk datar yang berubah wujud) dipakai sebagai animasi di 
 | `shapes.ts` | Bentuk gabungan: tetes, permata, piala, panji, balon bicara, amplop, "orang" (6 bentuk untuk craft berbeda). |
 | `Penjelas.tsx` | Pemutar. Naskah = adegan `{ caption, shapes, labels }`. Bentuk dengan id yang sama di dua adegan berubah wujud, yang baru tumbuh dari pusatnya, yang hilang menyusut. Satu loop rAF menulis atribut `d` langsung (tanpa render ulang React), berhenti di luar layar dan di tab tersembunyi, tidak berputar sendiri untuk reduced motion, dan berhenti di adegan terakhir. `MorphPath` = satu poligon yang berubah wujud saat datanya berganti. |
 
-Palet `--pg-a … --pg-e`, `--pg-ink`, `--pg-soft`, `--pg-line`, `--pg-bg` di `globals.css` ikut terang/gelap. `Penjelas` beradegan hanya untuk arti data karya tertentu (Sidik Rasa: `features/profil/penjelas.ts`, Bentuk Rasa: `features/jelajah/penjelas.ts`), dibuka dari "Apa ini?", tidak pernah sebagai segmen halaman.
+Palet `--pg-a … --pg-e`, `--pg-ink`, `--pg-soft`, `--pg-line`, `--pg-bg` di `globals.css` ikut terang/gelap. `Penjelas` beradegan hanya untuk arti data karya tertentu (Bentuk Rasa di Jelajah), dibuka dari "Apa ini?", tidak pernah sebagai segmen halaman.
 
 **Tur halaman** (`src/components/tur/`): tombol "?" (`TurTombol`) memuat `TurLayar` hanya saat ditekan. Lapisan gelap SVG dengan lubang `fill-rule: evenodd` di sekitar fitur yang disorot; lubangnya poligon yang di-resample dan di-lerp ke fitur berikutnya, jadi fitur itu tetap bisa diklik. Isi tur ada di `daftar.ts` (pemilih `[data-tur=…]`); langkah yang targetnya tidak tampil (mis. hanya untuk yang sudah masuk) dilewati. Panah kiri/kanan dan Esc berfungsi, warna sorot mengikuti aksen tempatnya. Koordinat di-render lewat `pathOf()` (satu desimal), karena `Math.sin` di server dan browser bisa berbeda di digit terakhir dan memicu hydration mismatch.
 
@@ -185,6 +185,14 @@ Profil @handle adalah satu dokumen JSON (`features/tata/types.ts`): `tema` (warn
 **Tabel.** `profil_tata` (dokumen, `tiru_dari`, `jumlah_tiru`), `tata_tiru` (satu baris per pasangan sumber–peniru, jadi jumlah tiru tidak bisa digelembungkan; dijaga trigger), `toko_barang` (harga, stok, terjual), `barang_milik` (nomor seri unik per barang), `dompet` + `dompet_mutasi` (saldo tidak bisa negatif, setiap perubahan tercatat). Pembelian hanya lewat `toko_beli(user, barang)`: baris barang dikunci (`for update`), nomor seri = urutan terjual, edisi terbatas tidak bisa melewati stok. Katalog di kode dan baris INSERT migrasi dijaga sama oleh `features/toko/toko.test.ts`.
 
 **API.** `PUT /api/v1/profil` (dokumen sendiri), `POST /api/v1/profil/tiru` (`{dari}`), `GET /api/v1/toko` (saldo, koleksi, stok), `POST /api/v1/toko/beli` (`{id}`). Bacaan publik (`profilPublik`, `milikPublik`) dicache dengan tag `user:<handle>`.
+
+### Blok kreator
+
+`BlokKreator.tsx` (Kartu Kreator, Proyek, Angka, Alat, Terbuka untuk, Waktu, Tanya jawab); perhitungannya di `kreator.ts` (segel, pembaca angka, jam per zona), sampul proyek di `MotifProyek.tsx`. Dokumen lama dinaikkan saat dibaca oleh `naik.ts` (blok `sidik` menjadi `kartunama`), jadi tidak perlu migrasi database. `blokKosong` + `tutupCelah` menyembunyikan blok kosong dari pengunjung. Nama, bio, kota, dan craft diubah lewat `AkunEditor` (Pengaturan dan panel Identitas).
+
+## Dunia Trend
+
+`features/trends/dunia/`: `pilih.ts` menentukan Trend yang dipakai dan cakupannya per halaman (penuh, efek saja, atau tidak sama sekali di `/studio-hours`); `palet.ts` menurunkan semua token situs dari nuansa Trend di ruang OKLCH dan menaikkan kontrasnya sampai lolos WCAG (diuji `dunia.test.ts` untuk setiap nuansa, terang dan gelap); `pasang.ts` memasang `html[data-trend]` + satu `<style>` dan menyimpannya di perangkat, sehingga skrip di `layout.tsx` bisa memasangnya sebelum halaman digambar; `mesin.ts` efek cuaca di kanvas; `Pemandangan.tsx` latar SVG. Hiasannya di `app/dunia.css`. Seluruhnya dimuat hanya di browser, jadi tidak menambah ukuran Worker. Profil ikut lewat kelas `.tata-ikut` dan bisa dikembalikan dengan "Lihat warna asli".
 
 ## Studio Hours: tempat umum dan rumah (migrasi 004)
 

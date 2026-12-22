@@ -4,8 +4,8 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
 import { Copy, GripHorizontal, Settings2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BlokIsi, tanpaPadding, type BlokCtx } from "./Blok";
-import { clampRect, place, readingOrder, type Rect } from "./grid";
+import { BlokIsi, blokKosong, tanpaPadding, type BlokCtx } from "./Blok";
+import { clampRect, place, readingOrder, tutupCelah, type Rect } from "./grid";
 import { Latar } from "./Latar";
 import { COLS, FONTS, GAP_PX, JENIS, ROW_PX, type Blok, type ProfilDoc, type Tema } from "./types";
 
@@ -21,7 +21,7 @@ const lum = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 export const isGelap = (hex: string) => lum(hex) < 0.22;
-const kontras = (hex: string) => (lum(hex) > 0.45 ? "#12131a" : "#ffffff");
+const kontras = (hex: string) => (lum(hex) > 0.3 ? "#12131a" : "#ffffff");
 
 /** Variabel CSS tema + pemetaan ulang token situs, supaya komponen lain ikut warna profil. */
 export function temaVars(t: Tema): CSSProperties {
@@ -82,12 +82,14 @@ function useLebarSm() {
   return sm;
 }
 
-export function Kanvas({ doc, ctx, edit }: { doc: ProfilDoc; ctx: Omit<BlokCtx, "tema" | "edit">; edit?: KanvasEdit }) {
+export function Kanvas({ doc, ctx, edit, mode }: { doc: ProfilDoc; ctx: Omit<BlokCtx, "tema" | "edit">; edit?: KanvasEdit; /** terang/gelap; bawaan dari warna latar profil */ mode?: "light" | "dark" }) {
   const grid = useRef<HTMLDivElement>(null);
   const sm = useLebarSm();
   const [drag, setDrag] = useState<{ id: string; rect: Rect } | null>(null);
   const start = useRef<{ x: number; y: number; rect: Rect; mode: "geser" | "ukur"; min: readonly [number, number] } | null>(null);
-  const shown = drag ? place(doc.blok, drag.id, drag.rect) : doc.blok;
+  // pengunjung tidak melihat kotak kosong; pemiliknya melihat petunjuk untuk mengisinya
+  const tampil = ctx.isOwn || edit ? doc.blok : tutupCelah(doc.blok, doc.blok.filter((b) => !blokKosong(b, ctx.handle, ctx.pages.length > 0)));
+  const shown = drag ? place(tampil, drag.id, drag.rect) : tampil;
   const order = readingOrder(shown);
   const anim = ANIM[doc.tema.animasi];
   const full: BlokCtx = { ...ctx, tema: doc.tema, edit: !!edit };
@@ -123,7 +125,7 @@ export function Kanvas({ doc, ctx, edit }: { doc: ProfilDoc; ctx: Omit<BlokCtx, 
   };
 
   return (
-    <div className={cn("tata-root relative", edit && "tata-edit")} style={temaVars(doc.tema)} data-theme={isGelap(doc.tema.warna.bg) ? "dark" : "light"}>
+    <div className={cn("tata-root relative", edit ? "tata-edit" : ctx.ikutTrend && "tata-ikut")} style={temaVars(doc.tema)} data-theme={mode ?? (isGelap(doc.tema.warna.bg) ? "dark" : "light")}>
       <Latar tema={doc.tema} handle={ctx.handle} />
       <div ref={grid} className="tata-grid" onPointerDown={edit ? () => edit.onPilih(null) : undefined}>
         {shown.map((b) => {

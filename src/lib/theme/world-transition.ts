@@ -9,7 +9,9 @@ export const CARD_SELECTOR =
 const THEME_COLOR: Record<World, string> = { light: "#fbfaf7", dark: "#08060f" };
 
 export function syncThemeColor(world: World) {
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", THEME_COLOR[world]));
+  // tema Trend mengganti --bg, jadi bilah peramban mengikuti nilai yang benar-benar terpasang
+  const trend = document.documentElement.dataset.trend ? getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() : "";
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", trend || THEME_COLOR[world]));
 }
 
 // Proporsi dan kemiringan yang sama dengan simbol (Brand.tsx).
@@ -91,7 +93,8 @@ function makeGlow(world: World, x: number, y: number) {
   el.style.transform = `translate3d(${x}px,${y}px,0)`;
   const rx = 100 * RATIO;
   const off = 100 * CROSS;
-  const [outer, inner] = world === "dark" ? ["#e6dcff", "#fff9ec"] : ["#b79dff", "#fff3dc"];
+  const trend = document.documentElement.dataset.trend ? "var(--zv-lavender)" : null;
+  const [outer, inner] = world === "dark" ? [trend ?? "#e6dcff", "#fff9ec"] : [trend ?? "#b79dff", "#fff3dc"];
   const ring = (color: string, width: number, blur: number, op: number) =>
     `<g fill="none" stroke="${color}" stroke-width="${width}" opacity="${op}" style="filter:blur(${blur}px)"><ellipse cy="${-off}" rx="${rx}" ry="100"/><ellipse cy="${off}" rx="${rx}" ry="100"/></g>`;
   el.innerHTML = `<svg viewBox="-450 -450 900 900" aria-hidden="true"><g transform="rotate(-27)">${ring(outer, 46, 22, 0.75)}${ring(inner, 10, 6, 0.9)}</g></svg>`;

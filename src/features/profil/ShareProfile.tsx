@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { getCreator } from "@/lib/data/creators";
-import { karyaBy } from "@/lib/data/karya";
-import { rasaOf } from "./art";
 
 /**
  * Tombol Bagikan profil. Isi lembarnya (kartu Story di canvas, kode QR,
@@ -21,7 +19,7 @@ export function ShareProfile({ handle, isOwn, className }: { handle: string; isO
   const close = useCallback(() => setOpen(false), []);
   const card = useMemo(() => {
     const c = getCreator(handle);
-    return { handle, name: c.name, hue: c.hue, crafts: `${c.crafts.map((cr) => CRAFT_LABEL[cr]).join(" · ")} · ${c.city}`, rasa: rasaOf(handle, karyaBy(handle)) };
+    return { handle, name: c.name, hue: c.hue, crafts: [...c.crafts.map((cr) => CRAFT_LABEL[cr]), c.city].filter(Boolean).join(" · ") };
   }, [handle]);
   return (
     <>

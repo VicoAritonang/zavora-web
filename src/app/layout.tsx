@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Caveat, DM_Serif_Display, Fraunces, Instrument_Serif, JetBrains_Mono, Manrope, Silkscreen, Space_Grotesk, Syne, Unbounded } from "next/font/google";
 import { GlobalLayer } from "@/components/global/GlobalLayer";
 import "./globals.css";
+import "./dunia.css";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
 const fraunces = Fraunces({
@@ -49,8 +50,11 @@ export const viewport: Viewport = {
  * ke /beranda. Ini hanya berlaku saat dokumen dimuat (masuk dari luar, ketik
  * URL, muat ulang); klik logo di dalam aplikasi adalah navigasi klien, jadi
  * landing tetap bisa dibuka dengan sengaja.
+ *
+ * Tema Trend (features/trends/dunia): CSS-nya disimpan di perangkat dan dipasang
+ * di sini, kecuali di Studio Hours yang punya suasana sendiri.
  */
-const themeScript = `try{var d=document.documentElement;if(location.pathname==='/'){var s=JSON.parse(localStorage.getItem('zavora-session')||'null');if(s&&s.state&&s.state.user){d.style.visibility='hidden';location.replace('/beranda');}}var t=localStorage.getItem('zavora-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;if(localStorage.getItem('zavora-sidebar')==='mini')d.dataset.sidebar='mini'}catch(e){}`;
+const themeScript = `try{var d=document.documentElement;if(location.pathname==='/'){var s=JSON.parse(localStorage.getItem('zavora-session')||'null');if(s&&s.state&&s.state.user){d.style.visibility='hidden';location.replace('/beranda');}}var t=localStorage.getItem('zavora-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;if(localStorage.getItem('zavora-sidebar')==='mini')d.dataset.sidebar='mini';var z=JSON.parse(localStorage.getItem('zavora-dunia')||'null');if(z&&z.v===1&&z.css&&!/^\\/studio-hours(\\/|$)/.test(location.pathname)){var c=document.createElement('style');c.id='dunia-css';c.textContent=z.css;document.head.appendChild(c);d.dataset.trend=z.vibe}}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -22,6 +22,7 @@ import { TrendStage, TrendWelcome, skinVars } from "@/features/trends/Stage";
 import { shouldWelcome, useHydrateTrendPrefs, useTrendPrefs, type Intensity } from "@/features/trends/store";
 import { THEMES, TIER_LABEL, skinOf, type Skin } from "@/features/trends/themes";
 import { Trophy } from "@/features/trends/Trophy";
+import { useDuniaAktif } from "@/features/trends/dunia/keadaan";
 
 type Tab = "klasemen" | "entri" | "tim" | "diskusi" | "aturan";
 
@@ -132,7 +133,7 @@ export function JamView({ slug }: { slug: string }) {
   const cta =
     jam.status === "berlangsung" ? (
       <Button size="lg" className={cn("sm:ml-auto", joined ? "!bg-white/10 !text-white" : "!bg-[var(--trend-accent)] !text-night")} icon={joined ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />} onClick={() => run({ type: "ikut-jam", slug, label }, () => toggle("jams", slug))}>
-        {joined ? "Kamu ikut · kirim entri" : "Ikut Trend"}
+        {joined ? "Kamu ikut" : "Ikut Trend"}
       </Button>
     ) : jam.status === "segera" ? (
       <Button size="lg" className={cn("sm:ml-auto", joined ? "!bg-white/10 !text-white" : "!bg-[var(--trend-accent)] !text-night")} icon={joined ? <Check className="h-4 w-4" /> : <Bell className="h-4 w-4" />} onClick={() => run({ type: "ikut-jam", slug, label }, () => toggle("jams", slug))}>
@@ -196,6 +197,7 @@ export function JamView({ slug }: { slug: string }) {
           )}
           {cta}
         </div>
+        <SuasanaTrend jam={jam} joined={joined} />
 
         <AnimatePresence>{customize && <AppearancePanel jam={jam} skin={skin} onReplay={() => setWelcome(true)} />}</AnimatePresence>
       </TrendStage>
@@ -299,6 +301,30 @@ export function JamView({ slug }: { slug: string }) {
           {tab === "aturan" && <Rules jam={jam} skin={skin} />}
         </motion.div>
       </AnimatePresence>
+    </div>
+  );
+}
+
+/** Satu baris di bawah tombol ikut: apa yang terjadi pada tampilan Zavora, dan cara mengubahnya. */
+function SuasanaTrend({ jam, joined }: { jam: Jam; joined: boolean }) {
+  const terpasang = useDuniaAktif((s) => s.aktif?.jam.slug === jam.slug);
+  const masuk = useSession((s) => !!s.user);
+  const { setDunia } = useTrendPrefs.getState();
+  const lewat = jam.status === "selesai";
+  const cls = "rounded-full bg-white/10 px-3.5 py-1.5 font-semibold text-white transition-colors hover:bg-white/20";
+  return (
+    <div data-tur="suasana" className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/15 pt-4 text-[13px] text-white/70">
+      {terpasang ? (
+        <>
+          <span>Seluruh Zavora sedang bersuasana {jam.theme}.</span>
+          <button type="button" data-dunia-tombol onClick={() => useDuniaAktif.getState().setPanel(true)} className={cls}>Atur suasana</button>
+          <button type="button" onClick={() => setDunia(lewat ? { slug: null, aktif: joined } : { aktif: false })} className="rounded-full px-2 py-1.5 font-semibold hover:text-white">Lepas</button>
+        </>
+      ) : joined || (lewat && masuk) ? (
+        <button type="button" onClick={() => setDunia({ slug: jam.slug, aktif: true })} className={cls}>Pakai suasana {jam.theme} di seluruh Zavora</button>
+      ) : (
+        <span>{lewat ? "Masuk untuk memakai suasana ini di seluruh Zavora." : `Begitu kamu ikut, seluruh Zavora berganti suasana menjadi ${jam.theme}.`}</span>
+      )}
     </div>
   );
 }

@@ -103,8 +103,14 @@ export interface Tema {
 
 export const JENIS = {
   identitas: { label: "Identitas", hint: "Nama, bio, tombol ikuti", min: [4, 5], def: [7, 9] },
-  sidik: { label: "Sidik Rasa", hint: "Poligon rasa dari karyamu", min: [3, 4], def: [5, 9] },
+  kartunama: { label: "Kartu Kreator", hint: "Kartu dua sisi dengan segel milikmu sendiri", min: [3, 8], def: [5, 9] },
+  proyek: { label: "Proyek", hint: "Panggung untuk hal yang kamu bangun", min: [4, 7], def: [12, 9] },
   tautan: { label: "Tautan", hint: "Kartu Spotify, Instagram, dan 18 lainnya", min: [3, 3], def: [12, 8] },
+  buka: { label: "Terbuka untuk", hint: "Komisi, kolaborasi, atau pekerjaan", min: [3, 4], def: [5, 6] },
+  angka: { label: "Angka", hint: "Capaian yang bisa kamu ceritakan", min: [3, 3], def: [7, 4] },
+  alat: { label: "Alat", hint: "Yang kamu pakai setiap hari", min: [3, 3], def: [12, 4] },
+  tanya: { label: "Tanya jawab", hint: "Pertanyaan yang sering kamu dapat", min: [3, 5], def: [5, 6] },
+  waktu: { label: "Waktu", hint: "Jam dan langit di kotamu sekarang", min: [3, 4], def: [4, 5] },
   rumah: { label: "Rumah", hint: "Empat ruangan yang bisa dikunjungi", min: [6, 8], def: [12, 15] },
   karya: { label: "Karya", hint: "Semua karya, pilihan, atau Jejak", min: [3, 4], def: [12, 11] },
   favorit: { label: "Empat Favorit", hint: "Karya yang membentukmu", min: [4, 4], def: [12, 6] },
@@ -121,6 +127,33 @@ export const JENIS = {
 } as const;
 export type Jenis = keyof typeof JENIS;
 
+export const MOTIF = { graf: "Graf", alir: "Alur", perisai: "Perisai", data: "Grafik", obrolan: "Obrolan", orbit: "Orbit", surya: "Surya", peta: "Peta" } as const;
+export type MotifId = keyof typeof MOTIF;
+
+export const BAHAN = { holo: "Holo", emas: "Emas", tinta: "Tinta", kertas: "Kertas" } as const;
+export type BahanId = keyof typeof BAHAN;
+
+export const STATUS_BUKA = { terbuka: "Terbuka untuk", selektif: "Pilih-pilih, tapi boleh dicoba", penuh: "Sedang penuh" } as const;
+export type StatusBuka = keyof typeof STATUS_BUKA;
+
+export const ZONA = {
+  wib: { label: "WIB", iana: "Asia/Jakarta", kota: "Indonesia bagian barat" },
+  wita: { label: "WITA", iana: "Asia/Makassar", kota: "Indonesia bagian tengah" },
+  wit: { label: "WIT", iana: "Asia/Jayapura", kota: "Indonesia bagian timur" },
+} as const;
+export type ZonaId = keyof typeof ZONA;
+
+export interface ItemProyek {
+  judul: string;
+  ringkas: string;
+  peran: string;
+  tahun: string;
+  alat: string[];
+  url: string;
+  warna: string;
+  motif: MotifId;
+}
+
 export interface GayaBlok {
   /** warna latar kartu blok; null = ikut tema */
   latar?: string | null;
@@ -133,7 +166,13 @@ export interface GayaBlok {
 
 export interface IsiMap {
   identitas: { varian: "poster" | "tengah" | "ringkas"; tagline?: string };
-  sidik: { label: boolean };
+  kartunama: { peran: string; keahlian: string[]; catatan: string; bahan: BahanId };
+  proyek: { items: ItemProyek[]; tampilan: "panggung" | "daftar" };
+  buka: { status: StatusBuka; untuk: string[]; catatan: string; url: string; ajakan: string };
+  angka: { items: { nilai: string; label: string }[] };
+  alat: { items: string[]; tampilan: "pita" | "awan" };
+  tanya: { items: { t: string; j: string }[] };
+  waktu: { kota: string; zona: ZonaId; catatan: string };
   tautan: { tampilan: "ubin" | "ikon" | "daftar"; halaman: boolean };
   rumah: Record<string, never>;
   karya: { sumber: "semua" | "pilihan" | "jejak"; ids: string[]; tampilan: "kisi" | "masonry" | "pita"; kolom: number };

@@ -234,6 +234,8 @@ export function startAtmosphere({ canvas, beam, spot, dim, goboFar, goboNear }: 
     });
 
     ctx.clearRect(0, 0, W, H);
+    // tema Trend membawa cuacanya sendiri (features/trends/dunia/mesin.ts); di sini tinggal senter dan kemiringan kartu
+    if (document.documentElement.dataset.trend) return;
 
     if (dark) {
       ctx.globalCompositeOperation = "lighter";

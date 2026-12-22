@@ -123,7 +123,13 @@ export const temaDari = (preset: string, extra?: Partial<Tema>): Tema => {
 export function isiBawaan<J extends Jenis>(jenis: J): IsiMap[J] {
   const map: { [K in Jenis]: IsiMap[K] } = {
     identitas: { varian: "poster" },
-    sidik: { label: true },
+    kartunama: { peran: "", keahlian: [], catatan: "", bahan: "holo" },
+    proyek: { items: [], tampilan: "panggung" },
+    buka: { status: "terbuka", untuk: [], catatan: "", url: "", ajakan: "" },
+    angka: { items: [] },
+    alat: { items: [], tampilan: "pita" },
+    tanya: { items: [] },
+    waktu: { kota: "", zona: "wib", catatan: "" },
     tautan: { tampilan: "ubin", halaman: true },
     rumah: {},
     karya: { sumber: "semua", ids: [], tampilan: "masonry", kolom: 3 },
@@ -171,12 +177,12 @@ export function defaultDoc(c: Creator): ProfilDoc {
   const preset = presetFor(c);
   const blok = [
     buatBlok("identitas", { x: 0, y: 0 }, {}, {}, "identitas"),
-    buatBlok("sidik", { x: 7, y: 0 }, {}, {}, "sidik"),
+    buatBlok("kartunama", { x: 7, y: 0 }, {}, {}, "kartunama"),
     buatBlok("tautan", { x: 0, y: 9, h: 8 }, {}, {}, "tautan"),
     buatBlok("rumah", { x: 0, y: 17 }, {}, { judul: `Rumah ${c.name.split(" ")[0]}` }, "rumah"),
     buatBlok("karya", { x: 0, y: 32 }, {}, { judul: "Karya" }, "karya"),
-    buatBlok("signal", { x: 0, y: 43 }, {}, { judul: "Signal" }, "signal"),
-    buatBlok("crew", { x: 6, y: 43 }, {}, { judul: "Crew & Ruang" }, "crew"),
+    buatBlok("waktu", { x: 0, y: 43, w: 4, h: 6 }, {}, {}, "waktu"),
+    buatBlok("crew", { x: 4, y: 43, w: 8, h: 6 }, {}, { judul: "Crew & Ruang" }, "crew"),
   ];
   return { v: 1, tema: temaDari(preset), blok, rumah: {} };
 }
@@ -204,6 +210,8 @@ export function seedDoc(c: Creator, works: Karya[], all: Karya[]): ProfilDoc | n
           buatBlok("pengaruh", { x: 8, y: 35, w: 4, h: 12 }, { items: [{ handle: "nadia", catatan: "Cara dia memakai warna." }, { handle: "galih", catatan: "Panel komik yang berani kosong." }, { handle: "sari", catatan: "Disiplin sketsa harian." }] }, { judul: "Pengaruh" }),
           buatBlok("kurasi", { x: 0, y: 47, w: 6, h: 10 }, { judul: "Hujan dalam gambar", deskripsi: "Karya siapa saja yang membuat hujan terasa hangat.", ids: ids(others, 6, 6) }),
           buatBlok("etalase", { x: 6, y: 47, w: 6, h: 10 }, { ids: ["benda-kucing-kosmik", "bingkai-orbit", "stiker-holo"] }, { judul: "Etalase" }),
+          buatBlok("buka", { x: 0, y: 57, w: 5, h: 7 }, { status: "selektif", untuk: ["Sampul buku", "Karakter untuk game", "Kolaborasi zine"], catatan: "Dua slot komisi setiap bulan. Tidak mengerjakan logo." }),
+          buatBlok("tanya", { x: 5, y: 57, w: 7, h: 7 }, { items: [{ t: "Kenapa karaktermu selalu kelihatan capek?", j: "Karena mereka sedang di jalan pulang. Orang yang masih jalan walau capek selalu menarik untuk digambar." }, { t: "Mulai dari sketsa atau warna?", j: "Warna. Kalau suasananya sudah benar, garisnya biasanya ikut." }] }),
         ]),
         rumah: {},
       };
@@ -221,6 +229,8 @@ export function seedDoc(c: Creator, works: Karya[], all: Karya[]): ProfilDoc | n
           buatBlok("rumah", { x: 0, y: 34, w: 12, h: 15 }, {}, { judul: "Kamar produksi" }),
           buatBlok("perjalanan", { x: 0, y: 49, w: 6, h: 9 }, { items: [{ tahun: "2022", teks: "Lagu pertama, direkam pakai HP." }, { tahun: "2024", teks: "Host Lo-fi Jogja di Zavora." }, { tahun: "2026", teks: "EP Senja, mencari vokalis." }] }, { judul: "Perjalanan" }),
           buatBlok("etalase", { x: 6, y: 49, w: 6, h: 9 }, { ids: ["benda-piringan-emas", "latar-aurora", "bingkai-neon"] }, { judul: "Koleksi" }),
+          buatBlok("kartunama", { x: 0, y: 58, w: 5, h: 9 }, { peran: "Produser lo-fi", keahlian: ["Produksi", "Mixing", "Field recording"], catatan: "Kirim rekaman mentahmu, aku suka yang berisik.", bahan: "emas" }),
+          buatBlok("waktu", { x: 5, y: 58, w: 7, h: 9 }, { zona: "wib", catatan: "Biasanya rekaman setelah jam sepuluh malam." }),
         ]),
         rumah: {},
       };
@@ -253,6 +263,7 @@ export function seedDoc(c: Creator, works: Karya[], all: Karya[]): ProfilDoc | n
           buatBlok("rumah", { x: 0, y: 16, w: 12, h: 15 }, {}, { judul: "BASE" }),
           buatBlok("karya", { x: 0, y: 31, w: 12, h: 11 }, { tampilan: "kisi", kolom: 3 }, { judul: "GAMES" }),
           buatBlok("tautan", { x: 0, y: 42, w: 12, h: 5 }, { tampilan: "ikon" }),
+          buatBlok("alat", { x: 0, y: 47, w: 12, h: 4 }, { items: ["Godot", "Blender", "Aseprite", "Krita", "FMOD", "Tiled", "Git"] }),
         ]),
         rumah: {},
       };
@@ -285,8 +296,10 @@ export function tiru(src: ProfilDoc, fromHandle: string, owns: (id: string) => b
     const isi = isiBawaan(b.jenis);
     // gaya penyajian ikut, isi pribadi tidak
     if (b.jenis === "karya") Object.assign(isi, { tampilan: (b.isi as IsiMap["karya"]).tampilan, kolom: (b.isi as IsiMap["karya"]).kolom });
-    if (b.jenis === "tautan" || b.jenis === "identitas" || b.jenis === "sidik") Object.assign(isi, b.isi);
+    if (b.jenis === "tautan" || b.jenis === "identitas") Object.assign(isi, b.isi);
     if (b.jenis === "identitas") delete (isi as IsiMap["identitas"]).tagline;
+    if (b.jenis === "kartunama") (isi as IsiMap["kartunama"]).bahan = (b.isi as IsiMap["kartunama"]).bahan;
+    if (b.jenis === "proyek" || b.jenis === "alat") Object.assign(isi, { tampilan: (b.isi as { tampilan: string }).tampilan });
     if (b.jenis === "favorit") (isi as IsiMap["favorit"]).jumlah = (b.isi as IsiMap["favorit"]).jumlah;
     if (b.jenis === "teks") Object.assign(isi, { ukuran: (b.isi as IsiMap["teks"]).ukuran, gaya: (b.isi as IsiMap["teks"]).gaya });
     if (b.jenis === "hiasan") {

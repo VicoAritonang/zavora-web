@@ -1,11 +1,11 @@
-import { radar, type Pt } from "@/components/poligon/geometry";
+import type { Pt } from "@/components/poligon/geometry";
 import { RASA_DIMS, type RasaDim } from "@/lib/core/types";
 import type { Karya } from "@/lib/core/types";
 import { hashString, rng } from "@/lib/utils";
 
 /**
  * Seni profil yang sama untuk SVG (halaman) dan canvas (kartu Story):
- *  - Sidik Rasa: poligon 12 sisi dari rata-rata Spektrum Rasa karya;
+ *  - bentuk rasa: 12 nilai dari rata-rata Spektrum Rasa karya (cahaya di halaman tautan);
  *  - medan faset: latar low-poly dari hue kreator.
  * Murni dan deterministik, jadi server, klien, dan gambar unduhan sama persis.
  */
@@ -31,13 +31,6 @@ export function rasaOf(handle: string, works: Pick<Karya, "rasa">[]): Rasa12 {
     .slice(0, 3)
     .map(([d]) => d);
   return { values, top };
-}
-
-/** Tiga lapis poligon: rasa penuh, gema yang diputar sedikit, dan inti. */
-export function signatureLayers(v: number[], cx: number, cy: number, r: number): Pt[][] {
-  // gema: nilai dirata-rata dengan tetangganya, jadi lapis dalam lebih lembut dari lapis luar
-  const echo = v.map((x, i) => (v[(i + v.length - 1) % v.length] + x * 2 + v[(i + 1) % v.length]) / 4);
-  return [radar(v, cx, cy, r, 0), radar(echo, cx, cy, r * 0.68, 0), radar(echo.map((x) => x * x), cx, cy, r * 0.42, 0)];
 }
 
 export interface Facet {

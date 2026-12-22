@@ -79,7 +79,7 @@ function Ambien({ jenis, accent, seed }: { jenis: Tema["ambien"]; accent: string
   }, [jenis, seed]);
   if (jenis === "tanpa") return null;
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div aria-hidden className="tata-latar pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       {items.map((it) =>
         jenis === "poligon" ? (
           <svg key={it.k} viewBox="-30 -30 60 60" className="ambien-poligon" style={{ left: `${it.x}%`, top: `${it.y}%`, width: 30 + it.s * 50, animationDuration: `${it.d}s`, animationDelay: `${it.delay}s`, opacity: 0.18 }}>
@@ -100,7 +100,7 @@ export const Latar = memo(function Latar({ tema, handle }: { tema: Tema; handle:
   const { pola, warna, kuat } = tema.latar;
   return (
     <>
-      <div aria-hidden className={`pointer-events-none fixed inset-0 -z-10 overflow-hidden ${pola === "hujan" ? "latar-hujan" : pola === "mega" ? "latar-mega" : ""}`} style={polaCss(tema)}>
+      <div aria-hidden className={`tata-latar pointer-events-none fixed inset-0 -z-10 overflow-hidden ${pola === "hujan" ? "latar-hujan" : pola === "mega" ? "latar-mega" : ""}`} style={polaCss(tema)}>
         {pola === "faset" && <Faset seed={seed} color={warna} kuat={kuat} />}
         {pola === "bintang" && <Bintang seed={seed} color={warna} />}
         {pola === "aurora" && (

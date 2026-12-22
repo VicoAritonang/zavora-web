@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Copy, LayoutGrid, Paintbrush, Store } from "lucide-react";
+import { Copy, LayoutGrid, Paintbrush, Palette, Store } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useLinkPages } from "@/features/tautan/LinkPageView";
@@ -16,6 +16,7 @@ import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, type Intent } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { cn } from "@/lib/utils";
+import { useDuniaAktif } from "@/features/trends/dunia/keadaan";
 import { useToko, type Milik } from "@/features/toko/store";
 import { place } from "./grid";
 import { isGelap, Kanvas, temaVars } from "./Kanvas";
@@ -82,7 +83,13 @@ export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, k
   const doc = own ?? serverDoc;
   const milik = isOwn ? milikSendiri : milikServer;
   const onRumah = useCallback((patch: RumahDoc | null) => ubah((d) => ({ ...d, rumah: patch === null ? {} : { ...d.rumah, ...patch } }), { gabung: true }), [ubah]);
-  const ctx = useMemo(() => ({ handle, isOwn, pages, milik, kartu, rumah: doc.rumah, onRumah: isOwn ? onRumah : undefined }), [handle, isOwn, pages, milik, kartu, doc.rumah, onRumah]);
+  // Trend yang diikuti penonton ikut mewarnai profil; Mode Tata selalu memakai warna aslinya
+  const trend = useDuniaAktif((s) => s.aktif);
+  const temaApp = useUI((s) => s.theme);
+  const [asli, setAsli] = useState(false);
+  const ikut = !edit && !asli;
+  const terangGelap = trend && ikut ? temaApp : isGelap(doc.tema.warna.bg) ? "dark" : "light";
+  const ctx = useMemo(() => ({ handle, isOwn, pages, milik, kartu, rumah: doc.rumah, onRumah: isOwn ? onRumah : undefined, ikutTrend: ikut }), [handle, isOwn, pages, milik, kartu, doc.rumah, onRumah, ikut]);
   const sumber = doc.tiruDari ? findCreator(doc.tiruDari) : undefined;
 
   const mulai = (panel: "gaya" | "tambah" | null) => {
@@ -92,7 +99,7 @@ export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, k
 
   return (
     // tema dipasang di pembungkus, jadi bilah alat di atas papan ikut terbaca di latar gelap/terang profil
-    <div className={cn("mx-auto text-ink", doc.tema.lebar === "lebar" ? "max-w-[1280px]" : "max-w-[1100px]")} style={temaVars(doc.tema)} data-theme={isGelap(doc.tema.warna.bg) ? "dark" : "light"}>
+    <div className={cn("mx-auto text-ink", ikut && "tata-ikut", doc.tema.lebar === "lebar" ? "max-w-[1280px]" : "max-w-[1100px]")} style={temaVars(doc.tema)} data-theme={terangGelap}>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
         {isOwn ? (
           !edit && (
@@ -108,6 +115,11 @@ export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, k
             <TiruButton handle={handle} doc={doc} />
           </span>
         )}
+        {!edit && trend && (
+          <button type="button" aria-pressed={asli} onClick={() => setAsli((v) => !v)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-semibold text-muted hover:bg-sunken hover:text-ink">
+            <Palette className="h-4 w-4" /> {asli ? `Pakai suasana ${trend.jam.theme}` : "Lihat warna asli"}
+          </button>
+        )}
         {!edit && <TurTombol id="profil" className="h-8 w-8 text-[13px]" />}
         <span className="ml-auto flex flex-wrap items-center gap-x-3 text-muted">
           {sumber && <span>Tata letak dari <Link href={`/@${sumber.handle}`} className="font-semibold text-ink hover:underline">@{sumber.handle}</Link></span>}
@@ -118,6 +130,7 @@ export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, k
         <Kanvas
           doc={doc}
           ctx={ctx}
+          mode={terangGelap}
           edit={
             edit
               ? {

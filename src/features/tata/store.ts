@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { useSession } from "@/lib/stores/session";
+import { naikkan } from "./naik";
 import type { ProfilDoc } from "./types";
 
 /**
@@ -39,7 +40,7 @@ function simpanLokal(handle: string, doc: ProfilDoc) {
 export function bacaLokal(handle: string): ProfilDoc | null {
   try {
     const v = JSON.parse(localStorage.getItem(key(handle)) ?? "null");
-    return v && v.v === 1 && Array.isArray(v.blok) ? (v as ProfilDoc) : null;
+    return v && v.v === 1 && Array.isArray(v.blok) ? (naikkan(v) as ProfilDoc) : null;
   } catch {
     return null;
   }

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { safeLinkUrl } from "@/lib/core/links";
 import { ROOMS } from "@/features/rumah/config";
-import { AMBIEN, ANIMASI, COLS, EFEK_NAMA, FONTS, JENIS, KARTU, MAX_BLOK, MAX_ROWS, POLA, type ProfilDoc } from "./types";
+import { naikkan } from "./naik";
+import { AMBIEN, ANIMASI, BAHAN, COLS, EFEK_NAMA, FONTS, JENIS, KARTU, MAX_BLOK, MAX_ROWS, MOTIF, POLA, STATUS_BUKA, ZONA, type ProfilDoc } from "./types";
 
 /**
  * Validasi dokumen Tata Profil (server + editor). Semua nilai yang masuk ke
@@ -44,7 +45,13 @@ const url = z.string().max(500).refine((u) => u === "" || !!safeLinkUrl(u), "Ala
 
 const Blok = z.discriminatedUnion("jenis", [
   z.object({ ...rect, jenis: z.literal("identitas"), isi: z.object({ varian: z.enum(["poster", "tengah", "ringkas"]), tagline: teks(160).optional() }) }),
-  z.object({ ...rect, jenis: z.literal("sidik"), isi: z.object({ label: z.boolean() }) }),
+  z.object({ ...rect, jenis: z.literal("kartunama"), isi: z.object({ peran: teks(60), keahlian: z.array(teks(28)).max(5), catatan: teks(120), bahan: enumOf(BAHAN) }) }),
+  z.object({ ...rect, jenis: z.literal("proyek"), isi: z.object({ items: z.array(z.object({ judul: teks(60), ringkas: teks(180), peran: teks(48), tahun: teks(16), alat: z.array(teks(24)).max(6), url, warna: hex, motif: enumOf(MOTIF) })).max(8), tampilan: z.enum(["panggung", "daftar"]) }) }),
+  z.object({ ...rect, jenis: z.literal("buka"), isi: z.object({ status: enumOf(STATUS_BUKA), untuk: z.array(teks(40)).max(5), catatan: teks(160), url, ajakan: teks(28) }) }),
+  z.object({ ...rect, jenis: z.literal("angka"), isi: z.object({ items: z.array(z.object({ nilai: teks(14), label: teks(80) })).max(6) }) }),
+  z.object({ ...rect, jenis: z.literal("alat"), isi: z.object({ items: z.array(teks(24)).max(30), tampilan: z.enum(["pita", "awan"]) }) }),
+  z.object({ ...rect, jenis: z.literal("tanya"), isi: z.object({ items: z.array(z.object({ t: teks(90), j: teks(280) })).max(8) }) }),
+  z.object({ ...rect, jenis: z.literal("waktu"), isi: z.object({ kota: teks(40), zona: enumOf(ZONA), catatan: teks(80) }) }),
   z.object({ ...rect, jenis: z.literal("tautan"), isi: z.object({ tampilan: z.enum(["ubin", "ikon", "daftar"]), halaman: z.boolean() }) }),
   z.object({ ...rect, jenis: z.literal("rumah"), isi: z.object({}) }),
   z.object({ ...rect, jenis: z.literal("karya"), isi: z.object({ sumber: z.enum(["semua", "pilihan", "jejak"]), ids: z.array(karyaId).max(24), tampilan: z.enum(["kisi", "masonry", "pita"]), kolom: z.number().int().min(1).max(5) }) }),
@@ -103,7 +110,7 @@ export const ProfilDocSchema = z.object({
 
 /** Validasi + cek kunci jenis blok yang dikenal; lempar ZodError bila tidak sah. */
 export function parseDoc(input: unknown): ProfilDoc {
-  const doc = ProfilDocSchema.parse(input) as ProfilDoc;
+  const doc = ProfilDocSchema.parse(naikkan(input)) as ProfilDoc;
   for (const b of doc.blok) if (!(b.jenis in JENIS)) throw new Error("jenis blok tidak dikenal");
   return doc;
 }

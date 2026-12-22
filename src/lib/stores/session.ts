@@ -253,6 +253,8 @@ export const useSession = create<SessionState>()(
         const want = on ?? !has;
         if (want === has) return;
         set({ [key]: want ? [...list, id] : list.filter((x) => x !== id) } as Partial<SessionState>);
+        // mengikuti Trend mengganti suasana seluruh aplikasi (features/trends/dunia)
+        if (key === "jams" && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("zavora:trend", { detail: { slug: id, on: want } }));
         push("/api/v1/actions", { type: ACTION[key], id, on: want }, () => set({ [key]: list } as Partial<SessionState>));
       },
       apply: (crew, role) => set((s) => ({ applications: [...s.applications.filter((a) => !(a.crew === crew && a.role === role)), { crew, role, at: Date.now() }] })),

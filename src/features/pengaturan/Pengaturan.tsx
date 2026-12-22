@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, AtSign, Link2, Orbit } from "lucide-react";
+import { ArrowRight, AtSign, Link2, Orbit, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, Eyebrow } from "@/components/ui/primitives";
 import { TampilPrefs } from "@/features/langit/TampilPrefs";
 import { LinkEditor } from "@/features/tautan/LinkEditor";
 import { useSession } from "@/lib/stores/session";
+import { AkunEditor } from "@/features/profil/AkunEditor";
 import { HandleEditor } from "./HandleEditor";
 
 /** Pengaturan butuh akun; tamu diajak masuk dulu. */
@@ -35,6 +36,8 @@ function Section({ icon, title, body, children }: { icon: ReactNode; title: stri
 
 export function Pengaturan() {
   const handle = useSession((s) => s.user?.handle);
+  // formulir diisi ulang setelah AuthSync membawa data akun dari server
+  const siap = useSession((s) => s.mode !== "unknown");
   return (
     <div className="mx-auto max-w-[760px]">
       <Eyebrow>Pengaturan</Eyebrow>
@@ -43,6 +46,9 @@ export function Pengaturan() {
         <Gate>
           <Section icon={<AtSign className="h-4 w-4" />} title="@ nama pengguna" body="Alamat profilmu di zavora.id. Boleh diganti, identitas akunmu tetap sama.">
             <HandleEditor />
+          </Section>
+          <Section icon={<UserRound className="h-4 w-4" />} title="Data diri" body="Nama, bio, kota, dan craft yang tampil di profil dan kartumu.">
+            <AkunEditor key={siap ? "siap" : "tunggu"} />
           </Section>
           <Section icon={<Link2 className="h-4 w-4" />} title="Halaman tautan" body="Link-in-bio untuk Instagram, TikTok, YouTube. Halaman utama tampil langsung di profilmu.">
             <Link href="/pengaturan/tautan" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent hover:underline">

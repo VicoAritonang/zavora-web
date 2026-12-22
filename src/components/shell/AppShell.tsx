@@ -26,6 +26,7 @@ import { DEMO_HANDLE } from "@/lib/data/creators";
 import { useSession, useMyHandle } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { useJev } from "@/features/jev/store";
+import { TombolDunia, TopiLogo } from "@/features/trends/dunia/Hiasan";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -99,6 +100,7 @@ function Sidebar() {
         <Link href="/" className="flex h-10 shrink-0 items-center gap-2.5 px-2 text-ink" aria-label="Zavora, halaman utama">
           <span className="world-logo relative h-8 w-8 shrink-0">
             <ZavoraSymbol className="h-full w-full" sizes="64px" />
+            <TopiLogo />
           </span>
           <Wordmark className="side-label h-[13px] w-auto shrink-0" />
         </Link>
@@ -193,6 +195,7 @@ function TopBar() {
         <Kbd>K</Kbd>
       </button>
       <div className="ml-auto flex items-center gap-1">
+        <TombolDunia />
         <LampCord />
         {user ? (
           <button type="button" aria-label="Notifikasi" className="group relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink">
@@ -214,6 +217,7 @@ function TopBar() {
           </>
         )}
       </div>
+      <span aria-hidden className="dn-gantung" />
     </header>
   );
 }

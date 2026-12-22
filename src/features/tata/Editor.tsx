@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Check, Lock, Paintbrush, Plus, Redo2, Search, Store
 import { KaryaArt } from "@/components/art/KaryaArt";
 import { Avatar } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
+import { AkunEditor } from "@/features/profil/AkunEditor";
 import { SocialLinksEditor, useCreatorLinks } from "@/features/profil/SocialLinks";
 import { barangById, KATALOG, KELANGKAAN } from "@/features/toko/katalog";
 import { BENTUK, Bentuk, PratinjauBarang, Stiker } from "@/features/toko/Seni";
@@ -15,8 +16,9 @@ import { karya as katalogKarya } from "@/lib/data/karya";
 import { cn } from "@/lib/utils";
 import { firstFree, readingOrder } from "./grid";
 import { buatBlok, isiBawaan, PRESETS, temaDari } from "./presets";
+import { MotifProyek } from "./MotifProyek";
 import { useTata } from "./store";
-import { AMBIEN, ANIMASI, EFEK_NAMA, FONTS, JENIS, KARTU, POLA, type Blok, type FontId, type IsiMap, type Jenis, type KartuId, type ProfilDoc, type Tema } from "./types";
+import { AMBIEN, ANIMASI, BAHAN, EFEK_NAMA, FONTS, JENIS, KARTU, MOTIF, POLA, type Blok, type FontId, type IsiMap, type ItemProyek, type Jenis, type MotifId, type KartuId, type ProfilDoc, type Tema } from "./types";
 
 /**
  * Mode Tata: bilah alat di bawah layar dan panel di kanan (lembar di HP).
@@ -85,6 +87,33 @@ function Isian({ label, value, onChange, max, multi, placeholder }: { label: str
   );
 }
 
+/** Daftar kata pendek: satu baris per isi, Enter menambah. */
+function Butir({ label, items, maks, panjang, contoh, onChange }: { label: string; items: string[]; maks: number; panjang: number; contoh: string; onChange: (v: string[]) => void }) {
+  const [v, setV] = useState("");
+  const tambah = () => {
+    // tempel "Figma, Blender, Procreate" sekaligus
+    const baru = v.split(",").map((x) => x.trim().slice(0, panjang)).filter((x) => x && !items.includes(x));
+    if (baru.length) onChange([...items, ...baru].slice(0, maks));
+    setV("");
+  };
+  return (
+    <div>
+      <span className="flex justify-between"><Label>{label}</Label><span className="tabular text-[11px] text-faint">{items.length}/{maks}</span></span>
+      {items.length > 0 && (
+        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+          {items.map((x) => <li key={x} className="inline-flex items-center gap-1 rounded-full bg-tint py-1 pl-3 pr-1.5 text-[12px] font-semibold text-accent-soft-fg">{x}<button type="button" aria-label={`Hapus ${x}`} onClick={() => onChange(items.filter((y) => y !== x))} className="rounded-full p-0.5 hover:bg-surface"><X className="h-3 w-3" /></button></li>)}
+        </ul>
+      )}
+      {items.length < maks && (
+        <div className="mt-1.5 flex gap-1.5">
+          <input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); tambah(); } }} placeholder={contoh} aria-label={`Tambah: ${label}`} className="h-9 min-w-0 flex-1 rounded-md border border-line bg-bg px-2.5 text-[13px] outline-none focus:border-accent" />
+          <button type="button" onClick={tambah} aria-label="Tambahkan" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line hover:border-accent"><Plus className="h-4 w-4" /></button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Pemilih karya dari katalog (karya siapa saja). */
 function PilihKarya({ ids, max, onChange }: { ids: string[]; max: number; onChange: (ids: string[]) => void }) {
   const [q, setQ] = useState("");
@@ -144,11 +173,121 @@ function IsiEditor({ b, set, handle }: { b: Blok; set: (isi: Partial<IsiMap[Jeni
           <Label>Susunan</Label>
           <Pil label="Susunan identitas" value={b.isi.varian} options={{ poster: "Poster", tengah: "Tengah", ringkas: "Ringkas" }} onChange={(varian) => set({ varian })} />
           <Isian label="Kalimat pembuka (kosong = bio)" value={b.isi.tagline ?? ""} max={160} onChange={(tagline) => set({ tagline })} />
-          <p className="text-[12px] text-muted">Nama, foto, dan bio diubah di <Link href="/pengaturan" className="font-semibold text-accent">Pengaturan</Link>.</p>
+          <div className="border-t border-line pt-3"><AkunEditor /></div>
         </>
       );
-    case "sidik":
-      return <p className="text-[13px] text-muted">Sidik Rasa dihitung dari rata-rata rasa karyamu. Bentuknya berubah setiap kali kamu merilis karya baru.</p>;
+    case "kartunama":
+      return (
+        <>
+          <Isian label="Peran" value={b.isi.peran} max={60} placeholder="Ilustrator buku anak" onChange={(peran) => set({ peran })} />
+          <Label>Bahan kartu</Label>
+          <Pil label="Bahan kartu" value={b.isi.bahan} options={BAHAN} onChange={(bahan) => set({ bahan })} />
+          <Butir label="Yang kamu kerjakan (sisi belakang)" items={b.isi.keahlian} maks={5} panjang={28} contoh="Sampul buku" onChange={(keahlian) => set({ keahlian })} />
+          <Isian label="Catatan sisi belakang" value={b.isi.catatan} max={120} onChange={(catatan) => set({ catatan })} />
+          <p className="text-[12px] text-muted">Pola segel dihitung dari @-mu. Tidak ada dua yang sama.</p>
+        </>
+      );
+    case "proyek": {
+      const items = b.isi.items;
+      const ubah = (i: number, p: Partial<ItemProyek>) => set({ items: items.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+      return (
+        <>
+          <Pil label="Tampilan proyek" value={b.isi.tampilan} options={{ panggung: "Panggung", daftar: "Daftar" }} onChange={(tampilan) => set({ tampilan })} />
+          {items.map((p, i) => (
+            <details key={i} open={!p.judul} className="rounded-md bg-sunken p-2.5">
+              <summary className="cursor-pointer text-[13px] font-semibold">{p.judul || "Proyek baru"}</summary>
+              <div className="mt-3 space-y-3">
+                <Isian label="Judul" value={p.judul} max={60} onChange={(judul) => ubah(i, { judul })} />
+                <Isian label="Satu kalimat: apa dan untuk siapa" value={p.ringkas} max={180} multi onChange={(ringkas) => ubah(i, { ringkas })} />
+                <Isian label="Peranmu" value={p.peran} max={48} onChange={(peran) => ubah(i, { peran })} />
+                <Isian label="Tahun" value={p.tahun} max={16} onChange={(tahun) => ubah(i, { tahun })} />
+                <Butir label="Alat" items={p.alat} maks={6} panjang={24} contoh="Procreate" onChange={(alat) => ubah(i, { alat })} />
+                <Isian label="Tautan" value={p.url} max={500} placeholder="https://…" onChange={(url) => ubah(i, { url })} />
+                <Label>Sampul</Label>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(Object.keys(MOTIF) as MotifId[]).map((m) => (
+                    <button key={m} type="button" aria-pressed={p.motif === m} aria-label={`Sampul ${MOTIF[m]}`} title={MOTIF[m]} onClick={() => ubah(i, { motif: m })} className={cn("aspect-[4/3] overflow-hidden rounded-md ring-2", p.motif === m ? "ring-accent" : "ring-transparent")}><MotifProyek motif={m} warna={p.warna} /></button>
+                  ))}
+                </div>
+                <Warna label="Warna sampul" value={p.warna} onChange={(v) => v && ubah(i, { warna: v })} />
+                <div className="flex justify-between text-[12px] font-semibold">
+                  <button type="button" disabled={i === 0} onClick={() => set({ items: items.map((x, j) => (j === i - 1 ? items[i] : j === i ? items[i - 1] : x)) })} className="text-muted disabled:opacity-30">Naikkan</button>
+                  <button type="button" onClick={() => set({ items: items.filter((_, j) => j !== i) })} className="text-danger">Hapus proyek</button>
+                </div>
+              </div>
+            </details>
+          ))}
+          {items.length < 8 && <Button size="sm" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => set({ items: [...items, { judul: "", ringkas: "", peran: "", tahun: String(new Date().getFullYear()), alat: [], url: "", warna: "#5b3df5", motif: "graf" }] })}>Tambah proyek</Button>}
+        </>
+      );
+    }
+    case "buka":
+      return (
+        <>
+          <Label>Keadaan</Label>
+          <Pil label="Keadaan" value={b.isi.status} options={{ terbuka: "Terbuka", selektif: "Pilih-pilih", penuh: "Penuh" }} onChange={(status) => set({ status })} />
+          <Butir label="Terbuka untuk" items={b.isi.untuk} maks={5} panjang={40} contoh="Komisi ilustrasi" onChange={(untuk) => set({ untuk })} />
+          <Isian label="Catatan" value={b.isi.catatan} max={160} multi onChange={(catatan) => set({ catatan })} />
+          <Isian label="Tautan untuk menghubungimu" value={b.isi.url} max={500} placeholder="https://…" onChange={(url) => set({ url })} />
+          <Isian label="Tulisan tombol" value={b.isi.ajakan} max={28} placeholder="Hubungi" onChange={(ajakan) => set({ ajakan })} />
+        </>
+      );
+    case "angka": {
+      const items = b.isi.items;
+      return (
+        <>
+          {items.map((it, i) => (
+            <div key={i} className="flex gap-1.5">
+              <input value={it.nilai} maxLength={14} onChange={(e) => set({ items: items.map((x, j) => (j === i ? { ...x, nilai: e.target.value } : x)) })} aria-label="Angka" placeholder="120" className="h-9 w-20 rounded border border-line bg-bg px-2 text-[13px]" />
+              <input value={it.label} maxLength={80} onChange={(e) => set({ items: items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} aria-label="Cerita di baliknya" placeholder="halaman komik selesai" className="h-9 min-w-0 flex-1 rounded border border-line bg-bg px-2 text-[13px]" />
+              <button type="button" aria-label="Hapus angka" onClick={() => set({ items: items.filter((_, j) => j !== i) })} className="px-1 text-faint hover:text-danger"><X className="h-4 w-4" /></button>
+            </div>
+          ))}
+          {items.length < 6 && <Button size="sm" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => set({ items: [...items, { nilai: "", label: "" }] })}>Tambah angka</Button>}
+        </>
+      );
+    }
+    case "alat":
+      return (
+        <>
+          <Pil label="Tampilan alat" value={b.isi.tampilan} options={{ pita: "Pita berjalan", awan: "Diam" }} onChange={(tampilan) => set({ tampilan })} />
+          <Butir label="Alat" items={b.isi.items} maks={30} panjang={24} contoh="Blender" onChange={(items) => set({ items })} />
+        </>
+      );
+    case "tanya": {
+      const items = b.isi.items;
+      return (
+        <>
+          {items.map((it, i) => (
+            <div key={i} className="space-y-1.5 rounded-md bg-sunken p-2">
+              <input value={it.t} maxLength={90} onChange={(e) => set({ items: items.map((x, j) => (j === i ? { ...x, t: e.target.value } : x)) })} aria-label="Pertanyaan" placeholder="Pertanyaan" className="h-9 w-full rounded border border-line bg-bg px-2 text-[13px] font-semibold" />
+              <textarea value={it.j} maxLength={280} rows={3} onChange={(e) => set({ items: items.map((x, j) => (j === i ? { ...x, j: e.target.value } : x)) })} aria-label="Jawaban" placeholder="Jawabanmu" className="w-full resize-y rounded border border-line bg-bg px-2 py-1.5 text-[13px]" />
+              <button type="button" onClick={() => set({ items: items.filter((_, j) => j !== i) })} className="text-[12px] font-semibold text-danger">Hapus</button>
+            </div>
+          ))}
+          {items.length < 8 && (
+            <>
+              <Label>Pilih pertanyaan</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {["Mulai berkarya sejak kapan?", "Apa yang sedang membuatmu penasaran?", "Karya mana yang paling susah dilepas?", "Nasihat yang kamu pakai sampai sekarang?", "Kalau diajak kolaborasi, mulai dari mana?"].filter((t) => !items.some((x) => x.t === t)).map((t) => (
+                  <button key={t} type="button" onClick={() => set({ items: [...items, { t, j: "" }] })} className="rounded-full border border-line px-3 py-1.5 text-left text-[12px] font-semibold hover:border-accent">{t}</button>
+                ))}
+                <button type="button" onClick={() => set({ items: [...items, { t: "", j: "" }] })} className="rounded-full border border-dashed border-line-strong px-3 py-1.5 text-[12px] font-semibold">Tulis sendiri</button>
+              </div>
+            </>
+          )}
+        </>
+      );
+    }
+    case "waktu":
+      return (
+        <>
+          <Isian label="Kota (kosong = kota di data dirimu)" value={b.isi.kota} max={40} onChange={(kota) => set({ kota })} />
+          <Label>Zona waktu</Label>
+          <Pil label="Zona waktu" value={b.isi.zona} options={{ wib: "WIB", wita: "WITA", wit: "WIT" }} onChange={(zona) => set({ zona })} />
+          <Isian label="Kebiasaanmu" value={b.isi.catatan} max={80} placeholder="Biasanya membalas malam hari." onChange={(catatan) => set({ catatan })} />
+        </>
+      );
     case "tautan":
       return (
         <>
@@ -316,7 +455,7 @@ function PanelBlok({ b, doc, ubah, onTutup, handle }: { b: Blok; doc: ProfilDoc;
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <p className="heading-3">{JENIS[b.jenis].label}</p>
-        <div className="flex gap-1">
+        <div className="mr-9 flex gap-1">
           <button type="button" aria-label="Pindah ke atas" disabled={i <= 0} onClick={() => tukar(-1)} className="rounded-full p-1.5 hover:bg-sunken disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
           <button type="button" aria-label="Pindah ke bawah" disabled={i >= order.length - 1} onClick={() => tukar(1)} className="rounded-full p-1.5 hover:bg-sunken disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
           <button type="button" aria-label="Hapus blok" onClick={() => { ubah((d) => ({ ...d, blok: d.blok.filter((x) => x.id !== b.id) })); onTutup(); }} className="rounded-full p-1.5 text-danger hover:bg-sunken"><Trash2 className="h-4 w-4" /></button>
@@ -433,7 +572,7 @@ function PanelGaya({ doc, ubah }: { doc: ProfilDoc; ubah: (fn: (d: ProfilDoc) =>
 
 function PanelTambah({ doc, ubah, onPilih }: { doc: ProfilDoc; ubah: (fn: (d: ProfilDoc) => ProfilDoc) => void; onPilih: (id: string) => void }) {
   const ada = new Set(doc.blok.map((b) => b.jenis));
-  const unik: Jenis[] = ["identitas", "rumah", "sidik", "signal"];
+  const unik: Jenis[] = ["identitas", "rumah", "kartunama", "signal", "waktu"];
   return (
     <div className="grid grid-cols-2 gap-2">
       {(Object.keys(JENIS) as Jenis[]).map((j) => {

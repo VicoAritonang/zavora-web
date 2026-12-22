@@ -71,3 +71,15 @@ export function normalize<T extends Placed>(items: T[], minOf: (b: T) => readonl
   for (const b of readingOrder(out)) out = place(out, b.id, out.find((x) => x.id === b.id)!);
   return out;
 }
+
+/**
+ * Setelah beberapa blok disembunyikan, baris yang tadinya hanya diisi blok itu
+ * dihapus supaya papan tidak berlubang. Celah yang sengaja dibuat tetap ada.
+ */
+export function tutupCelah<T extends Placed>(semua: T[], sisa: T[]): T[] {
+  if (semua.length === sisa.length) return sisa;
+  const isi = (list: T[], y: number) => list.some((b) => b.y <= y && y < b.y + b.h);
+  const hilang: number[] = [];
+  for (let y = 0; y < bottom(semua); y++) if (isi(semua, y) && !isi(sisa, y)) hilang.push(y);
+  return sisa.map((b) => ({ ...b, y: b.y - hilang.filter((y) => y < b.y).length }));
+}

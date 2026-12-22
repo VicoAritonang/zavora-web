@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Download, Mail, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { rasaLabel } from "@/lib/core/rasa";
 import { qrMatrix, qrPath } from "@/lib/core/qr";
-import { RASA_DIMS } from "@/lib/core/types";
 import { useUI } from "@/lib/stores/ui";
 import { hashString } from "@/lib/utils";
-import { facetField, facetFill, layerFill, signatureLayers, type Rasa12 } from "./art";
+import { facetField, facetFill, layerFill } from "./art";
+import { segel } from "@/features/tata/kreator";
 import { SocialIcon } from "./SocialLinks";
 
 /**
@@ -23,7 +22,6 @@ export interface Card {
   name: string;
   hue: number;
   crafts: string;
-  rasa: Rasa12;
   url: string;
 }
 
@@ -82,28 +80,26 @@ async function drawStory(canvas: HTMLCanvasElement, c: Card) {
     g.stroke();
   }
 
-  // Sidik Rasa
+  // segel yang sama dengan di Kartu Kreator, dengan huruf awal namanya di tengah
   const cx = SW / 2;
-  const cy = 700;
-  const R = 330;
+  const cy = 660;
+  const R = 400;
   g.save();
-  g.strokeStyle = "rgba(255,255,255,0.14)";
-  g.lineWidth = 2;
-  for (const k of [1, 0.66, 0.33]) {
-    tri(Array.from({ length: 12 }, (_, i) => {
-      const a = -Math.PI / 2 + (i / 12) * Math.PI * 2;
-      return [cx + Math.cos(a) * R * k, cy + Math.sin(a) * R * k] as const;
-    }));
-    g.stroke();
-  }
+  g.translate(cx, cy);
+  g.scale(R / 100, R / 100);
   g.globalCompositeOperation = "screen";
-  signatureLayers(c.rasa.values, cx, cy, R).forEach((poly, i) => {
-    tri(poly);
-    g.globalAlpha = i === 0 ? 0.92 : 0.85;
-    g.fillStyle = layerFill(c.hue, i, true);
-    g.fill();
+  segel(hashString(c.handle)).forEach((d, i) => {
+    g.strokeStyle = i % 6 === 0 ? "#ffffff" : layerFill(c.hue, i % 3, true);
+    g.globalAlpha = i % 6 === 0 ? 0.85 : 0.6;
+    g.lineWidth = 0.42;
+    g.stroke(new Path2D(d));
   });
   g.restore();
+  g.fillStyle = "#ffffff";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = `300 210px ${display}`;
+  g.fillText((c.name.trim()[0] ?? "Z").toUpperCase(), cx, cy + 8);
 
   g.fillStyle = "#ffffff";
   g.textAlign = "center";
@@ -113,17 +109,6 @@ async function drawStory(canvas: HTMLCanvasElement, c: Card) {
   g.letterSpacing = "12px";
   g.fillText("ZAVORA", cx + 6, 150);
   g.letterSpacing = "0px";
-  // label rasa terkuat
-  g.font = `700 30px ${sans}`;
-  g.globalAlpha = 0.9;
-  for (const d of c.rasa.top) {
-    const i = RASA_DIMS.indexOf(d);
-    const a = -Math.PI / 2 + (i / 12) * Math.PI * 2;
-    const rr = R * c.rasa.values[i] + 44;
-    g.textAlign = Math.cos(a) > 0.3 ? "left" : Math.cos(a) < -0.3 ? "right" : "center";
-    g.fillText(rasaLabel(d), cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-  }
-
   g.globalAlpha = 1;
   g.textAlign = "center";
   g.font = `300 108px ${display}`;

@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { Penjelas } from "@/components/poligon/Penjelas";
-import { Sheet } from "@/components/ui/Sheet";
-import { sidikScript } from "@/features/profil/penjelas";
-import { ArrowUpRight, BookOpen, Coffee, Hammer, Headphones, HelpCircle, Link2, MapPin, MessageCircle, Plus, Sprout } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowUpRight, BookOpen, Coffee, Hammer, Headphones, Link2, MapPin, MessageCircle, Plus, Sprout } from "lucide-react";
 import { KaryaArt } from "@/components/art/KaryaArt";
 import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, AvatarStack, Pill, StatusChip } from "@/components/ui/primitives";
@@ -16,9 +12,7 @@ import { CountUp } from "@/components/ui/motion";
 import { EmbedTile, ItemTile } from "@/features/profil/Bento";
 import { Mosaik, type Tambahan } from "@/features/profil/kartu/Mosaik";
 import { useKartuProfil } from "@/features/profil/kartu/store";
-import { rasaOf } from "@/features/profil/art";
 import { ShareProfile } from "@/features/profil/ShareProfile";
-import { SidikRasa } from "@/features/profil/SidikRasa";
 import { SocialIcon, SocialLinksEditor, useCreatorLinks } from "@/features/profil/SocialLinks";
 import { Rumah } from "@/features/rumah/Rumah";
 import { barangById } from "@/features/toko/katalog";
@@ -36,6 +30,7 @@ import { useSession, type MyPost } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { cn, rng } from "@/lib/utils";
 import type { KartuData } from "@/lib/kartu/types";
+import { Alat, Angka, Buka, KartuNama, Proyek, Tanya, Waktu } from "./BlokKreator";
 import type { Blok, RumahDoc, Tema } from "./types";
 
 /**
@@ -53,6 +48,8 @@ export interface BlokCtx {
   kartu: KartuData[];
   rumah: RumahDoc;
   onRumah?: (patch: RumahDoc | null) => void;
+  /** warna mengikuti Trend yang sedang diikuti penonton (dunia.css .tata-ikut) */
+  ikutTrend?: boolean;
   /** sedang di Mode Tata: tampilkan petunjuk untuk blok kosong */
   edit: boolean;
 }
@@ -97,7 +94,7 @@ function Identitas({ b, ctx }: { b: Extract<Blok, { jenis: "identitas" }>; ctx: 
         {avatar(84)}
         <div className="min-w-0 flex-1">
           <h1 className="tata-judul text-[clamp(1.8rem,3.6vw,3rem)] leading-[1] tracking-[-0.03em]"><NamaEfek nama={c.name} efek={ctx.tema.efekNama} /></h1>
-          <p className="tata-muted mt-1.5 text-[14px]">@{c.handle} · {crafts} · {c.city}</p>
+          <p className="tata-muted mt-1.5 text-[14px]">{[`@${c.handle}`, crafts, c.city].filter(Boolean).join(" · ")}</p>
           {(b.isi.tagline || c.bio) && <p className="mt-2 max-w-xl text-[15px]">{b.isi.tagline || c.bio}</p>}
         </div>
         {actions}
@@ -114,10 +111,10 @@ function Identitas({ b, ctx }: { b: Extract<Blok, { jenis: "identitas" }>; ctx: 
       </h1>
       <p className="tata-muted mt-3 flex flex-wrap items-center gap-x-2 text-[14px]">
         <span className="font-semibold" style={{ color: "var(--b-tinta, var(--p-ink))" }}>@{c.handle}</span>
-        <span aria-hidden>·</span> {crafts} <span aria-hidden>·</span>
-        <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {c.city}</span>
+        {crafts && <><span aria-hidden>·</span> {crafts}</>}
+        {c.city && <><span aria-hidden>·</span> <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {c.city}</span></>}
       </p>
-      <p className={cn("tata-judul mt-4 max-w-xl text-pretty text-[1.3rem] leading-snug", center && "mx-auto")}>&ldquo;{b.isi.tagline || c.bio}&rdquo;</p>
+      {(b.isi.tagline || c.bio) && <p className={cn("tata-judul mt-4 max-w-xl text-pretty text-[1.3rem] leading-snug", center && "mx-auto")}>{b.isi.tagline || c.bio}</p>}
       <div className="mt-6">{actions}</div>
     </div>
   );
@@ -535,44 +532,65 @@ function CrewBlok({ ctx }: { ctx: BlokCtx }) {
   );
 }
 
-/** Sidik Rasa + penjelas poligon cara membacanya. */
-function Sidik({ ctx }: { ctx: BlokCtx }) {
-  const c = getCreator(ctx.handle);
-  const [buka, setBuka] = useState(false);
-  const tutup = useCallback(() => setBuka(false), []);
-  const works = useMemo(() => karyaBy(ctx.handle), [ctx.handle]);
-  const rasa = useMemo(() => rasaOf(ctx.handle, works), [ctx.handle, works]);
-  return (
-    <div className="relative h-full text-[var(--b-tinta,var(--p-ink))]">
-      <SidikRasa handle={ctx.handle} hue={c.hue} rasa={rasa} className="absolute inset-0 h-full w-full" />
-      <button type="button" onClick={() => setBuka(true)} className="absolute bottom-3 left-3 z-[1] inline-flex items-center gap-1.5 rounded-full bg-[var(--p-surface)]/85 px-3 py-1.5 text-[12px] font-semibold backdrop-blur">
-        Sidik Rasa · dari {works.length || "contoh"} karya <HelpCircle className="h-3.5 w-3.5 opacity-60" />
-      </button>
-      {buka && <SidikSheet nama={c.name} works={works} rasa={rasa} onClose={tutup} />}
-    </div>
-  );
-}
-
-function SidikSheet({ nama, works, rasa, onClose }: { nama: string; works: ReturnType<typeof karyaBy>; rasa: ReturnType<typeof rasaOf>; onClose: () => void }) {
-  const script = useMemo(() => sidikScript(nama, works, rasa), [nama, works, rasa]);
-  return createPortal(
-    <Sheet open onClose={onClose} label="Tentang Sidik Rasa" className="sm:!max-w-lg">
-      <div className="p-6 pt-12">
-        <Penjelas script={script} eyebrow="Apa itu Sidik Rasa?" />
-      </div>
-    </Sheet>,
-    document.body,
-  );
-}
-
 // ── pembungkus ──────────────────────────────────────────────────────
 
+/**
+ * Blok yang belum punya isi. Pengunjung tidak perlu melihat kotak kosong:
+ * Kanvas melewatkannya, pemiliknya tetap melihat petunjuk untuk mengisinya.
+ */
+export function blokKosong(b: Blok, handle: string, adaHalaman: boolean): boolean {
+  const c = findCreator(handle);
+  switch (b.jenis) {
+    case "proyek":
+    case "tanya":
+    case "angka":
+    case "pengaruh":
+    case "perjalanan":
+      return !b.isi.items.length;
+    case "alat":
+      return !b.isi.items.length && !c?.tools.length;
+    case "buka":
+      return !b.isi.untuk.length && !b.isi.catatan;
+    case "teks":
+      return !b.isi.isi.trim();
+    case "sedang":
+      return !Object.values(b.isi).some((v) => v.trim());
+    case "favorit":
+    case "kurasi":
+    case "etalase":
+      return !b.isi.ids.length;
+    case "karya":
+      return b.isi.sumber === "pilihan" ? !b.isi.ids.length : !karyaBy(handle).some((k) => b.isi.sumber === "semua" || k.jejak);
+    case "tautan":
+      return !adaHalaman && !Object.values(c?.links ?? {}).some(Boolean);
+    case "signal":
+      return !c || c.signal.minggu + c.signal.kritikBerguna + c.signal.proyekRilis === 0;
+    case "crew":
+      return !crews.some((x) => x.owner === handle || x.roles.some((r) => r.filledBy === handle)) && !ruang.some((r) => r.hosts.includes(handle));
+    default:
+      return false;
+  }
+}
+
 export function BlokIsi({ b, ctx }: { b: Blok; ctx: BlokCtx }) {
+  const kosong = (teks: string) => <Kosong ctx={ctx}>{teks}</Kosong>;
   switch (b.jenis) {
     case "identitas":
       return <Identitas b={b} ctx={ctx} />;
-    case "sidik":
-      return <Sidik ctx={ctx} />;
+    case "kartunama":
+      return <KartuNama b={b} ctx={ctx} />;
+    case "proyek":
+      return <Proyek b={b} ctx={ctx} kosong={kosong} />;
+    case "buka":
+      return <Buka b={b} ctx={ctx} kosong={kosong} />;
+    case "angka":
+      return <Angka b={b} ctx={ctx} kosong={kosong} />;
+    case "alat":
+      return <Alat b={b} ctx={ctx} kosong={kosong} />;
+    case "tanya":
+      return <Tanya b={b} ctx={ctx} kosong={kosong} />;
+    case "waktu":
+      return <Waktu b={b} ctx={ctx} />;
     case "tautan":
       return <Tautan b={b} ctx={ctx} />;
     case "rumah":
@@ -605,4 +623,4 @@ export function BlokIsi({ b, ctx }: { b: Blok; ctx: BlokCtx }) {
 }
 
 /** Blok tanpa kartu & tanpa judul: Rumah dan Hiasan mengisi kotaknya sendiri. */
-export const tanpaPadding = (b: Blok) => b.jenis === "rumah" || b.jenis === "sidik";
+export const tanpaPadding = (b: Blok) => b.jenis === "rumah" || b.jenis === "waktu";

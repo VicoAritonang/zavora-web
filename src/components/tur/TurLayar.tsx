@@ -29,6 +29,9 @@ const tampak = (el: HTMLElement | null) => {
   return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
 };
 
+/** Langkah yang fiturnya ada di halaman ini: hanya itu yang ditampilkan dan dihitung. */
+const ada = (l: { target: string | null }) => !l.target || tampak(lihat(l.target));
+
 /** Lubang sorot: segi delapan di sekitar target, atau segi enam kecil di tengah (langkah pembuka). */
 function bentukLubang(r: DOMRect | null): Pt[] {
   if (!r) return resample(ngon(6, innerWidth / 2, innerHeight / 2, 34), TITIK);
@@ -51,7 +54,7 @@ function bentukLubang(r: DOMRect | null): Pt[] {
 export default function TurLayar({ id, onClose }: { id: TurId; onClose: () => void }) {
   const tur = TUR[id];
   const langkah = tur.langkah;
-  const [i, setI] = useState(() => langkah.findIndex((l) => !l.target || tampak(lihat(l.target))));
+  const [i, setI] = useState(() => langkah.findIndex(ada));
   const [box, setBox] = useState<DOMRect | null>(null);
   const [kartuH, setKartuH] = useState(180);
   const [aksen, setAksen] = useState("#c9b8ff");
@@ -67,7 +70,7 @@ export default function TurLayar({ id, onClose }: { id: TurId; onClose: () => vo
   const pindah = useCallback(
     (d: 1 | -1) => {
       let n = i + d;
-      while (n >= 0 && n < langkah.length && langkah[n].target && !tampak(lihat(langkah[n].target))) n += d;
+      while (n >= 0 && n < langkah.length && !ada(langkah[n])) n += d;
       if (n >= langkah.length) return onClose();
       if (n < 0) return;
       setArah(d);
@@ -189,7 +192,7 @@ export default function TurLayar({ id, onClose }: { id: TurId; onClose: () => vo
         >
           <div className="flex items-center justify-between gap-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: aksen }}>
-              {tur.judul} · <span className="tabular">{i + 1}/{langkah.length}</span>
+              {tur.judul} · <span className="tabular">{langkah.slice(0, i).filter(ada).length + 1}/{langkah.filter(ada).length}</span>
             </p>
             <button type="button" onClick={onClose} aria-label="Tutup tur" className="-mr-1 inline-flex h-7 w-7 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white">
               <X className="h-4 w-4" />

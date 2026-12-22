@@ -85,7 +85,7 @@ export function Spotlight({ children, className, hue }: { children: ReactNode; c
  * Angka akhir sudah ada di HTML (SSR, pembaca layar, tes); hitungan hanya
  * dijalankan bila elemen belum terlihat saat dimuat.
  */
-export function CountUp({ value, className }: { value: number; className?: string }) {
+export function CountUp({ value, className, format = formatCount }: { value: number; className?: string; format?: (n: number) => string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-20px" });
   const reduced = useReducedMotion();
@@ -112,7 +112,7 @@ export function CountUp({ value, className }: { value: number; className?: strin
 
   return (
     <span ref={ref} className={cn("tabular", className)}>
-      {formatCount(Math.round(shown))}
+      {format(Math.round(shown))}
     </span>
   );
 }
