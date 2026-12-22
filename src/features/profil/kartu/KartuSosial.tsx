@@ -213,7 +213,7 @@ function Spotify(p: PropsKartu) {
     <div className="min-w-0 flex-1">
       <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white/80"><Logo p={p} className="h-4 w-4 text-[#1ed760]" /> {JENIS_LABEL[p.data?.jenis ?? "profil"]}</p>
       <p className="mt-1 line-clamp-2 text-balance font-display leading-[1.05] tracking-[-0.02em]" style={{ fontSize: Math.min(30, Math.max(17, p.w * (lebar ? 0.055 : 0.085))) }}>{p.data?.nama ?? "Spotify"}</p>
-      <p className="mt-0.5 truncate text-[11.5px] text-white/75">{angka(p.data) || p.data?.akun || (p.data?.contoh ? "Karya di Zavora" : akun(p))}</p>
+      <p className="mt-0.5 truncate text-[11.5px] text-white/75">{angka(p.data) || p.data?.akun || (p.data?.contoh ? "Karya di Zavora" : p.data?.nama ? "di Spotify" : akun(p))}</p>
     </div>
   );
   const piringan = (
@@ -624,8 +624,9 @@ function Situs(p: PropsKartu) {
         <div className="flex h-8 shrink-0 items-center gap-1.5 bg-black/35 px-3"><i className="h-2 w-2 rounded-full bg-[#ff6058]" /><i className="h-2 w-2 rounded-full bg-[#ffbe2f]" /><i className="h-2 w-2 rounded-full bg-[#2aca44]" /><span className="ml-2 min-w-0 flex-1 truncate rounded-full bg-white/10 px-2.5 py-0.5 text-[10.5px] text-white/80">{socialHandle("website", p.url)}</span></div>
         <div className="relative min-h-0 flex-1 overflow-hidden" style={{ background: `linear-gradient(140deg, ${p.data?.warna ?? "#6b35ff"}, #1c1930)` }}>
           <Gbr src={p.data?.sampul} className="absolute inset-0 h-full w-full transition-transform duration-[1.4s] group-hover/k:scale-105" />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-3.5 pt-10"><p className="line-clamp-2 text-[15px] font-semibold leading-snug">{p.data?.nama ?? socialHandle("website", p.url)}</p>{p.h > 220 && p.data?.bio && <p className="mt-1 line-clamp-2 text-[12px] text-white/75">{p.data.bio}</p>}</div>
         </div>
+        {/* Keterangan di bawah gambar, bukan di atasnya: gambar pratinjau situs biasanya sudah memuat tulisan sendiri. */}
+        <div className="shrink-0 bg-[#14121f] px-3.5 py-2.5"><p className="line-clamp-1 text-[14px] font-semibold leading-snug">{p.data?.nama ?? socialHandle("website", p.url)}</p>{p.h > 220 && p.data?.bio && <p className="mt-0.5 line-clamp-1 text-[12px] text-white/70">{p.data.bio}</p>}</div>
       </div>
     </Bungkus>
   );
