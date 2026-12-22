@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { RegisterData } from "@/components/global/RegisterData";
 import { LangitView } from "@/features/langit/LangitView";
-import { ruang } from "@/lib/data/community";
 import { GALAXY_THEMES } from "@/lib/galaksi/types";
 import { getLangit } from "@/lib/langit/repo";
 
@@ -16,8 +15,9 @@ export const revalidate = 60;
 
 const TEMA = new Set<string>(GALAXY_THEMES);
 
-export function generateStaticParams() {
-  return ruang.map((r) => ({ slug: r.slug }));
+/** Tidak dipanggang saat build: build tidak punya database, jadi langitnya akan kosong. Dirender saat pertama dibuka, lalu di-cache. */
+export function generateStaticParams(): { slug: string }[] {
+  return [];
 }
 
 export async function generateMetadata({ params }: PageProps<"/galaksi/[slug]">): Promise<Metadata> {

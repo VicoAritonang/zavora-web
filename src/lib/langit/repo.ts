@@ -181,8 +181,12 @@ const lengkapi = async ({ karyaRows, ...l }: Mentah): Promise<Langit> => ({ ...l
 const satu = cached("langit-satu", async (slug: string) => (await muat([slug], BATAS.bintang))[0] ?? null, { revalidate: 60, tags: (slug) => [tagLangit(slug)], memo: 8 });
 const semua = cached("langit-semua", () => muat(katalogRuang.map((r) => r.slug), 40), { revalidate: 120, tags: () => [TAG_SEMUA_LANGIT] });
 
-/** Kegiatan contoh hanya untuk mode demo; di produksi langit yang gagal dibaca tampil tanpa bintang karangan. */
-const kosong = () => authMode() === "live";
+/**
+ * Kegiatan contoh hanya untuk demo yang diminta terang-terangan (atau dev lokal).
+ * authMode() saja tidak cukup: build di Cloudflare tidak punya database, jadi
+ * terbaca "demo" dan bintang karangan ikut terpanggang ke halaman statis.
+ */
+const kosong = () => authMode() === "live" || (process.env.ZAVORA_AUTH !== "demo" && process.env.NODE_ENV === "production");
 
 export async function getLangit(slug: string): Promise<Langit | null> {
   const l = await satu(slug);
