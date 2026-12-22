@@ -36,7 +36,12 @@ test("suasana bisa dilepas dari bilah atas tanpa berhenti mengikuti Trend", asyn
   await page.getByRole("button", { name: "Ikut Trend" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-trend", "hujan");
   await page.getByRole("button", { name: "Suasana Trend Hujan" }).click();
-  await page.getByRole("button", { name: "Kembali ke Zavora biasa" }).click();
+  const lepas = page.getByRole("button", { name: "Kembali ke Zavora biasa" });
+  await expect(lepas).toBeVisible();
+  // panel harus berada di atas bola Zavai, jadi tidak ada bagian tombolnya yang tertutup
+  const lapis = (el: Element) => { let z = 0; for (let n: Element | null = el; n; n = n.parentElement) z = Math.max(z, Number(getComputedStyle(n).zIndex) || 0); return z; };
+  expect(await lepas.evaluate(lapis)).toBeGreaterThan(await page.getByRole("button", { name: /^Buka Zavai/ }).evaluate(lapis));
+  await lepas.click();
   await expect(page.locator("html")).not.toHaveAttribute("data-trend", /.+/);
   await page.reload();
   await expect(page.getByRole("button", { name: /Kamu ikut/ })).toBeVisible();

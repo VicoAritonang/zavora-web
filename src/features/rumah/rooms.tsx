@@ -139,7 +139,7 @@ export function StudioRoom({ cfg, tod, offset, creator, presence, isOwn, onFocus
             onClick={() =>
               onFocus(
                 working
-                  ? { title: isOwn ? "Kamu di meja kerja" : `${first} sedang fokus`, body: presence && presence.state === "fokus" ? `${task} · di ${presence.studio}, Studio Hours` : task, href: "/studio-hours", cta: "Fokus bareng di Studio Hours" }
+                  ? { title: isOwn ? "Kamu di meja kerja" : `${first} sedang fokus`, body: presence && presence.state === "fokus" && presence.studio ? `${task} · di ${presence.studio}, Studio Hours` : task, href: "/studio-hours", cta: "Fokus bareng di Studio Hours" }
                   : away
                     ? { title: `${first} sedang keluar`, body: "Kursinya kosong. Biasanya kembali sebelum sore." }
                     : { title: "Kursi masih hangat", body: `${first} sedang rehat di ruang tamu.` },

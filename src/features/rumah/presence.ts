@@ -9,9 +9,15 @@ import { hashString } from "@/lib/utils";
  * pengunjung melihat keadaan yang sama tanpa server.
  */
 export type Presence =
-  | { state: "fokus"; task: string; studio: string }
+  | { state: "fokus"; task: string; studio?: string }
   | { state: "santai"; task: string; studio?: string }
   | { state: "keluar" };
+
+/**
+ * Akun sungguhan: pengunjung melihat posisi yang dipilih pemiliknya di
+ * Dekorasi. Tidak ada kabar yang dikarang tentang orang yang nyata.
+ */
+export const presenceAkun = (posisi: "meja" | "sofa"): Presence => (posisi === "meja" ? { state: "fokus", task: "di meja kerja" } : { state: "santai", task: "bersantai" });
 
 const SLOT_MS = 9 * 60_000;
 

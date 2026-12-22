@@ -655,7 +655,7 @@ export default function Editor({ handle, pilih, onPilih, panelAwal, onSelesai }:
   return (
     <>
       {tampil && (tampil.jenis !== "blok" || sel) && (
-        <aside aria-label="Panel tata" className="fixed inset-x-0 bottom-0 z-[70] max-h-[62dvh] overflow-y-auto rounded-t-[var(--radius-xl)] border border-line bg-surface p-5 pb-28 text-ink shadow-lg sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-20 sm:max-h-none sm:w-[380px] sm:rounded-xl sm:pb-5">
+        <aside aria-label="Panel tata" className="fixed inset-x-0 bottom-0 z-[74] max-h-[62dvh] overflow-y-auto rounded-t-[var(--radius-xl)] border border-line bg-surface p-5 pb-28 text-ink shadow-lg sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-20 sm:max-h-none sm:w-[380px] sm:rounded-xl sm:pb-5">
           <button type="button" onClick={tutup} aria-label="Tutup panel" className="absolute right-3 top-3 rounded-full p-1.5 text-muted hover:bg-sunken"><X className="h-4 w-4" /></button>
           {tampil.jenis === "gaya" && (
             <>

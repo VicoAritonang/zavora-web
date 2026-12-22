@@ -202,7 +202,7 @@ function Panel() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.98 }}
           transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-          className="fixed inset-x-3 top-[72px] z-[65] max-h-[calc(100dvh-160px)] overflow-y-auto rounded-xl border border-line bg-surface p-4 text-ink shadow-lg sm:left-auto sm:right-6 sm:w-[340px]"
+          className="fixed inset-x-3 top-[72px] z-[74] max-h-[calc(100dvh-160px)] overflow-y-auto rounded-xl border border-line bg-surface p-4 text-ink shadow-lg sm:left-auto sm:right-6 sm:w-[340px]"
         >
           <p className="heading-3 pr-8">Suasana Trend</p>
           <button type="button" onClick={() => setPanel(false)} aria-label="Tutup" className="absolute right-3 top-3 rounded-full p-1.5 text-muted hover:bg-sunken"><X className="h-4 w-4" /></button>

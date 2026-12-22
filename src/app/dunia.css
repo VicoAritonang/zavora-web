@@ -21,7 +21,8 @@ html[data-trend="kembang-api"] { --dn-ikon: url("data:image/svg+xml,%3Csvg xmlns
 
 /* ── pemandangan ──────────────────────────────────────────────── */
 
-html[data-trend] :is(.world-day, .world-night) {
+/* sorot kursor bawaan mode gelap ikut dilepas: di atas pemandangan, ia hanya meredupkan teks */
+html[data-trend] :is(.world-day, .world-night, .world-dim) {
   display: none;
 }
 html[data-trend] ::selection {
@@ -264,6 +265,10 @@ html[data-trend="gugur"] :is(.world-card, :is(#konten, aside) .border.border-lin
 }
 html[data-trend="gugur"] :is(.world-card, :is(#konten, aside) .border.border-line.bg-surface:not(.rounded-full, input, textarea, select, button)):hover::before {
   transform: rotate(-9deg);
+}
+/* hiasan pojok kanan atas akan menindih tombol tutup di dialog */
+html:is([data-trend="gugur"], [data-trend="seram"]) [role="dialog"]::before {
+  display: none !important;
 }
 /* merdeka: pita merah putih di bibir atas */
 html[data-trend="merdeka"] :is(.world-card, :is(#konten, aside) .border.border-line.bg-surface:not(.rounded-full, input, textarea, select, button))::before {

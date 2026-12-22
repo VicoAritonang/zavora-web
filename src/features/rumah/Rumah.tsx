@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useCreatorLinks } from "@/features/profil/SocialLinks";
 import { crews } from "@/lib/data/community";
-import { creators, DEMO_HANDLE, findCreator, getCreator } from "@/lib/data/creators";
+import { creators, DEMO_HANDLE, findCreator, getCreator, kreatorContoh } from "@/lib/data/creators";
 import { getKarya, karyaBy } from "@/lib/data/karya";
 import type { Karya } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
@@ -26,7 +26,7 @@ const Dekorasi = dynamic(() => import("./Dekorasi").then((m) => m.Dekorasi), { s
 import { elemenBawaan } from "./benda";
 import type { TataElemen } from "./Elemen";
 import type { Elemen, RumahDoc } from "@/features/tata/types";
-import { presenceOf } from "./presence";
+import { presenceAkun, presenceOf } from "./presence";
 import { GaleriRoom, PrestasiRoom, StudioRoom, TamuRoom, type Focus, type GalleryItem } from "./rooms";
 import { useHydrateRumah, useRumah, type GuestNote } from "./store";
 
@@ -55,8 +55,9 @@ const LINES = [
   "Aku tinggalkan stiker kecil di sini ✦",
 ];
 
-/** Catatan contoh dari tetangga: deterministik per rumah. */
+/** Catatan contoh dari tetangga: deterministik per rumah, dan hanya di rumah kreator contoh. */
 function seedNotes(handle: string): GuestNote[] {
+  if (!kreatorContoh(handle)) return [];
   const h = hashString(handle);
   const pool = creators.filter((c) => c.handle !== handle && c.handle !== DEMO_HANDLE);
   return Array.from({ length: 4 }, (_, i) => {
@@ -142,7 +143,7 @@ export function Rumah({ handle, doc, onChange, fill }: { handle: string; doc?: R
   const pool = useGalleryPool(handle, works);
   const links = useCreatorLinks(handle, c.links);
   const now = useSlowNow();
-  const presence = now == null ? null : presenceOf(handle, now);
+  const presence = now == null ? null : kreatorContoh(handle) ? presenceOf(handle, now) : presenceAkun(cfg.posisi);
   const tod = cfg.cahaya === "auto" ? (now == null ? "siang" : timeOfDay(new Date(now).getHours())) : cfg.cahaya;
   const rooms = useMemo(() => {
     const list = cfg.ruangan.filter((r) => ROOMS.some((x) => x.id === r));
@@ -216,9 +217,9 @@ export function Rumah({ handle, doc, onChange, fill }: { handle: string; doc?: R
     : presence == null
       ? { dot: "bg-white/40", text: `Mengetuk pintu rumah ${first}…` }
       : presence.state === "fokus"
-        ? { dot: "bg-success", text: `${first} sedang fokus di meja kerja` }
+        ? { dot: "bg-success", text: presence.studio ? `${first} sedang fokus di meja kerja` : `${first} di meja kerja` }
         : presence.state === "santai"
-          ? { dot: "bg-warning", text: `${first} rehat di ruang tamu` }
+          ? { dot: "bg-warning", text: presence.studio ? `${first} rehat di ruang tamu` : `${first} di ruang tamu` }
           : { dot: "bg-white/40", text: `${first} sedang keluar rumah` };
 
   return (
@@ -358,7 +359,7 @@ export function Rumah({ handle, doc, onChange, fill }: { handle: string; doc?: R
 
       {canEdit && decorating && fill && typeof document !== "undefined" &&
         createPortal(
-          <div className="fixed inset-x-2 bottom-2 z-[70] max-h-[46dvh] overflow-y-auto rounded-xl shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:right-4 sm:w-[560px]">
+          <div className="fixed inset-x-2 bottom-2 z-[74] max-h-[46dvh] overflow-y-auto rounded-xl shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:right-4 sm:w-[560px]">
             <Dekorasi
               cfg={cfg}
               pool={pool}
@@ -415,6 +416,7 @@ function GuestbookSheet({ open, onClose, handle, notes, isOwn }: { open: boolean
             </div>
           </form>
         )}
+        {!notes.length && <p className="mt-5 rounded-md bg-sunken p-4 text-[14px] text-muted">{isOwn ? "Belum ada catatan di rumahmu." : "Belum ada catatan. Jadilah yang pertama."}</p>}
         <ul className="mt-5 max-h-[46dvh] space-y-2 overflow-y-auto">
           {notes.map((n) => (
             <li key={n.id} className="flex gap-3 rounded-md bg-sunken p-3">
