@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { normalizeSocial } from "@/lib/core/social";
 import type { Karya, SocialPlatform } from "@/lib/core/types";
-import { findCreator } from "@/lib/data/creators";
+import { kreatorContoh } from "@/lib/data/creators";
 import { karyaBy } from "@/lib/data/karya";
 import type { HasilKartu, StatusKartu } from "@/lib/db/kartu";
 import type { KartuData } from "@/lib/kartu/types";
@@ -55,8 +55,8 @@ const CONTOH: Partial<Record<SocialPlatform, (list: Karya[]) => Karya[]>> = {
  * diisi karya mereka di Zavora (ditandai "Contoh", menaut ke karyanya) dan
  * tidak memuat angka pengikut karangan.
  */
-function kartuContoh(handle: string, platform: SocialPlatform, url: string): KartuData | null {
-  const c = findCreator(handle);
+export function kartuContoh(handle: string, platform: SocialPlatform, url: string): KartuData | null {
+  const c = kreatorContoh(handle);
   if (!c?.links?.[platform] || kunciKlien(platform, c.links[platform]) !== kunciKlien(platform, url)) return null;
   const semua = karyaBy(handle);
   const list = (CONTOH[platform]?.(semua) ?? []).slice(0, 6);

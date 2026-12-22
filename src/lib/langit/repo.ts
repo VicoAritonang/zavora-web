@@ -2,7 +2,7 @@ import "server-only";
 import { authMode, HttpError } from "@/lib/auth/session";
 import { RASA_DIMS, type Karya } from "@/lib/core/types";
 import { ruang as katalogRuang } from "@/lib/data/community";
-import { findCreator } from "@/lib/data/creators";
+import { kreatorContoh } from "@/lib/data/creators";
 import { getKarya } from "@/lib/data/karya";
 import { cached, invalidate, tag } from "@/lib/db/cache";
 import { db, withDb } from "@/lib/db/client";
@@ -139,7 +139,7 @@ async function muat(slugs: string[], perRuang: number): Promise<Mentah[]> {
     ])) as [BintangRow[], KaryaBintangRow[], RasiRow[]];
 
     // Kreator dan karya di luar katalog bawaan, sekali ambil untuk semua Ruang.
-    const handles = [...new Set([...bintang.flatMap((b) => [b.handle, ...b.bantu]), ...karyaRows.map((k) => k.handle), ...rasi.flatMap((r) => [r.pembuka ?? "", ...r.titik.map((t) => t.handle)])])].filter((h) => h && !findCreator(h));
+    const handles = [...new Set([...bintang.flatMap((b) => [b.handle, ...b.bantu]), ...karyaRows.map((k) => k.handle), ...rasi.flatMap((r) => [r.pembuka ?? "", ...r.titik.map((t) => t.handle)])])].filter((h) => h && !kreatorContoh(h));
     const ids = [...new Set([...bintang.map((b) => b.karya), ...karyaRows.map((k) => k.id), ...rasi.flatMap((r) => r.titik.map((t) => t.karya))])].filter((x): x is string => !!x && !getKarya(x));
     const [kreator, karya] = (await Promise.all([
       handles.length ? sql.query(`select ${USER_COLS} from users where handle = any($1)`, [handles]) : [],

@@ -483,6 +483,12 @@ export function getCreator(handle: string): Creator {
   return c;
 }
 
+/**
+ * Hanya kreator contoh bawaan. findCreator juga mengembalikan akun database yang
+ * didaftarkan halaman, jadi tidak boleh dipakai untuk memutuskan "ini contoh".
+ */
+export const kreatorContoh = (handle: string): Creator | undefined => byHandle.get(handle);
+
 export function findCreator(handle: string): Creator | undefined {
   return byHandle.get(handle) ?? registeredCreator(handle);
 }

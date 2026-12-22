@@ -3,7 +3,7 @@ import { cached, invalidate, tag } from "@/lib/db/cache";
 import { db, withDb } from "@/lib/db/client";
 import { normalizeSocial, SOCIAL_ORDER } from "@/lib/core/social";
 import type { SocialLinks, SocialPlatform } from "@/lib/core/types";
-import { findCreator } from "@/lib/data/creators";
+import { kreatorContoh } from "@/lib/data/creators";
 import { ambilKartu, GagalAmbil, simpanGambar } from "@/lib/kartu/ambil";
 import type { AlasanGagal, KartuData } from "@/lib/kartu/types";
 import { buangPelacak } from "@/lib/kartu/alamat";
@@ -110,7 +110,7 @@ export async function segarkanKartu(handle: string): Promise<{ hasil?: HasilKart
   const sql = db();
   const u = (await sql.query(`select links from users where handle = $1`, [handle])) as { links: SocialLinks | null }[];
   // Tautan kreator contoh menunjuk akun yang tidak dijamin ada: jangan diambil.
-  const contoh = findCreator(handle)?.links;
+  const contoh = kreatorContoh(handle)?.links;
   const semua = (await kunciDari(u[0]?.links)).filter((k) => !contoh?.[k.platform] || urlKartu(k.platform, contoh[k.platform]!) !== k.url);
   if (!semua.length) return { sisa: 0 };
   const perlu = (await sql.query(
