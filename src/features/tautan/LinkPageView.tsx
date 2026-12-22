@@ -8,12 +8,13 @@ import { radar } from "@/components/poligon/geometry";
 import { KaryaArt } from "@/components/art/KaryaArt";
 import { ZavoraSymbol } from "@/components/brand/Brand";
 import { Avatar } from "@/components/ui/primitives";
-import { SocialIcon, useCreatorLinks } from "@/features/profil/SocialLinks";
-import { EmbedTile } from "@/features/profil/Bento";
+import { useCreatorLinks } from "@/features/profil/SocialLinks";
+import { Mosaik } from "@/features/profil/kartu/Mosaik";
+import { useKartuProfil } from "@/features/profil/kartu/store";
+import type { KartuData } from "@/lib/kartu/types";
 import { rasaOf } from "@/features/profil/art";
 import { CRAFT_LABEL } from "@/lib/core/labels";
 import { LINK_PRESETS, linkHost, pageHref, safeLinkUrl, type LinkItem, type LinkPage, type LinkTheme } from "@/lib/core/links";
-import { embedOf, SOCIAL } from "@/lib/core/social";
 import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
 import { getKarya, karyaBy } from "@/lib/data/karya";
 import { useSession } from "@/lib/stores/session";
@@ -82,34 +83,15 @@ function ItemRow({ item, theme, onHit }: { item: LinkItem; theme: LinkTheme; onH
   );
 }
 
-function Socials({ handle }: { handle: string }) {
-  const c = findCreator(handle);
-  const links = useCreatorLinks(handle, c?.links);
-  if (!links.length) return null;
-  return (
-    <ul className="mt-5 flex flex-wrap items-center justify-center gap-2">
-      {links.map(([p, url]) => (
-        <li key={p}>
-          <a href={url} target="_blank" rel="noopener noreferrer me" aria-label={`${c?.name ?? handle} di ${SOCIAL[p].label}`} title={SOCIAL[p].label} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-0.5" style={{ background: SOCIAL[p].color }}>
-            <SocialIcon platform={p} className="h-[18px] w-[18px]" />
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const TANPA_KARTU: KartuData[] = [];
 
-/** Pemutar pertama dari tautan profil (Spotify/YouTube/SoundCloud/Apple Music), dimuat setelah diklik. */
-function Player({ handle }: { handle: string }) {
+/** Semua platform kreator sebagai kartu; tingginya mengikuti jumlah kartu. */
+function Socials({ handle, kartu }: { handle: string; kartu: KartuData[] }) {
   const c = findCreator(handle);
   const links = useCreatorLinks(handle, c?.links);
-  const first = links.map(([p, url]) => ({ p, url, embed: embedOf(p, url) })).find((x) => x.embed);
-  if (!first) return null;
-  return (
-    <div className="mt-6 grid h-[248px] auto-rows-fr grid-cols-2">
-      <EmbedTile platform={first.p} url={first.url} embed={first.embed!} owner={c?.name ?? handle} />
-    </div>
-  );
+  const isi = useKartuProfil(handle, links, kartu);
+  if (!links.length) return null;
+  return <Mosaik className="mt-7" socials={links} kartu={isi} owner={c?.name ?? handle} tinggi="isi" perkiraan={{ w: 560, h: 300 }} />;
 }
 
 /** Sidik Rasa kreator sebagai lingkaran cahaya di belakang avatar: tiap halaman tautan punya bentuk sendiri. */
@@ -144,7 +126,7 @@ function ShareButton({ handle, page }: { handle: string; page: LinkPage }) {
 }
 
 /** Halaman tautan mandiri: /@handle/slug. */
-export function LinkPageView({ handle, slug, serverPages }: { handle: string; slug: string; serverPages: LinkPage[] }) {
+export function LinkPageView({ handle, slug, serverPages, kartu }: { handle: string; slug: string; serverPages: LinkPage[]; kartu?: KartuData[] }) {
   const pages = useLinkPages(handle, serverPages);
   const page = pages.find((p) => p.slug === slug);
   const isOwn = useSession((s) => s.user?.handle === handle);
@@ -161,11 +143,11 @@ export function LinkPageView({ handle, slug, serverPages }: { handle: string; sl
       </main>
     );
   }
-  return <LinkPageBody handle={handle} page={page} others={pages.filter((p) => p.slug !== page.slug)} isOwn={isOwn} />;
+  return <LinkPageBody handle={handle} page={page} others={pages.filter((p) => p.slug !== page.slug)} isOwn={isOwn} kartu={kartu} />;
 }
 
 /** Isi halaman tautan; juga dipakai pratinjau di editor (`preview`: tanpa hitungan & tinggi layar). */
-export function LinkPageBody({ handle, page, others, isOwn, preview }: { handle: string; page: LinkPage; others: LinkPage[]; isOwn: boolean; preview?: boolean }) {
+export function LinkPageBody({ handle, page, others, isOwn, preview, kartu = TANPA_KARTU }: { handle: string; page: LinkPage; others: LinkPage[]; isOwn: boolean; preview?: boolean; kartu?: KartuData[] }) {
   const c = findCreator(handle);
   const dark = LINK_PRESETS[page.theme.preset]?.dark;
   const hit = (item?: string) => !isOwn && !preview && linkHit(handle, page.slug, item);
@@ -182,10 +164,9 @@ export function LinkPageBody({ handle, page, others, isOwn, preview }: { handle:
           <h1 className="mt-4 text-[1.5rem] font-semibold tracking-[-0.02em]">{page.title || c?.name}</h1>
           <p className="mt-0.5 text-[13px] font-medium" style={{ color: "var(--lk-muted)" }}>@{handle}</p>
           {(page.bio || c?.bio) && <p className="mt-3 max-w-sm text-[15px] leading-relaxed">{page.bio || c?.bio}</p>}
-          {page.showSocial && <Socials handle={handle} />}
         </header>
 
-        {page.showSocial && !preview && <Player handle={handle} />}
+        {page.showSocial && <Socials handle={handle} kartu={kartu} />}
 
         <ul className="mt-8 space-y-3">
           {page.items.filter((i) => i.enabled).map((it) => (

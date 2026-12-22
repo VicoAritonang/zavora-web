@@ -100,16 +100,16 @@ export async function changeHandle(userId: string, raw: string) {
 }
 
 /**
- * Data publik yang membawa handle (profil, karya, asteroid) dicache per
+ * Data publik yang membawa handle (profil, karya, langit) dicache per
  * handle. Setelah ganti, semua tag yang menyebut handle lama ditandai basi.
  */
 async function afterRename(userId: string, old: string, next: string) {
   const sql = db();
-  const [karya, planets] = (await Promise.all([
+  const [karya, ruang] = (await Promise.all([
     sql.query(`select id from karya where owner_id = $1`, [userId]),
-    sql.query(`select p.id from planets p join ruang_members m on m.ruang_slug = p.ruang_slug where m.user_id = $1`, [userId]),
-  ])) as [{ id: string }[], { id: string }[]];
-  invalidate([tag.user(old), tag.user(next), tag.feed, ...karya.map((k) => tag.karya(k.id)), ...planets.map((p) => tag.planet(p.id))], true);
+    sql.query(`select ruang_slug as slug from ruang_members where user_id = $1`, [userId]),
+  ])) as [{ id: string }[], { slug: string }[]];
+  invalidate([tag.user(old), tag.user(next), tag.feed, ...karya.map((k) => tag.karya(k.id)), tag.semuaLangit, ...ruang.map((r) => tag.langit(r.slug))], true);
   await enqueue([{ type: "search.index", payload: { entity: "creator", id: next }, dedupeKey: `search.index:creator:${next}` }]);
 }
 

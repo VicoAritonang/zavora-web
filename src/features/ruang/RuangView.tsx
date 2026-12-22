@@ -12,8 +12,8 @@ import { CountUp, ScrollProgress, Stagger, StaggerItem } from "@/components/ui/m
 import { findRuang } from "@/lib/data/community";
 import { findCreator } from "@/lib/data/creators";
 import { karya } from "@/lib/data/karya";
-import { seedGalaxies } from "@/lib/galaksi/catalog";
-import { seedPlanetsOfRuang } from "@/lib/galaksi/seed";
+import { BlokLangit } from "@/features/langit/BlokLangit";
+import type { Langit } from "@/lib/langit/types";
 import type { Thread } from "@/lib/core/types";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, useMyHandle } from "@/lib/stores/session";
@@ -35,7 +35,7 @@ const TYPE_TONE: Record<Thread["type"], "tint" | "success" | "warning" | "muted"
   Pengumuman: "tint",
 };
 
-export function RuangView({ slug }: { slug: string }) {
+export function RuangView({ slug, langit }: { slug: string; langit: Langit | null }) {
   useHydrateIdentitas();
   const r = findRuang(slug)!;
   const id = useIdentitas(slug);
@@ -55,7 +55,6 @@ export function RuangView({ slug }: { slug: string }) {
   const completeStep = useSession((s) => s.completeStep);
   const me = useMyHandle();
   const works = karya.filter((k) => k.ruang === slug || r.crafts.includes(k.craft)).slice(0, 8);
-  const orbits = seedPlanetsOfRuang(slug).map((p) => ({ p, g: seedGalaxies.find((g) => g.slug === p.galaxy)! }));
 
   return (
     <div
@@ -84,20 +83,10 @@ export function RuangView({ slug }: { slug: string }) {
                 {studio ? "Selesai menata" : "Atur identitas"}
               </Button>
             )}
-            <Link href={`/ruang/${slug}/planet`} data-tur="planet" className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-[14px] font-semibold hover:border-line-strong">
-              <Orbit className="h-4 w-4" /> Planet
+            <Link href={`/ruang/${slug}/planet`} data-tur="tata-langit" className="inline-flex h-10 items-center whitespace-nowrap gap-2 rounded-full border border-line px-4 text-[14px] font-semibold hover:border-line-strong">
+              <Orbit className="h-4 w-4" /> Tata langit
             </Link>
           </div>
-          {orbits.length > 0 && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-              Mengorbit di
-              {orbits.map(({ p, g }) => (
-                <Link key={p.id} href={`/galaksi/${g.slug}?planet=${p.id}`} className="font-semibold text-ink hover:text-accent">
-                  {g.name} <span className="font-normal text-muted">({p.name})</span>
-                </Link>
-              ))}
-            </p>
-          )}
         </Sampul>
       </header>
       <AnimatePresence initial={false}>
@@ -109,6 +98,7 @@ export function RuangView({ slug }: { slug: string }) {
           </motion.div>
         )}
       </AnimatePresence>
+      {langit && <BlokLangit langit={langit} />}
       <Blok r={r} id={id} />
       <Sambutan show={cheer} id={id} name={r.name} n={r.members + 1} />
 

@@ -1648,3 +1648,136 @@ html[data-shield="on"] [data-protect-zone] {
     animation: none;
   }
 }
+
+/* ── Kartu tautan profil (features/profil/kartu) ───────────────── */
+
+.mosaik-penuh {
+  height: 100%;
+}
+.mosaik-isi {
+  height: var(--mosaik-auto);
+}
+@media (max-width: 639px) {
+  .mosaik-penuh {
+    height: var(--mosaik-auto);
+  }
+}
+.mosaik-kartu {
+  transition: left 0.5s var(--ease-emphasized), top 0.5s var(--ease-emphasized), width 0.5s var(--ease-emphasized), height 0.5s var(--ease-emphasized);
+}
+.kartu-sosial {
+  box-shadow: 0 12px 30px -20px var(--merek);
+  transition: transform 0.3s var(--ease-emphasized), box-shadow 0.3s var(--ease-emphasized);
+}
+.kartu-sosial:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 44px -20px var(--merek);
+}
+.ks-kilap {
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  background-size: 240% 100%;
+  animation: ks-kilap 1.4s linear infinite;
+}
+@keyframes ks-kilap {
+  from { background-position: 140% 0; }
+  to { background-position: -100% 0; }
+}
+.ks-piringan {
+  background: repeating-radial-gradient(circle, #161616 0 2px, #050505 2px 4px);
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.8);
+  animation: vinyl-spin 6s linear infinite;
+  animation-play-state: paused;
+}
+.kartu-sosial:hover .ks-piringan,
+.ks-piringan.ks-main {
+  animation-play-state: running;
+}
+.ks-eq {
+  display: inline-flex;
+  height: 11px;
+  align-items: flex-end;
+  gap: 1.5px;
+}
+.ks-eq i {
+  width: 2.5px;
+  height: 100%;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: ks-eq 0.9s ease-in-out infinite alternate;
+}
+.ks-eq i:nth-child(2) { animation-delay: -0.4s; }
+.ks-eq i:nth-child(3) { animation-delay: -0.7s; }
+@keyframes ks-eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+.ks-gelombang {
+  transform-origin: center;
+}
+.kartu-sosial:hover .ks-gelombang {
+  animation: ks-eq 0.8s ease-in-out infinite alternate;
+}
+.ks-cincin {
+  background: conic-gradient(from 200deg, #fff, #ffd98a, #fff, #ff9ad1, #fff);
+}
+.kartu-sosial:hover .ks-cincin {
+  animation: vinyl-spin 4s linear infinite;
+}
+.kartu-sosial:hover .ks-cincin > * {
+  animation: vinyl-spin 4s linear infinite reverse;
+}
+.ks-geser {
+  text-shadow: -1.5px 0 #25f4ee, 1.5px 0 #fe2c55;
+}
+.ks-geser-ikon {
+  filter: drop-shadow(-3px 0 #25f4ee) drop-shadow(3px 0 #fe2c55);
+}
+.ks-hp {
+  transform: rotate(calc(var(--d) * 4deg)) translateY(calc(var(--d) * var(--d) * 3px));
+  transform-origin: 50% 120%;
+  transition: transform 0.4s var(--ease-emphasized);
+}
+.ks-hp:hover,
+.ks-hp:focus-visible {
+  transform: rotate(0deg) translateY(-6px) scale(1.04);
+  z-index: 20;
+}
+.ks-pindai {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 4px);
+}
+.ks-karcis {
+  -webkit-mask: radial-gradient(circle 9px at 0 calc(100% - 74px), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% calc(100% - 74px), transparent 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 9px at 0 calc(100% - 74px), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% calc(100% - 74px), transparent 98%, #000) right / 51% 100% no-repeat;
+}
+.ks-kursor {
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -2px;
+  background: #3fb950;
+  animation: ks-kedip 1.1s steps(1) infinite;
+}
+@keyframes ks-kedip {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mosaik-kartu, .kartu-sosial, .ks-hp { transition: none; }
+  .ks-kilap, .ks-piringan, .ks-eq i, .kartu-sosial:hover .ks-gelombang, .kartu-sosial:hover .ks-cincin, .kartu-sosial:hover .ks-cincin > *, .ks-kursor { animation: none; }
+}
+
+/* Langit komunitas menutup layar penuh: tidak ada bilah gulir yang perlu disiapkan tempatnya. */
+html:has(.langit-penuh) {
+  scrollbar-gutter: auto;
+  background: #05040c;
+}
+html:has(.langit-baca) {
+  background: #05040c;
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+/* Di HP panel menempati bawah layar, tempat Zavai biasa menunggu. */
+@media (max-width: 767px) {
+  body:has(.langit-panel) [aria-label^="Buka Zavai"] {
+    visibility: hidden;
+  }
+}

@@ -93,16 +93,15 @@ const globalExecutors: GlobalExecutors = {
   },
   "galaksi.flyTo": async (s, ctx) => {
     const undo = routeUndo(ctx);
-    // Suasana memilih galaksi bertema; tanpa suasana, daftar semua galaksi.
+    // Suasana menyaring langit komunitas; tanpa suasana, daftar semua langit.
     const slug = s.mood ? galaxyForMood(s.mood) : null;
-    const path = slug ? `/galaksi/${slug}` : "/galaksi";
+    const path = slug ? `/galaksi?tema=${slug}` : "/galaksi";
     if (ctx.location() !== path) {
       await ctx.cursor.flyTo("nav-galaksi", ctx.signal);
       ctx.push(path);
       await sleep(900, ctx.signal);
     }
-    if (slug) useJev.setState((st) => ({ galaxyTarget: { mood: s.mood, karyaId: s.karyaId, n: (st.galaxyTarget?.n ?? 0) + 1 } }));
-    return { detail: seedGalaxies.find((g) => g.slug === slug)?.name ?? "Semua galaksi", undo };
+    return { detail: seedGalaxies.find((g) => g.slug === slug)?.name ?? "Semua langit", undo };
   },
   "moodPad.set": async (s, ctx) => {
     let el = document.querySelector('[data-jev="mood-pad"]');

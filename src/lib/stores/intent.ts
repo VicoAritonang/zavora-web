@@ -45,6 +45,8 @@ function idOf(i: Intent): string {
       return i.id;
     case "buka-rumah":
       return i.kode ?? "rumahku";
+    case "langit":
+      return i.ruang;
   }
 }
 
@@ -80,6 +82,8 @@ export function intentDoneCopy(i: Intent): string {
       return `Membeli ${i.nama}…`;
     case "buka-rumah":
       return i.kode ? `Membuka pintu ${i.to}…` : "Tinggal beri nama rumahmu, lalu bangun";
+    case "langit":
+      return `Langit ${i.name} menunggu cahayamu`;
   }
 }
 
@@ -115,6 +119,8 @@ export function gateCopy(i: Intent): { title: string; body: string } {
       return { title: `${i.nama} menunggu di Toko.`, body: "Gabung dulu: setiap akun baru mendapat 500 Koin Zavora." };
     case "buka-rumah":
       return i.kode ? { title: `Belajar bareng di ${i.to}.`, body: "Gabung dulu supaya tuan rumah tahu siapa yang mengetuk pintunya." } : { title: "Bangun rumah belajarmu.", body: "Meja belajar, meja kerja, dan teman yang kamu undang sendiri." };
+    case "langit":
+      return { title: i.niat === "rasi" ? `Isi titik berikutnya di langit ${i.name}.` : i.niat === "sinar" ? `Sinari bintang di langit ${i.name}.` : `Nyalakan bintang pertamamu di ${i.name}.`, body: "Gabung dulu, 30 detik saja. Kamu sekaligus menjadi anggota Ruang-nya." };
   }
 }
 
@@ -123,7 +129,7 @@ export function executeIntent(i: Intent) {
   if (key) useSession.getState().toggle(key, idOf(i), true);
   if (i.type === "lamar-crew") useSession.getState().apply(i.crew, i.role);
   if (i.type === "komentar") useSession.getState().addComment(i.karyaId, i.body);
-  if (i.type === "buku-tamu" || i.type === "kirim-kartu" || i.type === "tiru-tata" || i.type === "beli-barang" || i.type === "buka-rumah") window.dispatchEvent(new CustomEvent("zavora:intent", { detail: i }));
+  if (i.type === "buku-tamu" || i.type === "kirim-kartu" || i.type === "tiru-tata" || i.type === "beli-barang" || i.type === "buka-rumah" || i.type === "langit") window.dispatchEvent(new CustomEvent("zavora:intent", { detail: i }));
   useUI.getState().toast({ title: intentDoneCopy(i), tone: "success" });
 }
 

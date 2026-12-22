@@ -1,15 +1,9 @@
-import type { Creator, Karya, RasaDim } from "@/lib/core/types";
+import type { RasaDim } from "@/lib/core/types";
 
 /**
- * Multi-galaksi Zavora.
- *
- *   Galaksi   tema yang dikurasi tim kreatif (Nusantara Futura, Solarpunk, …).
- *   Planet    komunitas (Ruang) yang mendirikan planet di galaksi itu dan
- *             memamerkan karya pilihannya. Planet bersifat opsional.
- *   Asteroid  anggota Ruang yang memilih tampil, beserta karyanya.
- *
- * Tiap galaksi dimuat, dicache, dan dirender terpisah: satu rute, satu
- * modul tema, satu tag cache. Asteroid baru dimuat saat planetnya didekati.
+ * Suasana langit dan wujud planet. Langit komunitas sendiri ada di
+ * `lib/langit`; katalog planet lama di sini menjadi nilai awal langit Ruang
+ * yang belum ditata host-nya.
  */
 
 export const GALAXY_THEMES = ["nusantara-futura", "kamar-hangat", "kilau-y2k", "solarpunk", "dreamcore", "buatan-tangan"] as const;
@@ -69,27 +63,11 @@ export interface PlanetData {
   showcase: string[];
 }
 
-export interface GalaxyData {
-  galaxy: GalaxyMeta;
-  planets: PlanetData[];
-  /** karya pilihan yang hanya ada di database (didaftarkan ke katalog klien) */
-  karya: Karya[];
-}
-
 export interface Asteroid {
   handle: string;
   role: "host" | "anggota";
   /** karya terbaru yang tayang, maks 4 */
   karya: string[];
-}
-
-export interface AsteroidData {
-  planet: string;
-  asteroids: Asteroid[];
-  /** total anggota yang tampil (bisa lebih dari yang dikirim) */
-  total: number;
-  karya: Karya[];
-  creators: Creator[];
 }
 
 export const LIMITS = { showcase: 12, asteroids: 240, asteroidKarya: 4 } as const;

@@ -1,15 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, Pencil, Plus, X } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import dynamic from "next/dynamic";
+import { ArrowUpRight, Pencil } from "lucide-react";
 import { DEMO_HANDLE } from "@/lib/data/creators";
-import { normalizeSocial, safeSocialLinks, SOCIAL, SOCIAL_GROUPS, SOCIAL_ORDER } from "@/lib/core/social";
+import { safeSocialLinks, SOCIAL } from "@/lib/core/social";
 import type { SocialLinks, SocialPlatform } from "@/lib/core/types";
 import { useSession } from "@/lib/stores/session";
-import { useUI } from "@/lib/stores/ui";
-import { cn } from "@/lib/utils";
 
 /**
  * Ikon platform dalam kotak 24×24. Logo yang bentuknya sederhana digambar
@@ -87,7 +84,7 @@ export function useCreatorLinks(handle: string, seed: SocialLinks | undefined) {
 /** Profil akun demo (mode showcase). Akun sungguhan memakai handle-nya sendiri. */
 export const OWN_PROFILE = DEMO_HANDLE;
 
-/** Deret ringkas (kartu karya, halaman lain). Profil memakai ubin Bento (Bento.tsx). */
+/** Deret ringkas (kartu karya, halaman lain). Profil memakai mosaik kartu (kartu/Mosaik.tsx). */
 export function SocialLinksRow({ handle, links, name }: { handle: string; links: SocialLinks | undefined; name: string }) {
   const resolved = useCreatorLinks(handle, links);
   const isOwn = useSession((s) => s.user?.handle === handle);
@@ -125,106 +122,9 @@ export function SocialLinksRow({ handle, links, name }: { handle: string; links:
   );
 }
 
-/**
- * Editor tautan: hanya platform yang sudah diisi yang tampil sebagai kolom,
- * sisanya dipilih dari kisi per kelompok (Musik, Video, Sosial, …), jadi
- * dua puluh platform tidak menjadi formulir panjang.
- */
-export function SocialLinksEditor({ open, onClose, current }: { open: boolean; onClose: () => void; current: [SocialPlatform, string][] }) {
-  const save = useSession((s) => s.setSocialLinks);
-  const toast = useUI((s) => s.toast);
-  const [form, setForm] = useState<Partial<Record<SocialPlatform, string>>>(() => Object.fromEntries(current));
-  const [errors, setErrors] = useState<Partial<Record<SocialPlatform, boolean>>>({});
-  const active = SOCIAL_ORDER.filter((p) => p in form);
+const EditorTautan = dynamic(() => import("./kartu/EditorTautan").then((m) => m.EditorTautan), { ssr: false });
 
-  const submit = () => {
-    const next: SocialLinks = {};
-    const bad: Partial<Record<SocialPlatform, boolean>> = {};
-    for (const p of active) {
-      const v = form[p]?.trim();
-      if (!v) continue;
-      const url = normalizeSocial(p, v);
-      if (url) next[p] = url;
-      else bad[p] = true;
-    }
-    setErrors(bad);
-    if (Object.keys(bad).length) return;
-    save(next);
-    toast({ title: "Tautan profil tersimpan", tone: "success" });
-    onClose();
-  };
-
-  const add = (p: SocialPlatform) => setForm((f) => ({ ...f, [p]: f[p] ?? "" }));
-  const remove = (p: SocialPlatform) =>
-    setForm((f) => {
-      const next = { ...f };
-      delete next[p];
-      return next;
-    });
-
-  return (
-    <Sheet open={open} onClose={onClose} label="Atur tautan profil">
-      <form
-        className="p-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <p className="heading-3">Tautan profil</p>
-        <p className="mt-1 text-[13px] text-muted">Zavora bukan satu-satunya rumahmu. Tempel URL atau tulis @nama akun. Tautan Spotify, YouTube, SoundCloud, dan Apple Music ke lagu, album, atau video bisa diputar langsung di profilmu.</p>
-        {active.length > 0 && (
-          <div className="mt-5 space-y-3">
-            {active.map((p) => (
-              <label key={p} className="block">
-                <span className="flex items-center gap-2 text-[13px] font-semibold">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-md text-white" style={{ background: SOCIAL[p].color }}>
-                    <SocialIcon platform={p} className="h-3 w-3" />
-                  </span>
-                  {SOCIAL[p].label}
-                  <button type="button" onClick={() => remove(p)} aria-label={`Hapus ${SOCIAL[p].label}`} className="ml-auto rounded-full p-1 text-faint hover:bg-sunken hover:text-ink">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </span>
-                <input
-                  value={form[p] ?? ""}
-                  onChange={(e) => setForm((f) => ({ ...f, [p]: e.target.value }))}
-                  placeholder={SOCIAL[p].placeholder}
-                  aria-invalid={!!errors[p]}
-                  className={cn("mt-1.5 h-11 w-full rounded-sm border bg-bg px-3 text-[14px] outline-none transition-colors focus:border-accent", errors[p] ? "border-danger" : "border-line")}
-                />
-                {errors[p] && <span className="mt-1 block text-[12px] text-danger">Ini bukan tautan {SOCIAL[p].label} yang valid.</span>}
-              </label>
-            ))}
-          </div>
-        )}
-        <div className="mt-6 space-y-4">
-          {SOCIAL_GROUPS.map((g) => {
-            const rest = SOCIAL_ORDER.filter((p) => SOCIAL[p].group === g.id && !(p in form));
-            if (!rest.length) return null;
-            return (
-              <fieldset key={g.id}>
-                <legend className="eyebrow text-faint">{g.label}</legend>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {rest.map((p) => (
-                    <button key={p} type="button" onClick={() => add(p)} className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3 text-[13px] font-semibold transition-colors hover:border-line-strong">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full text-white" style={{ background: SOCIAL[p].color }}>
-                        <SocialIcon platform={p} className="h-3.5 w-3.5" />
-                      </span>
-                      {SOCIAL[p].label}
-                      <Plus className="h-3.5 w-3.5 text-faint" />
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            );
-          })}
-        </div>
-        <div className="mt-6 flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>Batal</Button>
-          <Button type="submit">Simpan</Button>
-        </div>
-      </form>
-    </Sheet>
-  );
+/** Editor tautan (tempel → kenali → pratinjau kartu); baru dimuat saat dibuka. */
+export function SocialLinksEditor(props: { open: boolean; onClose: () => void; current: [SocialPlatform, string][] }) {
+  return props.open ? <EditorTautan {...props} /> : null;
 }

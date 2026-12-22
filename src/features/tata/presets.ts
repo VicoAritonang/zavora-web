@@ -172,11 +172,11 @@ export function defaultDoc(c: Creator): ProfilDoc {
   const blok = [
     buatBlok("identitas", { x: 0, y: 0 }, {}, {}, "identitas"),
     buatBlok("sidik", { x: 7, y: 0 }, {}, {}, "sidik"),
-    buatBlok("tautan", { x: 0, y: 9 }, {}, {}, "tautan"),
-    buatBlok("rumah", { x: 0, y: 15 }, {}, { judul: `Rumah ${c.name.split(" ")[0]}` }, "rumah"),
-    buatBlok("karya", { x: 0, y: 30 }, {}, { judul: "Karya" }, "karya"),
-    buatBlok("signal", { x: 0, y: 41 }, {}, { judul: "Signal" }, "signal"),
-    buatBlok("crew", { x: 6, y: 41 }, {}, { judul: "Crew & Ruang" }, "crew"),
+    buatBlok("tautan", { x: 0, y: 9, h: 8 }, {}, {}, "tautan"),
+    buatBlok("rumah", { x: 0, y: 17 }, {}, { judul: `Rumah ${c.name.split(" ")[0]}` }, "rumah"),
+    buatBlok("karya", { x: 0, y: 32 }, {}, { judul: "Karya" }, "karya"),
+    buatBlok("signal", { x: 0, y: 43 }, {}, { judul: "Signal" }, "signal"),
+    buatBlok("crew", { x: 6, y: 43 }, {}, { judul: "Crew & Ruang" }, "crew"),
   ];
   return { v: 1, tema: temaDari(preset), blok, rumah: {} };
 }
@@ -217,10 +217,10 @@ export function seedDoc(c: Creator, works: Karya[], all: Karya[]): ProfilDoc | n
           buatBlok("sedang", { x: 0, y: 10, w: 4, h: 7 }, { mengerjakan: "EP Senja, lagu ketiga", mendengarkan: "Rekaman hujan dari Kaliurang", membaca: "Catatan produser lo-fi", belajar: "Mixing vokal" }),
           buatBlok("teks", { x: 4, y: 10, w: 8, h: 7 }, { isi: "Musik untuk pulang. Direkam di kamar kos, dengan kipas angin yang kadang ikut masuk ke rekaman.", ukuran: "besar", gaya: "kutipan" }),
           buatBlok("karya", { x: 0, y: 17, w: 12, h: 8 }, { tampilan: "pita" }, { judul: "Rilisan" }),
-          buatBlok("tautan", { x: 0, y: 25, w: 12, h: 6 }),
-          buatBlok("rumah", { x: 0, y: 31, w: 12, h: 15 }, {}, { judul: "Kamar produksi" }),
-          buatBlok("perjalanan", { x: 0, y: 46, w: 6, h: 9 }, { items: [{ tahun: "2022", teks: "Lagu pertama, direkam pakai HP." }, { tahun: "2024", teks: "Host Lo-fi Jogja di Zavora." }, { tahun: "2026", teks: "EP Senja, mencari vokalis." }] }, { judul: "Perjalanan" }),
-          buatBlok("etalase", { x: 6, y: 46, w: 6, h: 9 }, { ids: ["benda-piringan-emas", "latar-aurora", "bingkai-neon"] }, { judul: "Koleksi" }),
+          buatBlok("tautan", { x: 0, y: 25, w: 12, h: 9 }),
+          buatBlok("rumah", { x: 0, y: 34, w: 12, h: 15 }, {}, { judul: "Kamar produksi" }),
+          buatBlok("perjalanan", { x: 0, y: 49, w: 6, h: 9 }, { items: [{ tahun: "2022", teks: "Lagu pertama, direkam pakai HP." }, { tahun: "2024", teks: "Host Lo-fi Jogja di Zavora." }, { tahun: "2026", teks: "EP Senja, mencari vokalis." }] }, { judul: "Perjalanan" }),
+          buatBlok("etalase", { x: 6, y: 49, w: 6, h: 9 }, { ids: ["benda-piringan-emas", "latar-aurora", "bingkai-neon"] }, { judul: "Koleksi" }),
         ]),
         rumah: {},
       };
@@ -266,7 +266,7 @@ export function seedDoc(c: Creator, works: Karya[], all: Karya[]): ProfilDoc | n
           buatBlok("teks", { x: 0, y: 10, w: 12, h: 4 }, { isi: "WARNA DULU, BENTUK MENYUSUL.", ukuran: "raksasa", gaya: "manifesto" }),
           buatBlok("karya", { x: 0, y: 14, w: 12, h: 12 }, { tampilan: "masonry", kolom: 4 }),
           buatBlok("rumah", { x: 0, y: 26, w: 8, h: 11 }, {}, { judul: "STUDIO" }),
-          buatBlok("tautan", { x: 8, y: 26, w: 4, h: 11 }, { tampilan: "daftar" }),
+          buatBlok("tautan", { x: 8, y: 26, w: 4, h: 11 }),
         ]),
         rumah: {},
       };

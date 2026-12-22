@@ -3,7 +3,7 @@ import { creators } from "@/lib/data/creators";
 import { karya, karyaBy } from "@/lib/data/karya";
 import type { Ruang } from "@/lib/core/types";
 import { seedGalaxies, type GalaxySeed } from "./catalog";
-import { LIMITS, type Asteroid, type AsteroidData, type GalaxyData, type GalaxyMeta, type PlanetData, type PlanetLook } from "./types";
+import { LIMITS, type Asteroid, type PlanetData, type PlanetLook } from "./types";
 
 /**
  * Planet & asteroid showcase (katalog galaksinya di catalog.ts). Di produksi
@@ -95,25 +95,5 @@ export const seedPlanets: PlanetData[] = seedGalaxies.flatMap((g) =>
     };
   }),
 );
-
-const meta = (g: GalaxySeed): GalaxyMeta => {
-  const planets = seedPlanets.filter((p) => p.galaxy === g.slug);
-  return { ...g, planetCount: planets.length, communities: planets.map((p) => p.ruangName) };
-};
-
-export const seedGalaxyList = (): GalaxyMeta[] => seedGalaxies.filter((g) => g.status === "live").map(meta);
-
-export function seedGalaxy(slug: string): GalaxyData | null {
-  const g = seedGalaxies.find((x) => x.slug === slug && x.status !== "draft");
-  return g ? { galaxy: meta(g), planets: seedPlanets.filter((p) => p.galaxy === slug), karya: [] } : null;
-}
-
-export function seedAsteroids(planetId: string): AsteroidData | null {
-  const p = seedPlanets.find((x) => x.id === planetId);
-  const r = p && findRuang(p.ruang);
-  if (!p || !r) return null;
-  const asteroids = seedMembers(r);
-  return { planet: p.id, asteroids, total: asteroids.length, karya: [], creators: [] };
-}
 
 export const seedPlanetsOfRuang = (slug: string) => seedPlanets.filter((p) => p.ruang === slug);

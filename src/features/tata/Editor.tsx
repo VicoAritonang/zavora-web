@@ -153,7 +153,8 @@ function IsiEditor({ b, set, handle }: { b: Blok; set: (isi: Partial<IsiMap[Jeni
       return (
         <>
           <Label>Tampilan</Label>
-          <Pil label="Tampilan tautan" value={b.isi.tampilan} options={{ ubin: "Ubin", ikon: "Ikon bulat", daftar: "Daftar" }} onChange={(tampilan) => set({ tampilan })} />
+          <Pil label="Tampilan tautan" value={b.isi.tampilan} options={{ ubin: "Kartu", ikon: "Ikon bulat", daftar: "Daftar" }} onChange={(tampilan) => set({ tampilan })} />
+          {b.isi.tampilan === "ubin" && <p className="text-[12px] text-muted">Kartu selalu mengisi blok tepat. Perbesar bloknya untuk menampilkan daftar lagu, video, dan foto.</p>}
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={b.isi.halaman} onChange={(e) => set({ halaman: e.target.checked })} /> Sertakan isi halaman tautan utama</label>
           <Button size="sm" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setTautan(true)}>Atur platform ({socials.length})</Button>
           <SocialLinksEditor key={String(tautan)} open={tautan} onClose={() => setTautan(false)} current={socials} />

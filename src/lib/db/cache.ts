@@ -86,10 +86,8 @@ export const tag = {
   user: (handle: string) => `user:${handle.toLowerCase()}`,
   feed: "feed",
   ruang: (slug: string) => `ruang:${slug}`,
-  /** satu galaksi (planet + karya pilihannya); tiap galaksi berdiri sendiri */
-  galaxy: (slug: string) => `galaksi:${slug}`,
-  /** daftar galaksi di /galaksi */
-  galaxies: "galaksi",
-  /** asteroid satu planet */
-  planet: (id: string) => `planet:${id}`,
+  /** langit satu komunitas; tiap langit berdiri sendiri */
+  langit: (slug: string) => `langit:${slug}`,
+  /** daftar semua langit di /galaksi */
+  semuaLangit: "langit",
 };

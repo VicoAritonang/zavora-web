@@ -23,7 +23,7 @@ JEV_MODEL_FALLBACK=...
 1. `/`: Logo Hidup (piksel asli logo, mendekat → bersilangan → mengendap). Geser **Mood Pad**: karya menyusun ulang, lagu paling cocok diputar.
 2. `/k/k-gadis-payung`: panel **Titik Silang** dengan alasan, **Lensa** (peta nilai, siluet, flip, komposisi), kritik terstruktur dengan asisten yang menyorot kata kabur.
 3. Tekan **Apresiasi** sebagai tamu → soft-gate → pilih cara masuk apa saja → langsung menjadi Zavora Demo, apresiasi terkirim otomatis.
-4. `/galaksi`: komunitas sebagai rasi bintang berdasarkan rasa; klik bintang untuk terbang.
+4. `/galaksi`: setiap komunitas punya langitnya sendiri; nyalakan bintang, isi titik rasi, putar ulang waktunya.
 5. `/imersif/buku/b-kos-angker`: tarik sudut halaman; mode spread/tunggal/vertikal; komentar per halaman.
 6. `/imersif/dunia/rumah-dago`: Zavora Adventure: geser jam ke 16.00, mode Dollhouse/Denah/Tur, pin kritik di dinding.
 7. **Ctrl+K** → “aku mau lihat-lihat rumah”, lalu di dalam rumah: “bawa aku ke dapur, jam 5 sore”, lalu “bawa aku ke kolam renang” (Zavai menolak: ruangan tidak ada di manifest).
@@ -92,7 +92,7 @@ Dua jalur, dipilih otomatis:
 
 Semuanya dilayani lewat `/api/media/*` dengan URL bertanda tangan (satu operasi R2, Cache API di PoP). Uji pipeline produksi secara lokal (Docker): [deployment/local](../deployment/local/README.md). Lapisan perlindungan lengkap ada di [docs/PERLINDUNGAN-KONTEN.md](./docs/PERLINDUNGAN-KONTEN.md).
 
-## @handle, halaman tautan, dan multi-galaksi (migrasi 002)
+## @handle, halaman tautan, kartu tautan, dan langit komunitas
 
 ### @handle (pola Meta/Instagram)
 
@@ -105,7 +105,7 @@ Semuanya dilayani lewat `/api/media/*` dengan URL bertanda tangan (satu operasi 
 | @ lama ditahan 14 hari untuk pemiliknya; `/@lama` dialihkan (307) ke @ baru; lalu dilepas | `handle_history`, `purge_expired()` |
 | Ganti atomik (cek + update dalam satu transaksi) | fungsi SQL `change_handle()` |
 
-API: `GET /api/v1/handle?h=` (cek + saran + jatah), `POST /api/v1/handle`. UI: `/pengaturan`. Setelah ganti, tag cache handle lama/baru, feed, karya milik akun, dan planet tempat ia jadi asteroid ditandai basi. Pengalihan sengaja 307 (bukan 308) karena handle lama bisa menjadi milik orang lain setelah masa tahan.
+API: `GET /api/v1/handle?h=` (cek + saran + jatah), `POST /api/v1/handle`. UI: `/pengaturan`. Setelah ganti, tag cache handle lama/baru, feed, karya milik akun, dan langit semua Ruang yang ia ikuti ditandai basi. Pengalihan sengaja 307 (bukan 308) karena handle lama bisa menjadi milik orang lain setelah masa tahan.
 
 ### Halaman tautan (link-in-bio)
 
@@ -116,25 +116,37 @@ Satu akun boleh punya ≤ 5 halaman (`link_pages`, ≤ 30 item per halaman di `l
 
 Tautan langsung ke tujuannya (bukan lewat pengalih, jadi bukan open redirect); kunjungan dan klik dihitung lewat `sendBeacon` ke `/api/v1/links/hit`. Hanya `http(s)` yang lolos (`safeLinkUrl`, juga dicek constraint database). Editor: `/pengaturan/tautan`.
 
-### Multi-galaksi
+### Kartu tautan (migrasi 005)
 
-| Konsep | Isi | Tabel |
+Kreator cukup menempel alamat profil. `lib/kartu/alamat.ts` mengenali platformnya, `lib/kartu/ambil.ts` mengambil data publiknya di server (nama, foto, angka, karya terbaru), dan `features/profil/kartu/` menggambar kartu khas tiap platform.
+
+| Bagian | Isi |
+|---|---|
+| Sumber | halaman embed resmi, oEmbed, RSS, API publik, atau `og:` milik platform. Tanpa kunci API. X, Behance, dan KaryaKarsa menutup diri dari pengambilan otomatis, jadi tidak dicoba: kartunya dirancang tetap utuh tanpa data. |
+| Keamanan | hanya `https`, host publik, port bawaan; setiap pengalihan diperiksa ulang; ukuran dan waktu dibatasi (`hostPublik`, `ikuti`, `baca`). |
+| Simpanan | satu baris per alamat di `kartu_sosial`, gambar disalin ke R2 (`pub/kartu/…`) dan dilayani lewat URL bertanda tangan. Kartu basi disegarkan saat profilnya dibuka. |
+| Tata letak | `kartu/susun.ts` membagi blok secara guillotine: berapa pun jumlah kartunya, kotaknya terisi tepat. Kartu memilih bentuk (ikon, baris, kecil, besar) dari ukuran nyatanya. |
+
+API: `POST /api/v1/kartu` (pratinjau di editor, perlu masuk) dan `POST /api/v1/kartu/segar` (hanya menerima handle, tidak pernah alamat dari klien).
+
+### Langit komunitas (`/galaksi`, migrasi 005)
+
+Setiap Ruang punya satu galaksi miliknya: `/galaksi/<slug-ruang>`.
+
+| Konsep | Aturan | Tabel |
 |---|---|---|
-| Galaksi | tema yang dikurasi tim kreatif (`draft` / `live` / `archived`, jendela tayang opsional) | `galaxies` |
-| Planet | komunitas (Ruang) yang mendirikan planet di galaksi itu, dengan wujud sendiri (6 gaya permukaan, warna, cincin). Opsional. | `planets` |
-| Karya pilihan | ≤ 12 karya publik dari Ruang/anggotanya, mengorbit sebagai bulan | `planet_showcase` |
-| Asteroid | anggota Ruang yang memilih tampil (`ruang_members.galaxy_visible`), beserta ≤ 4 karya terbarunya | `ruang_members` |
+| Bintang | satu per anggota per hari (WIB): kabar, atau sinyal minta bantuan yang berdenyut tiga hari. Karya yang terbit di Ruang menyala sendiri, kecuali pemiliknya memilih tidak tampil (`ruang_members.galaxy_visible`). | `bintang` |
+| Sinar | menyinari bintang orang lain, atau "aku bisa bantu" pada sinyal (tawarannya tampil untuk pengirim di `/galaksi` dan halaman Ruang; baris `notifications` juga dicatat, belum ada daftarnya di UI) | `bintang_sinar` |
+| Rasi estafet | satu bentuk dikerjakan bergiliran; titik ke-n menjawab titik sebelumnya, tidak boleh dua kali berturut-turut; satu rasi berjalan per Ruang | `rasi`, `rasi_titik` |
+| Cahaya pekan ini | jumlah semua kegiatan, target bersama 15% di atas pekan lalu; auroranya mengikuti kemajuan. Tidak ada peringkat perorangan. | dihitung |
+| Tata langit | host memilih nama, suasana, wujud planet, dan ≤ 12 karya sematan di `/ruang/<slug>/planet` | `langit` |
 
-Isolasi antar-galaksi:
-- **Rute & bundel:** `/galaksi` hanya daftar 2D (tanpa Three.js). Tiap galaksi `/galaksi/<slug>` punya Canvas sendiri, dan modul temanya (`src/features/galaksi/themes/<id>.ts`) dimuat lewat `import()` terpisah, jadi efek khusus satu galaksi tidak ikut terunduh di galaksi lain.
-- **Data & cache:** satu query + tag per galaksi (`galaksi:<slug>`); asteroid per planet (`planet:<id>`) dimuat saat planet didekati lewat `/api/v1/galaksi/<slug>/planet/<id>` (publik, `s-maxage=60`). Menulis ke satu planet hanya menandai basi galaksi itu.
-- **Tata letak:** slot planet di spiral Vogel (`src/lib/galaksi/layout.ts`); planet lama tidak pernah berpindah saat planet baru datang. Batas 24 planet per galaksi (`max_planets`).
-
-Planet Management: `/ruang/<slug>/planet` (host Ruang; API `PUT/DELETE /api/v1/ruang/<slug>/planet`). Pilihan tampil sebagai asteroid: halaman yang sama atau `/pengaturan` (`PATCH /api/v1/galaksi/asteroid`). Galaksi baru dari tim kreatif cukup satu baris di `galaxies` + (bila temanya baru) satu modul tema dan entri di `themes/index.ts`; tema yang belum dikenal memakai tema bawaan.
-
-Mode showcase (tanpa database) memakai `src/lib/galaksi/catalog.ts` + `seed.ts`; planet dan pilihan asteroid akun demo disimpan di perangkat.
-
-**Urutan rilis:** `pnpm db:migrate` (002) **sebelum** deploy Worker baru, lalu `pnpm db:seed` untuk galaksi/planet awal. Pendaftaran akun baru sudah membaca `handle_history`/`reserved_handles`.
+- **Satu aturan, tiga tempat:** `lib/langit/aturan.ts` (murni) dipakai server, pembaruan optimistis, dan mode demo. Batas yang harus tahan balapan (satu bintang sehari, satu pengisi per titik, satu rasi berjalan) juga dijaga kunci unik database.
+- **Gambar:** `features/langit/Kanvas3D.tsx` menggambar semua bintang dalam satu `Points` dan semua garis dalam satu mesh; label DOM ditempatkan per frame tanpa render ulang React. Uniform yang berubah harus lewat material sendiri (lihat `features/three/material.ts`).
+- **2D:** `features/langit/lukis.ts` melukis letak bintang yang sama untuk kartu `/galaksi`, blok di halaman Ruang, dan poster PNG. Tanpa WebGL, langit tampil sebagai daftar dengan semua tombolnya.
+- **Cache:** tag `langit:<slug>` per Ruang dan `langit` untuk daftar. Halaman yang terbuka menanyakan `GET /api/v1/langit/<slug>` tiap 20 detik selama terlihat.
+- **Alamat lama** per tema (`/galaksi/solarpunk`) dialihkan ke `/galaksi?tema=solarpunk`. Tabel `galaxies` dan `planets` tetap dibaca sebagai nilai awal langit yang belum ditata.
+- **Kejujuran data:** kegiatan contoh (`lib/langit/seed.ts`) hanya tampil di mode demo. Mode live tanpa data menampilkan langit yang masih gelap.
 
 ## Gerak poligon dan tur halaman
 
@@ -266,7 +278,7 @@ e2e/                   tes jalur emas, anggaran JS, screenshot (Playwright)
 | 005 | Zavai dan Logo 3D sebagai progressive enhancement | Zod + Three.js tidak masuk JS awal; dimuat saat idle atau saat dipanggil, permintaan yang datang lebih awal diantrikan |
 | 006 | Schema Zavai dibangun dari manifest saat request | `roomId` adalah `z.enum` ruangan yang ada, jadi model secara struktural tidak bisa mengarang ruangan; aksi menulis selalu draf |
 | 007 | Gerak di Dunia memakai `dt` asli dengan sub-step 40 ms | Kecepatan berjalan tidak bergantung frame rate (terukur tetap sampai di 2,5 fps) dan tabrakan tetap akurat |
-| 008 | Semua pengalaman 3D punya padanan 2D (`WebGLGate`) | Perangkat tanpa WebGL tidak mengunduh bundel 3D; Galaksi jadi kelompok rasi, rumah jadi denah + catatan arsitek. Dunia juga menurunkan tier kualitas bila FPS < 24 selama 3 detik |
+| 008 | Semua pengalaman 3D punya padanan 2D (`WebGLGate`) | Perangkat tanpa WebGL tidak mengunduh bundel 3D; langit komunitas jadi daftar, rumah jadi denah + catatan arsitek. Dunia juga menurunkan tier kualitas bila FPS < 24 selama 3 detik |
 | 009 | Logo selalu dari aset asli | `public/brand` dipotong dari `dark_logo.PNG` & `light_logo.PNG`; ikon mikro memakai path hasil pengukuran bentuk yang sama, bukan elips |
 | 011 | Rumah 3D dari file glTF nyata | "3D Floor Plan of Home" oleh Rapid 3D (CC BY 4.0, kredit tampil di viewer); tabrakan dan ruangan di manifest diukur dari denah model |
 | 010 | Ruang Studio Hours per Durable Object | Memori isolate tidak dibagi di Workers; `worker/index.ts` menjawab `/api/studio/room`, `next dev`/`next start` memakai route dengan logika yang sama. Satu DO per tempat umum dan per rumah; rumah butuh tiket bertanda tangan |

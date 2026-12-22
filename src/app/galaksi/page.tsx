@@ -1,58 +1,34 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Suspense } from "react";
+import { RegisterData } from "@/components/global/RegisterData";
 import { AppShell } from "@/components/shell/AppShell";
-import { Eyebrow } from "@/components/ui/primitives";
-import { themePreview } from "@/features/galaksi/themes";
 import { TurTombol } from "@/components/tur/TurTombol";
-import { listGalaxies } from "@/lib/galaksi/repo";
+import { PetaLangit } from "@/features/langit/PetaLangit";
+import { semuaLangit } from "@/lib/langit/repo";
 
-export const revalidate = 300;
+export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Galaksi",
-  description: "Galaksi bertema yang dikurasi tim kreatif Zavora. Setiap planet adalah komunitas, setiap asteroid adalah kreator beserta karyanya.",
+  description: "Setiap komunitas Zavora punya langitnya sendiri. Anggota menyalakan satu bintang sehari, meminta bantuan, dan menggambar rasi bersama.",
 };
 
-/** Daftar galaksi: 2D dan ringan (tanpa Three.js); scene baru dimuat saat satu galaksi dibuka. */
+/** Daftar langit komunitas: 2D dan ringan (tanpa Three.js); scene 3D baru dimuat saat satu langit dibuka. */
 export default async function GalaksiIndex() {
-  const galaxies = await listGalaxies();
+  const semua = await semuaLangit();
+  // Kartu hanya butuh letak dan warna; kalimat dikirim untuk sinyal saja.
+  const ringkas = semua.map((l) => ({ ...l, karya: [], kreator: [], bintang: l.bintang.map((b) => (b.jenis === "sinyal" ? b : { ...b, kalimat: "", bantu: [] })), rasi: l.rasi.map((r) => ({ ...r, ajakan: "", titik: r.titik.map((t) => ({ ...t, kalimat: "" })) })) }));
   return (
     <AppShell>
+      <RegisterData creators={semua.flatMap((l) => l.kreator)} />
       <div className="mx-auto max-w-[1100px]">
-        <div>
-          <div>
-            <div className="flex items-center justify-between gap-3">
-              <Eyebrow>Galaksi</Eyebrow>
-              <TurTombol id="galaksi" />
-            </div>
-            <h1 className="mt-3 heading-1">Satu tema, satu galaksi.</h1>
-            <p className="mt-2 max-w-2xl text-[15px] text-muted">
-              Setiap galaksi adalah tema yang dikurasi tim kreatif. Komunitas mendirikan planet di galaksi yang paling cocok dan memamerkan karya pilihannya; anggotanya mengorbit sebagai asteroid.
-            </p>
-          </div>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="heading-1">Setiap komunitas punya langitnya.</h1>
+          <TurTombol id="galaksi" />
         </div>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {galaxies.map((g, n) => {
-            const look = themePreview(g.theme);
-            return (
-              <li key={g.slug} data-tur={n === 0 ? "galaksi-pertama" : undefined}>
-                <Link href={`/galaksi/${g.slug}`} data-theme="dark" className="group relative flex h-full min-h-56 flex-col overflow-hidden rounded-xl p-5 text-white transition-transform duration-300 hover:-translate-y-0.5" style={{ background: look.bg }}>
-                  <span aria-hidden className="absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-60 blur-2xl transition-opacity group-hover:opacity-90" style={{ background: look.glow }} />
-                  <span aria-hidden className="absolute right-6 top-8 h-12 w-12 rounded-full" style={{ background: `radial-gradient(circle at 32% 30%, #fff, ${look.glow} 40%, ${look.accent})`, boxShadow: `0 0 30px ${look.glow}` }} />
-                  <p className="relative text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{g.planetCount} planet komunitas</p>
-                  <h2 className="relative mt-auto font-display text-3xl italic leading-tight">{g.name}</h2>
-                  <p className="relative mt-1 text-[14px] text-white/75">{g.tagline}</p>
-                  {g.communities.length > 0 && <p className="relative mt-3 truncate text-[12px] text-white/50">{g.communities.join(" · ")}</p>}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-8 text-[13px] text-muted">
-          Host Ruang bisa mendirikan planet dari halaman Ruang-nya.{" "}
-          <Link href="/ruang" data-tur="ke-ruang" className="font-semibold text-accent">
-            Lihat Ruang →
-          </Link>
-        </p>
+        <p className="mt-2 max-w-2xl text-[15px] text-muted">Satu titik cahaya adalah satu kabar dari satu orang. Masuk ke langit komunitasmu, nyalakan bintang hari ini, atau lanjutkan rasi yang sedang digambar bersama.</p>
+        <Suspense fallback={<div className="min-h-[640px]" />}>
+          <PetaLangit data={ringkas} dibuat={semua[0]?.bintang[0] ? Math.max(...semua.flatMap((l) => l.bintang.map((b) => Date.parse(b.dibuat)))) : 0} />
+        </Suspense>
       </div>
     </AppShell>
   );

@@ -34,7 +34,8 @@ export type Intent =
   | { type: "buka-crew"; title: string }
   | { type: "tiru-tata"; handle: string; to: string }
   | { type: "beli-barang"; id: string; nama: string }
-  | { type: "buka-rumah"; kode: string | null; to: string };
+  | { type: "buka-rumah"; kode: string | null; to: string }
+  | { type: "langit"; ruang: string; name: string; niat: "bintang" | "sinar" | "rasi" };
 
 export interface User {
   handle: string;

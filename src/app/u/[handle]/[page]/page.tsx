@@ -7,6 +7,7 @@ import { DEMO_HANDLE, findCreator } from "@/lib/data/creators";
 import { seedLinkPages } from "@/lib/data/links";
 import { publicLinkPages } from "@/lib/db/links";
 import { getCreatorByHandle } from "@/lib/db/repo";
+import { kartuPublik } from "@/lib/db/kartu";
 import { LinkPageView } from "@/features/tautan/LinkPageView";
 
 /**
@@ -56,10 +57,11 @@ export default async function LinkPage({ params }: PageProps<"/u/[handle]/[page]
   }
   // Halaman akun demo hanya ada di perangkat pemiliknya; LinkPageView membacanya di klien.
   if (!data.pages.some((p) => p.slug === data.slug) && data.handle !== DEMO_HANDLE) notFound();
+  const kartu = await kartuPublik(data.handle);
   return (
     <>
       <RegisterData karya={data.karya} creators={findCreator(data.handle) ? [] : [data.creator]} />
-      <LinkPageView handle={data.handle} slug={data.slug} serverPages={data.pages} />
+      <LinkPageView handle={data.handle} slug={data.slug} serverPages={data.pages} kartu={kartu} />
     </>
   );
 }

@@ -132,20 +132,40 @@ test.describe("karya web dan tautan kreator", () => {
     await page.goto("/@zavora.demo");
     await page.getByRole("button", { name: /Hubungkan Spotify/ }).click();
     const dialog = page.getByRole("dialog", { name: "Atur tautan profil" });
-    // editor mulai dari pilihan platform; kolom muncul setelah platformnya dipilih
-    await dialog.getByRole("button", { name: "Spotify", exact: true }).click();
-    await dialog.getByRole("textbox").first().fill("https://contoh.com/saya");
+    // satu kolom tempel: platformnya dikenali dari alamatnya
+    const kolom = dialog.getByLabel("Tempel tautan profil");
+    await kolom.fill("ini bukan tautan");
+    await dialog.getByRole("button", { name: "Tambah" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("belum dikenali");
+    await kolom.fill("open.spotify.com/artist/abc123?si=pelacak");
+    await dialog.getByRole("button", { name: "Tambah" }).click();
+    await expect(dialog.getByLabel("Alamat Spotify")).toHaveValue("https://open.spotify.com/artist/abc123");
+    await dialog.getByLabel("Alamat Spotify").fill("https://contoh.com/saya");
     await dialog.getByRole("button", { name: "Simpan" }).click();
     await expect(dialog.getByText("bukan tautan Spotify")).toBeVisible();
-    await dialog.getByRole("textbox").first().fill("open.spotify.com/artist/abc123");
+    await dialog.getByLabel("Alamat Spotify").fill("https://open.spotify.com/artist/abc123");
     await dialog.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByRole("link", { name: /di Spotify/ })).toHaveAttribute("href", "https://open.spotify.com/artist/abc123");
     await page.reload();
     await expect(page.getByRole("link", { name: /di Spotify/ })).toBeVisible();
   });
 
+  test("kartu tautan mengisi bloknya persis, berapa pun platformnya", async ({ page }) => {
+    await page.goto("/@dita");
+    const m = page.locator(".mosaik").first();
+    await m.scrollIntoViewIfNeeded();
+    await expect(m.locator(".kartu-sosial").first()).toBeVisible();
+    const luar = await m.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      const k = [...el.querySelectorAll(".kartu-sosial")].map((x) => x.getBoundingClientRect());
+      return { n: k.length, meluber: k.filter((r) => r.left < b.left - 1 || r.right > b.right + 1 || r.bottom > b.bottom + 1).length };
+    });
+    expect(luar.n).toBeGreaterThan(2);
+    expect(luar.meluber).toBe(0);
+  });
+
   test("tidak ada m-dash di halaman utama", async ({ page }) => {
-    for (const path of ["/", "/beranda", "/jelajah", "/tentang", "/crew/ep-senja", "/k/t-stasiun-tugu"]) {
+    for (const path of ["/", "/beranda", "/jelajah", "/tentang", "/galaksi", "/galaksi/lofi-jogja", "/crew/ep-senja", "/k/t-stasiun-tugu"]) {
       await page.goto(path);
       expect(await page.locator("body").innerText(), path).not.toContain("\u2014");
       expect(await page.title(), path).not.toContain("\u2014");

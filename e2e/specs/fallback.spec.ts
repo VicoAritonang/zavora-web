@@ -2,10 +2,11 @@ import { expect, test } from "../fixtures";
 
 /** Project desktop & mobile berjalan tanpa WebGL: semua pengalaman 3D harus punya padanan 2D. */
 test.describe("tanpa WebGL: padanan 2D (plan/13 §4–5)", () => {
-  test("Galaksi tampil sebagai kelompok planet komunitas", async ({ page }) => {
-    await page.goto("/galaksi/kamar-hangat");
+  test("Langit komunitas tampil sebagai daftar dengan semua tombolnya", async ({ page }) => {
+    await page.goto("/galaksi/lofi-jogja");
     await expect(page.getByText("Perangkatmu belum mendukung 3D")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Planet .* karya/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bintang terbaru" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Nyalakan bintang/ })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   });
 
@@ -23,7 +24,7 @@ test.describe("tanpa WebGL: padanan 2D (plan/13 §4–5)", () => {
   });
 
   test("Galaksi tanpa WebGL tetap bisa dipakai di HP @mobile", async ({ page }) => {
-    await page.goto("/galaksi/solarpunk");
+    await page.goto("/galaksi/dev-lokal");
     await expect(page.getByText("Perangkatmu belum mendukung 3D")).toBeVisible();
   });
 });

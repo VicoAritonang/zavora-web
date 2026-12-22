@@ -10,6 +10,7 @@ import { publicLinkPages } from "@/lib/db/links";
 import { ProfileView } from "@/features/profil/ProfileView";
 import { profilPublik } from "@/lib/db/profil";
 import { milikPublik } from "@/lib/db/toko";
+import { kartuPublik } from "@/lib/db/kartu";
 
 /** Profil seed diprerender; profil akun baru dirender saat diminta lalu dicache. */
 export const revalidate = 120;
@@ -52,12 +53,12 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
     notFound();
   }
   // Karya seed sudah ada di katalog; yang didaftarkan hanya unggahan dari database.
-  const [profil, milik] = await Promise.all([profilPublik(data.c), milikPublik(data.c.handle)]);
+  const [profil, milik, kartu] = await Promise.all([profilPublik(data.c), milikPublik(data.c.handle), kartuPublik(data.c.handle)]);
   const uploads = [...data.list.filter((k) => k.id.startsWith("u-")), ...data.links.karya.filter((k) => !data.list.some((x) => x.id === k.id))];
   return (
     <AppShell>
       {(!data.seeded || uploads.length > 0) && <RegisterData karya={uploads} creators={data.seeded ? [] : [data.c]} />}
-      <ProfileView handle={data.c.handle} linkPages={data.links.pages} doc={profil.doc} milik={milik} jumlahTiru={profil.jumlah} />
+      <ProfileView handle={data.c.handle} linkPages={data.links.pages} doc={profil.doc} milik={milik} kartu={kartu} jumlahTiru={profil.jumlah} />
     </AppShell>
   );
 }

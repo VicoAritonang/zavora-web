@@ -319,7 +319,7 @@ function Doors() {
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-surface via-surface/70 to-transparent" />
         </Door>
 
-        <Door href="/galaksi" title="Galaksi" line="Komunitas sebagai planet, satu galaksi per tema" dark className="col-span-2">
+        <Door href="/galaksi" title="Galaksi" line="Setiap komunitas menyalakan langitnya sendiri" dark className="col-span-2">
           <StarField />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
         </Door>

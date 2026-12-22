@@ -73,7 +73,7 @@ export const TUR = {
       { target: t("saring"), judul: "Saring format dan craft", isi: "Gabungkan beberapa format dan craft sekaligus. Filter aktif muncul sebagai chip yang bisa dilepas." },
       { target: t("susunan"), judul: "Cara memajang", isi: "Aliran, dinding galeri, rak buku, etalase, contact sheet, daftar putar, atau banding dua karya." },
       { target: t("hasil"), judul: "Buka tanpa login", isi: "Lagu bisa diputar, game bisa dimainkan, buku bisa dibaca langsung." },
-      { target: t("ke-galaksi"), judul: "Jelajah Galaksi", isi: "Lihat komunitas sebagai planet di galaksi bertema." },
+      { target: t("ke-galaksi"), judul: "Jelajah Galaksi", isi: "Setiap komunitas punya langit yang dinyalakan anggotanya sendiri." },
     ],
   },
   "ruang-daftar": {
@@ -89,7 +89,7 @@ export const TUR = {
       { target: t("ruang-sampul"), judul: "Identitas Ruang", isi: "Bendera, sebutan host dan anggota, serta warnanya ditata oleh Ruang itu sendiri." },
       { target: t("gabung"), judul: "Gabung", isi: "Setelah bergabung, Ruang muncul di Saku dan feed Ruangku." },
       { target: t("atur-identitas"), judul: "Atur identitas", isi: "Host bisa mengganti bendera, huruf, latar, dan sebutan." },
-      { target: t("planet"), judul: "Planet", isi: "Ruang bisa mendirikan planet di galaksi bertema untuk memamerkan karya pilihan." },
+      { target: t("langit"), judul: "Langit komunitas", isi: "Nyalakan satu bintang sehari, minta bantuan, atau lanjutkan rasi yang digambar bergiliran." },
       { target: t("ringkasan"), judul: "Yang kamu lewatkan", isi: "Ringkasan mingguan dari obrolan, disetujui host dan menautkan ke balasan aslinya." },
       { target: t("bagian"), judul: "Obrolan, karya, event, tentang", isi: "Semua isi Ruang dalam empat bagian." },
     ],
@@ -118,11 +118,24 @@ export const TUR = {
       { target: t("jalur"), judul: "Jalur belajar", isi: "Beberapa minggu, dengan karya komunitas sebagai contoh." },
     ],
   },
+  langit: {
+    judul: "Langit komunitas",
+    langkah: [
+      { target: null, judul: "Langit yang dinyalakan bersama", isi: "Setiap cahaya di sini adalah kabar seseorang di komunitas ini. Geser untuk berkeliling, cubit atau gulir untuk mendekat." },
+      { target: t("langit-nyala"), judul: "Satu bintang per hari", isi: "Tulis satu kalimat tentang hari ini, atau minta bantuan. Bintangmu menyala di tempat yang kamu pilih." },
+      { target: t("langit-rasi"), judul: "Rasi estafet", isi: "Satu gambar yang dikerjakan bergiliran. Isi satu titik, lalu tunggu orang lain menjawabnya." },
+      { target: t("langit-cahaya"), judul: "Cahaya pekan ini", isi: "Semua bintang, sinar, dan titik rasi dihitung bersama. Saat targetnya tercapai, aurora menyala untuk semua orang." },
+      { target: t("langit-waktu"), judul: "Putar ulang waktu", isi: "Lihat langit ini tumbuh sejak bintang pertamanya." },
+      { target: t("langit-daftar"), judul: "Baca sebagai daftar", isi: "Isi yang sama dalam bentuk teks, lengkap dengan semua tombolnya." },
+    ],
+  },
   galaksi: {
     judul: "Galaksi",
     langkah: [
-      { target: t("galaksi-pertama"), judul: "Satu tema, satu galaksi", isi: "Setiap galaksi dikurasi tim kreatif. Ruang mendirikan planet di galaksi yang paling cocok; anggotanya mengorbit sebagai asteroid." },
-      { target: t("ke-ruang"), judul: "Dirikan planet", isi: "Host Ruang bisa mendirikan planet dari halaman Ruang-nya." },
+      { target: t("galaksi-pertama"), judul: "Satu komunitas, satu langit", isi: "Letak dan warna bintang di kartu ini sama dengan langit aslinya. Ruang yang kamu ikuti tampil paling depan." },
+      { target: t("galaksi-suasana"), judul: "Suasana", isi: "Setiap langit punya suasana yang dipilih host-nya. Saring untuk mencari yang sehati." },
+      { target: t("galaksi-sinyal"), judul: "Sinyal bantuan", isi: "Orang yang sedang butuh bantuan di semua komunitas. Tawarkan bantuanmu dari sini." },
+      { target: t("ke-ruang"), judul: "Cari komunitas", isi: "Bergabung dengan Ruang untuk ikut menyalakan langitnya." },
     ],
   },
   profil: {

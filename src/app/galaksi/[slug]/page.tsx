@@ -1,36 +1,41 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { RegisterData } from "@/components/global/RegisterData";
-import { getGalaxy } from "@/lib/galaksi/repo";
-import { seedGalaxies } from "@/lib/galaksi/seed";
-import { GalaxyClient } from "./GalaxyClient";
+import { LangitView } from "@/features/langit/LangitView";
+import { ruang } from "@/lib/data/community";
+import { GALAXY_THEMES } from "@/lib/galaksi/types";
+import { getLangit } from "@/lib/langit/repo";
 
 /**
- * Satu galaksi = satu rute, satu cache (tag galaksi:<slug>), satu Canvas,
- * satu modul tema. Galaksi lain tidak ikut dimuat atau dihitung ulang.
+ * Galaksi satu komunitas = satu rute, satu cache (tag langit:<slug>).
+ * Alamat lama per tema (/galaksi/solarpunk) diarahkan ke daftar yang
+ * tersaring menurut suasana itu.
  */
-export const revalidate = 120;
+export const revalidate = 60;
+
+const TEMA = new Set<string>(GALAXY_THEMES);
 
 export function generateStaticParams() {
-  return seedGalaxies.filter((g) => g.status === "live").map((g) => ({ slug: g.slug }));
+  return ruang.map((r) => ({ slug: r.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/galaksi/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const data = await getGalaxy(slug);
-  return data ? { title: `Galaksi ${data.galaxy.name}`, description: `${data.galaxy.tagline}. ${data.galaxy.description}` } : {};
+  const l = TEMA.has(slug) ? null : await getLangit(slug);
+  return l ? { title: `${l.nama}, langit ${l.ruangNama}`, description: l.kalimat } : {};
 }
 
-export default async function GalaxyPage({ params }: PageProps<"/galaksi/[slug]">) {
+export default async function LangitPage({ params }: PageProps<"/galaksi/[slug]">) {
   const { slug } = await params;
-  const data = await getGalaxy(slug);
-  if (!data) notFound();
+  if (TEMA.has(slug)) redirect(`/galaksi?tema=${slug}`);
+  const l = await getLangit(slug);
+  if (!l) notFound();
   return (
     <>
-      <RegisterData karya={data.karya} />
-      <Suspense fallback={<div className="fixed inset-0 bg-[#04020a]" />}>
-        <GalaxyClient data={data} />
+      <RegisterData karya={l.karya} creators={l.kreator} />
+      <Suspense fallback={<div className="fixed inset-0 bg-[#05040c]" />}>
+        <LangitView data={l} />
       </Suspense>
     </>
   );

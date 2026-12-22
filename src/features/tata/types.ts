@@ -104,7 +104,7 @@ export interface Tema {
 export const JENIS = {
   identitas: { label: "Identitas", hint: "Nama, bio, tombol ikuti", min: [4, 5], def: [7, 9] },
   sidik: { label: "Sidik Rasa", hint: "Poligon rasa dari karyamu", min: [3, 4], def: [5, 9] },
-  tautan: { label: "Tautan", hint: "Spotify, Instagram, dan 18 lainnya", min: [3, 3], def: [12, 6] },
+  tautan: { label: "Tautan", hint: "Kartu Spotify, Instagram, dan 18 lainnya", min: [3, 3], def: [12, 8] },
   rumah: { label: "Rumah", hint: "Empat ruangan yang bisa dikunjungi", min: [6, 8], def: [12, 15] },
   karya: { label: "Karya", hint: "Semua karya, pilihan, atau Jejak", min: [3, 4], def: [12, 11] },
   favorit: { label: "Empat Favorit", hint: "Karya yang membentukmu", min: [4, 4], def: [12, 6] },

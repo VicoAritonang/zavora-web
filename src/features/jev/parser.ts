@@ -205,7 +205,7 @@ export function fastPath(input: string, ctx: JevContext | null, route?: string):
     const theme = ["solarpunk", "y2k", "dreamcore", "nusantara", "buatan"].find((m) => s.includes(m));
     const mood = theme ?? ["melankolis", "hangat", "tenang", "riuh", "ceria", "sunyi", "organik", "futuristik", "nostalgia"].find((m) => s.includes(m));
     return {
-      say: mood ? `Terbang ke galaksi yang paling ${mood}.` : "Semua galaksi: tiap tema punya planet komunitasnya sendiri.",
+      say: mood ? `Langit komunitas yang paling ${mood}.` : "Semua langit komunitas. Ruang yang kamu ikuti ada di depan.",
       steps: [{ action: "galaksi.flyTo", mood }],
       suggestions: [
         { label: "Yang paling hangat", utterance: "bawa aku ke galaksi yang paling hangat" },

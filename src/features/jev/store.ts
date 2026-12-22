@@ -26,7 +26,6 @@ interface JevState {
   context: JevContext | null;
   handlers: ContextHandlers;
   moodTarget: { x: number; y: number; n: number } | null;
-  galaxyTarget: { mood?: string; karyaId?: string; n: number } | null;
   draft: { title: string; roles: string[] } | null;
   walk: { ids: string[]; secondsEach: number } | null;
   exploreFx: number;
@@ -48,7 +47,6 @@ export const useJev = create<JevState>((set) => ({
   context: null,
   handlers: {},
   moodTarget: null,
-  galaxyTarget: null,
   draft: null,
   walk: null,
   exploreFx: 0,

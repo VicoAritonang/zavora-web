@@ -177,7 +177,7 @@ export const POST = handle(async (req: Request) => {
   // Yang menunggu media diselesaikan finishKarya() (cache + job) saat webhook tiba.
   if (!waiting) {
     invalidate([tag.feed, tag.user(user.handle)], true);
-    if (b.ruang) invalidate([tag.ruang(b.ruang)]);
+    if (b.ruang) invalidate([tag.ruang(b.ruang), tag.langit(b.ruang), tag.semuaLangit]);
     await enqueue(publishedJobs(id));
   }
   return Response.json({ karya: await karyaFromRow(rows[0]), status }, { status: 201, headers: { "cache-control": "private, no-store" } });

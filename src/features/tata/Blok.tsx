@@ -13,7 +13,9 @@ import { KaryaTile } from "@/components/karya/KaryaTile";
 import { Avatar, AvatarStack, Pill, StatusChip } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { CountUp } from "@/components/ui/motion";
-import { BrandTile, EmbedTile, ItemTile } from "@/features/profil/Bento";
+import { EmbedTile, ItemTile } from "@/features/profil/Bento";
+import { Mosaik, type Tambahan } from "@/features/profil/kartu/Mosaik";
+import { useKartuProfil } from "@/features/profil/kartu/store";
 import { rasaOf } from "@/features/profil/art";
 import { ShareProfile } from "@/features/profil/ShareProfile";
 import { SidikRasa } from "@/features/profil/SidikRasa";
@@ -23,8 +25,9 @@ import { barangById } from "@/features/toko/katalog";
 import { Bentuk, Bingkai, LabelLangka, PratinjauBarang, Stiker } from "@/features/toko/Seni";
 import type { Milik } from "@/features/toko/store";
 import { CRAFT_LABEL, formatCount } from "@/lib/core/labels";
-import { pageHref, type LinkPage } from "@/lib/core/links";
+import { pageHref, type LinkItem, type LinkPage } from "@/lib/core/links";
 import { embedFromUrl, embedOf, SOCIAL } from "@/lib/core/social";
+import type { SocialPlatform } from "@/lib/core/types";
 import { crews, ruang } from "@/lib/data/community";
 import { findCreator, getCreator } from "@/lib/data/creators";
 import { getKarya, karyaBy } from "@/lib/data/karya";
@@ -32,6 +35,7 @@ import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, type MyPost } from "@/lib/stores/session";
 import { useUI } from "@/lib/stores/ui";
 import { cn, rng } from "@/lib/utils";
+import type { KartuData } from "@/lib/kartu/types";
 import type { Blok, RumahDoc, Tema } from "./types";
 
 /**
@@ -45,6 +49,8 @@ export interface BlokCtx {
   tema: Tema;
   pages: LinkPage[];
   milik: Milik[];
+  /** data kartu tautan dari server (features/profil/kartu) */
+  kartu: KartuData[];
   rumah: RumahDoc;
   onRumah?: (patch: RumahDoc | null) => void;
   /** sedang di Mode Tata: tampilkan petunjuk untuk blok kosong */
@@ -123,7 +129,7 @@ function TautanIsi({ b, ctx }: { b: Extract<Blok, { jenis: "tautan" }>; ctx: Blo
   const c = getCreator(ctx.handle);
   const socials = useCreatorLinks(ctx.handle, c.links);
   const primary = b.isi.halaman ? ctx.pages.find((p) => p.primary) : undefined;
-  const items = primary?.items.filter((i) => i.enabled && i.kind !== "header") ?? [];
+  const items = useMemo(() => primary?.items.filter((i) => i.enabled && i.kind !== "header") ?? [], [primary]);
   if (!socials.length && !items.length) return ctx.isOwn ? null : <Kosong ctx={ctx}>Belum ada tautan.</Kosong>;
   if (b.isi.tampilan === "ikon")
     return (
@@ -167,12 +173,24 @@ function TautanIsi({ b, ctx }: { b: Extract<Blok, { jenis: "tautan" }>; ctx: Blo
         )}
       </ul>
     );
-  const players = socials.map(([p, url]) => ({ p, url, embed: embedOf(p, url) })).filter((s) => s.embed).slice(0, 1);
+  return <TautanKartu b={b} ctx={ctx} socials={socials} items={items} page={primary?.slug} />;
+}
+
+const LEBAR_PAPAN = 1100;
+/** Kartu per platform yang mengisi blok tepat, berapa pun jumlahnya (lihat profil/kartu). */
+function TautanKartu({ b, ctx, socials, items, page }: { b: Extract<Blok, { jenis: "tautan" }>; ctx: BlokCtx; socials: [SocialPlatform, string][]; items: LinkItem[]; page?: string }) {
+  const c = getCreator(ctx.handle);
+  const kartu = useKartuProfil(ctx.handle, socials, ctx.kartu);
+  const track = !ctx.isOwn;
+  const tambahan = useMemo<Tambahan[]>(
+    () => items.map((it) => ({ id: it.id, bobot: it.kind === "karya" ? 1.1 : 0.9, rasio: 2.2, isi: (w: number, h: number) => <ItemTile item={it} handle={ctx.handle} page={page ?? ""} track={track} w={w} h={h} /> })),
+    [items, ctx.handle, page, track],
+  );
+  // ukuran blok sebelum diukur di klien: baris kisi 40 px + jarak 12 px, dikurangi baris tombol
+  const perkiraan = { w: ((LEBAR_PAPAN + 12) / 12) * b.w - 36, h: b.h * 52 - 36 };
   return (
-    <div className="grid h-full auto-rows-[112px] grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 overflow-y-auto p-3 [grid-auto-flow:dense]">
-      {players.map((s) => <EmbedTile key={s.p} platform={s.p} url={s.url} embed={s.embed!} owner={c.name} />)}
-      {socials.filter(([p]) => !players.some((x) => x.p === p)).map(([p, url]) => <BrandTile key={p} platform={p} url={url} owner={c.name} />)}
-      {primary && items.map((it) => <ItemTile key={it.id} item={it} handle={ctx.handle} page={primary.slug} track={!ctx.isOwn} />)}
+    <div className="h-full p-3">
+      <Mosaik socials={socials} kartu={kartu} owner={c.name} tambahan={tambahan} perkiraan={perkiraan} />
     </div>
   );
 }

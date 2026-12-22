@@ -12,7 +12,7 @@ const eslintConfig = defineConfig([
   {
     // ADR-004: scene R3F memutasi objek Three (uniform, posisi kamera, ref kontrol)
     // di useFrame. Ini idiomatik untuk R3F dan berada di luar model React Compiler.
-    files: ["src/features/three/**", "src/features/dunia/**", "src/features/galaksi/**", "src/features/buku/**", "src/features/karya/**"],
+    files: ["src/features/three/**", "src/features/dunia/**", "src/features/galaksi/**", "src/features/langit/Kanvas3D.tsx", "src/features/buku/**", "src/features/karya/**"],
     rules: {
       "react-hooks/immutability": "off",
       "react-hooks/refs": "off",

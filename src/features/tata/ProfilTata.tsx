@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useLinkPages } from "@/features/tautan/LinkPageView";
 import type { LinkPage } from "@/lib/core/links";
+import type { KartuData } from "@/lib/kartu/types";
 import { findCreator, getCreator } from "@/lib/data/creators";
 import { useAuthAction } from "@/lib/stores/intent";
 import { useSession, type Intent } from "@/lib/stores/session";
@@ -45,7 +46,7 @@ function rumahLama(): RumahDoc | null {
   }
 }
 
-export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, info }: { handle: string; serverDoc: ProfilDoc; linkPages: LinkPage[]; milik: Milik[]; info: InfoTiru }) {
+export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, kartu, info }: { handle: string; serverDoc: ProfilDoc; linkPages: LinkPage[]; milik: Milik[]; kartu: KartuData[]; info: InfoTiru }) {
   const isOwn = useSession((s) => s.user?.handle === handle);
   const mode = useSession((s) => s.mode);
   const own = useTata((s) => (isOwn && s.handle === handle ? s.doc : null));
@@ -81,7 +82,7 @@ export function ProfilTata({ handle, serverDoc, linkPages, milik: milikServer, i
   const doc = own ?? serverDoc;
   const milik = isOwn ? milikSendiri : milikServer;
   const onRumah = useCallback((patch: RumahDoc | null) => ubah((d) => ({ ...d, rumah: patch === null ? {} : { ...d.rumah, ...patch } }), { gabung: true }), [ubah]);
-  const ctx = useMemo(() => ({ handle, isOwn, pages, milik, rumah: doc.rumah, onRumah: isOwn ? onRumah : undefined }), [handle, isOwn, pages, milik, doc.rumah, onRumah]);
+  const ctx = useMemo(() => ({ handle, isOwn, pages, milik, kartu, rumah: doc.rumah, onRumah: isOwn ? onRumah : undefined }), [handle, isOwn, pages, milik, kartu, doc.rumah, onRumah]);
   const sumber = doc.tiruDari ? findCreator(doc.tiruDari) : undefined;
 
   const mulai = (panel: "gaya" | "tambah" | null) => {

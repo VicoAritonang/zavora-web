@@ -9,7 +9,7 @@ const NYATA = [
   ["Feed polimorfik", "14 wajah format dalam satu aliran, fokus-tengah (IntersectionObserver), ritme aturan (tidak ada format sama berturut-turut), feed punya akhir."],
   ["Spektrum Rasa & Titik Silang", "Vektor 12 dimensi bernama, cosine similarity lintas media, alasan yang bisa dijelaskan. Analisis gambar & audio saat unggah berjalan di browser."],
   ["Logo Hidup", "Piksel asli logo dipisah menjadi dua bentuk, digerakkan approach → cross → settle sepenuhnya di compositor, tanpa WebGL."],
-  ["Galaksi", "Multi-galaksi bertema: tiap galaksi satu rute, satu modul tema, satu cache. Planet = komunitas dengan karya pilihan, asteroid = anggota yang memilih tampil, dimuat per planet."],
+  ["Galaksi", "Setiap komunitas punya satu langit 3D: anggota menyalakan satu bintang sehari, mengirim sinyal bantuan, dan mengisi rasi bergiliran. Ratusan bintang digambar dalam satu panggilan GPU, dengan padanan daftar tanpa WebGL."],
   ["Engine Buku", "Lembar yang bisa ditarik (CSS 3D), shading lipatan, ketebalan tepi dinamis, spread/tunggal/vertikal, komentar berjangkar per halaman."],
   ["Zavora Adventure", "Model glTF denah CAD sungguhan (Rapid 3D, CC BY 4.0) dengan manifest ZEM: tabrakan, navigasi graf pintu, matahari nyata (algoritma NOAA, lintang Bandung), Jalan/Dollhouse/Denah/Tur, hotspot, pin kritik."],
   ["Zavai", "Registry aksi Zod, schema dinamis dari manifest (tidak bisa mengarang ruangan), executor lengkap secara compile-time, kursor cahaya, Jejak Zavai + undo, input suara (Web Speech), /api/jev ke OpenRouter bila kunci tersedia."],
@@ -22,7 +22,7 @@ const SIMULASI = [
   ["Data", "Kreator dan Ruang adalah seed showcase. Karya memakai media open-license (Wikimedia Commons) dan tautan ke karya web dari showcase three.js sebagai data uji, dengan kredit di halaman detail. Di produksi: Founding Creators mengunggah lewat composer asli."],
   ["Penghuni Studio Hours", "Selain orang yang benar-benar tersambung, meja-meja contoh dihitung dari jam dinding supaya ruang terasa hidup saat sepi."],
   ["Auth", "Semua cara masuk langsung menjadi akun Zavora Demo; antarmuka store sama dengan versi Supabase Auth."],
-  ["Model AI", "SigLIP/CLAP di worker GPU diganti vektor tersimpan + analisis sinyal di browser. Zavai memilih galaksi dari bobot Rasa tiap tema."],
+  ["Model AI", "SigLIP/CLAP di worker GPU diganti vektor tersimpan + analisis sinyal di browser. Zavai memilih suasana langit dari bobot Rasa tiap tema."],
   ["3D import", "Model glTF dikompres manual, ruangan diukur dari denahnya. Belum melewati pipeline FBX/IFC otomatis."],
 ];
 

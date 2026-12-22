@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, AtSign, Link2, Orbit } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, Eyebrow } from "@/components/ui/primitives";
-import { AsteroidPrefs } from "@/features/planet/AsteroidPrefs";
+import { TampilPrefs } from "@/features/langit/TampilPrefs";
 import { LinkEditor } from "@/features/tautan/LinkEditor";
 import { useSession } from "@/lib/stores/session";
 import { HandleEditor } from "./HandleEditor";
@@ -50,8 +50,8 @@ export function Pengaturan() {
             </Link>
             {handle && <p className="mt-2 text-[13px] text-muted">Tautan bio utamamu: zavora.id/@{handle}</p>}
           </Section>
-          <Section icon={<Orbit className="h-4 w-4" />} title="Tampil di galaksi" body="Di galaksi, anggota Ruang yang punya planet tampil sebagai asteroid beserta karyanya. Kamu yang memilih.">
-            <AsteroidPrefs />
+          <Section icon={<Orbit className="h-4 w-4" />} title="Karyamu di langit komunitas" body="Karya yang kamu terbitkan di sebuah Ruang otomatis menyala di langitnya. Matikan untuk Ruang yang tidak kamu inginkan.">
+            <TampilPrefs />
           </Section>
         </Gate>
       </div>

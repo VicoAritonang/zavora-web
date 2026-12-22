@@ -1,6 +1,6 @@
 import { expect, hydrated, test } from "../fixtures";
 
-/** @handle, halaman tautan (link-in-bio), multi-galaksi, dan Planet Management (mode demo, tanpa database). */
+/** @handle, halaman tautan (link-in-bio), dan langit komunitas (mode demo, tanpa database). */
 
 test.describe("@handle", () => {
   test("cek ketersediaan langsung saat mengetik, dengan saran", async ({ page, loginAs }) => {
@@ -55,35 +55,91 @@ test.describe("halaman tautan", () => {
   });
 });
 
-test.describe("multi-galaksi", () => {
-  test("daftar galaksi bertema, masing-masing punya halaman sendiri", async ({ page }) => {
+test.describe("langit komunitas", () => {
+  test("daftar langit bisa disaring menurut suasana, alamat tema lama dialihkan", async ({ page }) => {
+    await page.goto("/galaksi/solarpunk");
+    await expect(page).toHaveURL(/\/galaksi\?tema=solarpunk$/);
+    await page.getByRole("button", { name: "Kamar Hangat" }).click();
+    await expect(page).toHaveURL(/tema=kamar-hangat$/);
+    await expect(page.getByRole("link", { name: /Kaset Senja/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Neon Simpang Lima/ })).toHaveCount(0);
+    await page.getByRole("link", { name: /Kaset Senja/ }).click();
+    await expect(page).toHaveURL(/\/galaksi\/lofi-jogja$/);
+    await expect(page.getByRole("heading", { name: "Kaset Senja" })).toBeVisible();
+  });
+
+  test("tamu diarahkan masuk sebelum menyalakan bintang", async ({ page }) => {
+    await page.goto("/galaksi/lofi-jogja");
+    await hydrated(page);
+    await page.getByRole("button", { name: /Nyalakan bintang/ }).click();
+    await expect(page.getByText("Nyalakan bintang pertamamu di Lo-fi Jogja.")).toBeVisible();
+  });
+
+  test("satu bintang sehari: nyala, tetap ada setelah dimuat ulang, bisa dipadamkan", async ({ page, loginAs }) => {
+    await loginAs();
+    await page.goto("/ruang/dev-lokal");
+    await page.getByRole("link", { name: "Nyalakan bintang" }).click();
+    await page.getByLabel(/Satu kalimat tentang hari ini/).fill("Bug tiga hari akhirnya ketemu.");
+    await page.getByRole("button", { name: "Nyalakan", exact: true }).click();
+    await expect(page.getByText("Bintangmu menyala")).toBeVisible();
+    await page.reload();
+    await hydrated(page);
+    await page.getByRole("button", { name: "Bintangmu hari ini" }).click();
+    const kartu = page.getByRole("region", { name: "Bintang", exact: true });
+    await expect(kartu.getByText("Bug tiga hari akhirnya ketemu.")).toBeVisible();
+    await expect(kartu.getByRole("button", { name: "Sinari" })).toHaveCount(0);
+    await kartu.getByRole("button", { name: "Padamkan bintang" }).click();
+    await kartu.getByRole("button", { name: /Tekan sekali lagi/ }).click();
+    await expect(page.getByRole("button", { name: /Nyalakan bintang/ })).toBeVisible();
+  });
+
+  test("rasi estafet: isi satu titik, lalu tunggu giliran", async ({ page, loginAs }) => {
+    await loginAs();
+    await page.goto("/galaksi/lofi-jogja");
+    await hydrated(page);
+    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    const panel = page.getByRole("region", { name: "Rasi estafet" });
+    await panel.getByLabel(/Titik ke-6/).fill("Lalu semua lampu menyala lagi.");
+    await panel.getByRole("button", { name: "Isi titik ini" }).click();
+    await expect(panel.getByText("Lalu semua lampu menyala lagi.")).toBeVisible();
+    await expect(panel.getByText(/Titik terakhir milikmu/)).toBeVisible();
+  });
+
+  test("sinyal bantuan: tawaran tercatat sekali", async ({ page, loginAs }) => {
+    await loginAs();
     await page.goto("/galaksi");
-    await expect(page.getByRole("heading", { name: "Solarpunk" })).toBeVisible();
-    await page.getByRole("link", { name: /Solarpunk/ }).click();
-    await expect(page).toHaveURL(/\/galaksi\/solarpunk$/);
-    // tanpa WebGL: padanan 2D, isinya planet komunitas di galaksi itu saja
-    await expect(page.getByRole("heading", { name: /Planet Panel Desa/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Planet Kaset Senja/ })).toHaveCount(0);
+    await page.locator('[data-tur="galaksi-sinyal"] a').first().click();
+    const panel = page.getByRole("region", { name: "Sinyal" });
+    await panel.getByRole("button", { name: "Aku bisa bantu" }).click();
+    await expect(panel.getByText("Menawarkan bantuan")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Kamu sinari" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Aku bisa bantu" })).toHaveCount(0);
   });
 
-  test("asteroid dimuat per planet", async ({ request }) => {
-    const res = await request.get("/galaksi/kamar-hangat");
-    expect(res.ok()).toBe(true);
-    const bad = await request.get("/api/v1/galaksi/kamar-hangat/planet/bukan-id");
-    expect(bad.status()).toBe(400);
-  });
-
-  test("Planet Management: host mendirikan planet di galaksi lain", async ({ page, loginAs }) => {
+  test("host menata langit: nama dan suasana baru tampil di galaksi", async ({ page, loginAs }) => {
     await loginAs();
     await page.goto("/ruang/dev-lokal/planet");
     await hydrated(page);
-    await page.getByRole("button", { name: "Dirikan planet" }).first().click();
+    await page.getByLabel("Nama langit").fill("Kode Kawung");
     await page.getByRole("button", { name: /Nusantara Futura/ }).click();
-    await page.getByLabel("Nama planet").fill("Kode Kawung");
-    await page.getByRole("button", { name: "Dirikan planet" }).last().click();
-    await expect(page.getByText("Planet Kode Kawung mengorbit di Nusantara Futura")).toBeVisible();
+    await page.getByRole("button", { name: "Simpan langit" }).click();
+    await expect(page.getByText("Langit tersimpan")).toBeVisible();
+    await page.goto("/galaksi?tema=nusantara-futura");
+    await expect(page.getByRole("link", { name: /Kode Kawung/ })).toBeVisible();
+  });
 
-    await page.goto("/galaksi/nusantara-futura");
-    await expect(page.getByRole("heading", { name: /Planet Kode Kawung/ })).toBeVisible();
+  test("API: mode demo tidak menulis, masukan salah ditolak", async ({ request }) => {
+    expect((await request.get("/api/v1/langit/tidak-ada")).status()).toBe(404);
+    expect((await request.post("/api/v1/langit/lofi-jogja", { data: { aksi: "padam", bintang: "'; drop table" } })).status()).toBe(400);
+    expect((await request.post("/api/v1/langit/lofi-jogja", { data: { aksi: "rasi-buka", bentuk: "ikan", judul: "Uji", ajakan: "" } })).status()).toBe(409);
+  });
+});
+
+test.describe("langit komunitas 3D @3d", () => {
+  test("kanvas menyala dan planetnya bernama", async ({ page }) => {
+    await page.goto("/galaksi/lofi-jogja");
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 40_000 });
+    await page.getByRole("button", { name: "Kaset Senja" }).click({ timeout: 40_000 });
+    await expect(page.getByRole("region", { name: "Langit Lo-fi Jogja" })).toBeVisible();
   });
 });

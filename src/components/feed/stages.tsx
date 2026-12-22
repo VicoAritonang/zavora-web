@@ -192,7 +192,8 @@ export function VideoViewer({ karya: k }: { karya: Karya }) {
   const mp4 = k.media!.video;
   useEffect(() => {
     const el = ref.current;
-    if (!el || !hls) return;
+    // Syarat `typeof window` dilipat saat build: tanpa itu hls.js (152 KiB gzip) ikut masuk Worker.
+    if (typeof window === "undefined" || !el || !hls) return;
     if (el.canPlayType("application/vnd.apple.mpegurl")) {
       el.src = hls;
       return;
